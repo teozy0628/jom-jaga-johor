@@ -1,0 +1,221 @@
+@extends('layouts.app')
+
+@section('title', 'Jom Jaga Johor — Tourism Complaints & Historical Vandalism Reporting')
+
+@section('content')
+<!-- Hero Section -->
+<div class="relative bg-gradient-to-br from-johor-dark via-johor-blue to-slate-900 text-white overflow-hidden py-16 md:py-24">
+    <!-- Background patterns -->
+    <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+            
+            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                <div class="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-300">
+                    <i class="fa-solid fa-gem"></i>
+                    <span>Johor Tourism Year 2026 Initiative</span>
+                </div>
+                
+                <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+                    Preserve Our Heritage. <br class="hidden sm:inline">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-300 to-amber-100">Jom Jaga Johor!</span>
+                </h1>
+
+                <p class="text-base sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed">
+                    Spotted vandalism, broken heritage monuments, or dirty tourist facilities in Johor? Snap a photo, drop an interactive map pin, and notify local city councils instantly.
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
+                    <a href="{{ route('complaints.create') }}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5 text-sm">
+                        <i class="fa-solid fa-camera text-base"></i>
+                        <span>Lodge a Complaint Now</span>
+                    </a>
+                    <a href="{{ route('attractions.index') }}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-6 py-3.5 rounded-2xl backdrop-blur transition text-sm">
+                        <i class="fa-solid fa-map-marked-alt text-base"></i>
+                        <span>Explore Attractions</span>
+                    </a>
+                </div>
+
+                <!-- Instant Track Reference Search Bar -->
+                <div class="pt-6 border-t border-white/10">
+                    <form action="{{ route('complaints.track') }}" method="GET" class="max-w-md mx-auto lg:mx-0">
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Already have a Complaint Reference ID?</label>
+                        <div class="flex bg-white/10 backdrop-blur-md rounded-2xl p-1.5 border border-white/20 shadow-inner">
+                            <div class="pl-3 flex items-center pointer-events-none text-slate-300">
+                                <i class="fa-solid fa-receipt text-sm"></i>
+                            </div>
+                            <input type="text" name="reference" placeholder="e.g. CMP-2026-0001" required
+                                class="bg-transparent border-none text-white placeholder-slate-400 text-xs sm:text-sm px-3 py-2 focus:outline-none flex-1 font-mono uppercase">
+                            <button type="submit" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs px-4 py-2 rounded-xl transition">
+                                Track
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Stats & Visual Card -->
+            <div class="lg:col-span-5">
+                <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 shadow-2xl text-white">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
+                        <div>
+                            <h3 class="text-sm font-bold">State Tourism Watch</h3>
+                            <p class="text-[11px] text-slate-300">10 Districts & 15 Local Councils Connected</p>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1.5"></span> Live
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                            <p class="text-xs text-slate-300 font-medium">Total Cases Lodged</p>
+                            <p class="text-3xl font-extrabold text-amber-300 mt-1">{{ number_format($stats['total_complaints']) }}</p>
+                            <span class="text-[10px] text-slate-400">Public feedback received</span>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                            <p class="text-xs text-slate-300 font-medium">Resolved Cases</p>
+                            <p class="text-3xl font-extrabold text-emerald-400 mt-1">{{ number_format($stats['resolved_complaints']) }}</p>
+                            <span class="text-[10px] text-emerald-300">Council actions verified</span>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                            <p class="text-xs text-slate-300 font-medium">Monitored Attractions</p>
+                            <p class="text-3xl font-extrabold text-sky-300 mt-1">{{ number_format($stats['attractions_count']) }}</p>
+                            <span class="text-[10px] text-slate-400">Heritage & eco sites</span>
+                        </div>
+                        <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
+                            <p class="text-xs text-slate-300 font-medium">Active Enforcements</p>
+                            <p class="text-3xl font-extrabold text-rose-300 mt-1">{{ number_format($stats['in_progress']) }}</p>
+                            <span class="text-[10px] text-slate-400">In remediation phase</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                        <span><i class="fa-solid fa-clock text-amber-400 mr-1"></i> Average Response: <strong class="text-white">24 - 48 Hours</strong></span>
+                        <a href="{{ route('complaints.create') }}" class="text-amber-300 hover:underline font-bold">Report now &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="text-center max-w-3xl mx-auto mb-12">
+        <h2 class="text-xs font-extrabold text-johor-blue uppercase tracking-widest">Simple 3-Step Process</h2>
+        <p class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">How Jom Jaga Johor Works</p>
+        <p class="text-sm text-slate-500 mt-2">Every citizen and visitor acts as an ambassador to preserve the historical charm of Johor.</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition text-center group">
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 text-johor-blue flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
+                <i class="fa-solid fa-camera-retro"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">1. Snap & Pin GPS</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                Take clear photos of the defaced monument, damaged walkway, or litter. Our interactive map pinpoints the exact latitude and longitude.
+            </p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition text-center group">
+            <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
+                <i class="fa-solid fa-arrows-split-up-and-left"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">2. Council Triage</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                The complaint is routed directly to the relevant local municipal council (MBJB, MPBP, MPK, PTNJ, etc.) based on district jurisdiction.
+            </p>
+        </div>
+
+        <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-sm hover:shadow-md transition text-center group">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
+                <i class="fa-solid fa-square-check"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">3. Live Status & Fix</h3>
+            <p class="text-xs text-slate-500 mt-2 leading-relaxed">
+                Track status transitions from Pending to Resolved with timestamped official audit remarks and notifications delivered in real-time.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Featured Attractions Preview -->
+<div class="bg-slate-100/70 py-16 border-y border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10">
+            <div>
+                <h2 class="text-xs font-extrabold text-johor-red uppercase tracking-widest">Heritage & Eco Landmarks</h2>
+                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Featured Johor Attractions</p>
+                <p class="text-xs text-slate-500 mt-1">Discover key landmarks across Johor and keep them well-maintained.</p>
+            </div>
+            <a href="{{ route('attractions.index') }}" class="mt-4 md:mt-0 text-xs font-bold text-johor-blue hover:text-johor-dark flex items-center space-x-1">
+                <span>View all {{ $stats['attractions_count'] }} attractions</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            @foreach($featuredAttractions as $attraction)
+                <div class="bg-white rounded-3xl overflow-hidden border border-slate-200/80 shadow-sm hover:shadow-xl transition group flex flex-col justify-between">
+                    <div>
+                        <div class="h-48 overflow-hidden relative bg-slate-200">
+                            <img src="{{ $attraction->image_url ?? 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80' }}"
+                                alt="{{ $attraction->attraction_name }}"
+                                class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                            <span class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full shadow">
+                                <i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> {{ $attraction->district->district_name }}
+                            </span>
+                        </div>
+
+                        <div class="p-6">
+                            <h3 class="font-extrabold text-base text-slate-900 group-hover:text-johor-blue transition">
+                                {{ $attraction->attraction_name }}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
+                                {{ $attraction->description }}
+                            </p>
+                            <p class="text-[11px] text-slate-400 mt-3 truncate">
+                                <i class="fa-solid fa-map-pin mr-1 text-slate-400"></i> {{ $attraction->location }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="p-6 pt-0 border-t border-slate-100 flex items-center justify-between mt-2">
+                        <a href="{{ route('attractions.show', $attraction) }}" class="text-xs font-bold text-slate-600 hover:text-johor-blue">
+                            Details
+                        </a>
+                        <a href="{{ route('complaints.create', ['attraction_id' => $attraction->id]) }}" class="inline-flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-johor-red text-xs font-bold px-3 py-1.5 rounded-xl transition">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Report Issue</span>
+                        </a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+    </div>
+</div>
+
+<!-- Call to Action Banner -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="bg-gradient-to-r from-johor-blue to-johor-red rounded-3xl p-8 md:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="space-y-3 text-center md:text-left z-10">
+            <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Johor Tourism Year 2026</span>
+            <h3 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Help Keep Johor Beautiful & Safe</h3>
+            <p class="text-sm text-slate-100 max-w-xl">Every report makes a difference. Upload evidence with GPS pinning in under two minutes.</p>
+        </div>
+        <div class="z-10">
+            <a href="{{ route('complaints.create') }}" class="inline-flex items-center space-x-2 bg-white text-slate-900 hover:bg-amber-300 font-extrabold text-sm px-8 py-4 rounded-2xl shadow-xl transition transform hover:scale-105">
+                <i class="fa-solid fa-plus-circle text-johor-red"></i>
+                <span>File A Complaint Now</span>
+            </a>
+        </div>
+    </div>
+</div>
+@endsection

@@ -1,0 +1,300 @@
+@extends('layouts.admin')
+
+@section('title', 'Triage Complaint ' . $complaint->complaint_no . ' — JJJ Admin')
+
+@section('content')
+<div class="space-y-6">
+
+    <!-- Top Navigation & Summary Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <div class="flex items-center space-x-2 text-xs text-slate-500 mb-1">
+                <a href="{{ route('admin.complaints.index') }}" class="hover:text-johor-blue font-bold flex items-center space-x-1">
+                    <i class="fa-solid fa-arrow-left text-[10px]"></i>
+                    <span>All Complaints</span>
+                </a>
+                <span>•</span>
+                <span>Lodged {{ $complaint->created_at->format('M d, Y @ h:i A') }}</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight">{{ $complaint->complaint_no }}</h1>
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border {{ $complaint->status_badge['bg'] }}">
+                    <span class="w-1.5 h-1.5 rounded-full mr-1.5 {{ $complaint->status_badge['dot'] }}"></span>
+                    {{ $complaint->status_badge['label'] }}
+                </span>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <a href="https://maps.google.com/?q={{ $complaint->latitude }},{{ $complaint->longitude }}" target="_blank"
+                class="inline-flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                <i class="fa-solid fa-map-location-dot text-rose-500"></i>
+                <span>Google Maps</span>
+            </a>
+            <a href="{{ route('complaints.track', ['reference' => $complaint->complaint_no]) }}" target="_blank"
+                class="inline-flex items-center space-x-1.5 bg-blue-50 hover:bg-blue-100 text-johor-blue text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+                <i class="fa-solid fa-eye"></i>
+                <span>Public View</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- 2-Column Administrative Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: Incident Details, Map, Evidence Photos (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            
+            <!-- Citizen & Incident Details Card -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 flex items-center justify-between">
+                    <span>Incident & Submitter Particulars</span>
+                    <span class="text-slate-400 font-normal">ID: #{{ $complaint->id }}</span>
+                </h3>
+
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Citizen / Tourist</span>
+                        <p class="font-extrabold text-slate-800 text-sm mt-0.5">{{ $complaint->user->name }}</p>
+                        <p class="text-slate-500 text-[11px]">{{ $complaint->user->email }} • {{ $complaint->user->phone ?? 'No phone' }}</p>
+                    </div>
+
+                    <div>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Category</span>
+                        <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->category->category_name }}</p>
+                    </div>
+
+                    <div class="col-span-2">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Location / Address</span>
+                        <p class="font-bold text-slate-800 text-xs mt-0.5 flex items-center">
+                            <i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>
+                            {{ $complaint->location }}
+                            @if($complaint->attraction)
+                                <span class="ml-2 bg-blue-50 text-johor-blue text-[10px] px-2 py-0.5 rounded font-bold">
+                                    {{ $complaint->attraction->attraction_name }}
+                                </span>
+                            @endif
+                        </p>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-100 pt-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Citizen Description</span>
+                    <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100 whitespace-pre-line">
+                        {{ $complaint->description }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Map Location Card -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue flex items-center">
+                        <i class="fa-solid fa-map-pin text-rose-500 mr-2"></i>
+                        Pinned GPS Coordinates
+                    </h3>
+                    <span class="text-xs font-mono text-slate-500">{{ $complaint->latitude }}, {{ $complaint->longitude }}</span>
+                </div>
+
+                <div class="rounded-2xl overflow-hidden border border-slate-200 relative">
+                    <div id="adminDetailMap" class="w-full h-64 bg-slate-100"></div>
+                </div>
+            </div>
+
+            <!-- Evidence Photos Gallery -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 mb-4 flex items-center justify-between">
+                    <span>Uploaded Evidence Photos</span>
+                    <span class="text-xs text-slate-400 font-normal">{{ $complaint->evidence->count() }} Photo(s)</span>
+                </h3>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" x-data="{ modalImg: null }">
+                    @forelse($complaint->evidence as $index => $item)
+                        <div class="relative rounded-2xl overflow-hidden aspect-square border border-slate-200 shadow-sm group cursor-pointer bg-slate-100"
+                            @click="modalImg = '{{ $item->url }}'">
+                            <img src="{{ $item->url }}" alt="Evidence Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                            </div>
+                            <span class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                                Photo #{{ $index + 1 }}
+                            </span>
+                        </div>
+
+                        <!-- Zoom Lightbox -->
+                        <div x-show="modalImg === '{{ $item->url }}'" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" style="display: none;" @click="modalImg = null">
+                            <div class="relative max-w-4xl max-h-[90vh]" @click.stop>
+                                <img :src="modalImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
+                                <button @click="modalImg = null" class="absolute -top-10 right-0 text-white text-xl hover:text-amber-400">
+                                    <i class="fa-solid fa-xmark"></i> Close
+                                </button>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="col-span-3 text-center py-6 text-xs text-slate-400">No photos uploaded.</div>
+                    @endforelse
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Council Assignment & Status Update Actions (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+            
+            <!-- Action 1: Authority Assignment Box -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                    <div class="w-8 h-8 rounded-xl bg-blue-100 text-johor-blue flex items-center justify-center font-bold text-sm">
+                        <i class="fa-solid fa-building-shield"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">1. Assign Council Jurisdiction</h3>
+                        <p class="text-[11px] text-slate-400">Route complaint to district municipal enforcement</p>
+                    </div>
+                </div>
+
+                @if($complaint->authority)
+                    <div class="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-100 text-xs">
+                        <span class="text-[10px] font-bold uppercase text-johor-blue block">Currently Assigned To:</span>
+                        <p class="font-extrabold text-slate-900 text-sm mt-0.5">{{ $complaint->authority->authority_name }}</p>
+                        <p class="text-slate-500 text-[11px] mt-0.5">District: {{ $complaint->authority->district->district_name }}</p>
+                    </div>
+                @else
+                    <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Not assigned to any council yet.
+                    </div>
+                @endif
+
+                <form action="{{ route('admin.complaints.assign', $complaint) }}" method="POST" class="space-y-3">
+                    @csrf
+
+                    <div>
+                        <label for="authority_id" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                            Select Authority Council <span class="text-red-500">*</span>
+                        </label>
+                        <select id="authority_id" name="authority_id" required
+                            class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue">
+                            <option value="">-- Choose Council / PBT --</option>
+                            @foreach($districts as $d)
+                                <optgroup label="District: {{ $d->district_name }}">
+                                    @foreach($d->authorities as $auth)
+                                        <option value="{{ $auth->id }}" {{ $complaint->authority_id == $auth->id ? 'selected' : '' }}>
+                                            {{ $auth->authority_name }}
+                                        </option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        @error('authority_id') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="assign_remarks" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                            Assignment Notes (Optional)
+                        </label>
+                        <input type="text" id="assign_remarks" name="remarks" placeholder="e.g. Urgent heritage chemical wash required..."
+                            class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+
+                    <button type="submit" class="w-full bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs py-2.5 rounded-xl shadow transition">
+                        Confirm Assignment
+                    </button>
+                </form>
+            </div>
+
+            <!-- Action 2: Status Transition Workflow Box -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+                <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">
+                    <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">2. Update Case Status & Remarks</h3>
+                        <p class="text-[11px] text-slate-400">Notifies citizen and logs timestamped audit</p>
+                    </div>
+                </div>
+
+                <form action="{{ route('admin.complaints.status', $complaint) }}" method="POST" class="space-y-3">
+                    @csrf
+
+                    <div>
+                        <label for="status" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                            New Complaint Status <span class="text-red-500">*</span>
+                        </label>
+                        <select id="status" name="status" required
+                            class="w-full text-xs font-bold rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue">
+                            @foreach(\App\Models\Complaint::STATUSES as $status)
+                                <option value="{{ $status }}" {{ $complaint->status === $status ? 'selected' : '' }}>
+                                    {{ $status }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('status') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="status_remarks" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
+                            Official Remarks & Action Taken <span class="text-red-500">*</span>
+                        </label>
+                        <textarea id="status_remarks" name="remarks" rows="3" required minlength="5"
+                            placeholder="Detail the investigation outcome, contractor dispatch, or cleanup verification..."
+                            class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 leading-relaxed">{{ old('remarks') }}</textarea>
+                        @error('remarks') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+                        <p class="text-[10px] text-slate-400 mt-1">This note is recorded in the permanent audit trail and shared with the complainant.</p>
+                    </div>
+
+                    <button type="submit" class="w-full bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs py-2.5 rounded-xl shadow transition">
+                        Update Status & Notify User
+                    </button>
+                </form>
+            </div>
+
+            <!-- Action 3: Historical Audit Trail Log -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-3 mb-4">
+                    Historical Audit Trail
+                </h3>
+
+                <ol class="relative border-l border-slate-200 ml-3 space-y-4">
+                    @forelse($complaint->statusHistories as $history)
+                        <li class="ml-4">
+                            <span class="absolute -left-2 flex items-center justify-center w-4 h-4 rounded-full bg-slate-300 ring-4 ring-white"></span>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-extrabold text-slate-900">{{ $history->status }}</span>
+                                    <span class="text-[10px] text-slate-400 font-mono">{{ $history->created_at->format('d/m/y H:i') }}</span>
+                                </div>
+                                <p class="text-slate-600 leading-relaxed text-[11px]">{{ $history->remarks }}</p>
+                                <span class="text-[10px] text-slate-400 block pt-1">Officer: {{ $history->updater->name }}</span>
+                            </div>
+                        </li>
+                    @empty
+                        <li class="ml-4 text-xs text-slate-400">No logs.</li>
+                    @endforelse
+                </ol>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@push('scripts')
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const pinLat = {{ $complaint->latitude }};
+        const pinLng = {{ $complaint->longitude }};
+
+        const map = L.map('adminDetailMap').setView([pinLat, pinLng], 15);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        const marker = L.marker([pinLat, pinLng]).addTo(map);
+        marker.bindPopup("<b>{{ $complaint->complaint_no }}</b><br>{{ $complaint->location }}").openPopup();
+    });
+</script>
+@endpush
+@endsection

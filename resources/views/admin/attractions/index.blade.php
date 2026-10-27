@@ -1,0 +1,128 @@
+@extends('layouts.admin')
+
+@section('title', 'Manage Tourist Attractions — JJJ Admin')
+
+@section('content')
+<div class="space-y-6" x-data="{ createModal: false, editModal: false, editData: {} }">
+
+    <!-- Header & Action -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
+        <div>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tourist Attractions Directory</h1>
+            <p class="text-xs text-slate-500 mt-0.5">Manage registered historical monuments, nature reserves, and cultural landmarks across Johor.</p>
+        </div>
+        <button @click="createModal = true" class="inline-flex items-center space-x-1.5 bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition">
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Add New Attraction</span>
+        </button>
+    </div>
+
+    <!-- Filter & Table -->
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
+            <form action="{{ route('admin.attractions.index') }}" method="GET" class="flex flex-col sm:flex-row gap-3 flex-1">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search landmark name or location..."
+                    class="px-3 py-2 text-xs rounded-xl border border-slate-300 flex-1">
+                
+                <select name="district_id" onchange="this.form.submit()" class="text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    <option value="">All Districts (10)</option>
+                    @foreach($districts as $d)
+                        <option value="{{ $d->id }}" {{ request('district_id') == $d->id ? 'selected' : '' }}>{{ $d->district_name }}</option>
+                    @endforeach
+                </select>
+
+                <button type="submit" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">Filter</button>
+            </form>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                    <tr>
+                        <th class="py-3 px-6">Landmark Name</th>
+                        <th class="py-3 px-4">District</th>
+                        <th class="py-3 px-4">Location</th>
+                        <th class="py-3 px-4 text-center">Complaints</th>
+                        <th class="py-3 px-6 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($attractions as $attraction)
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3.5 px-6 font-bold text-slate-900">
+                                {{ $attraction->attraction_name }}
+                            </td>
+                            <td class="py-3.5 px-4 font-semibold text-slate-600">
+                                {{ $attraction->district->district_name }}
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-500 max-w-xs truncate">
+                                {{ $attraction->location }}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-bold">
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">
+                                    {{ $attraction->complaints_count }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-6 text-right space-x-2">
+                                <button @click="editData = {{ json_encode($attraction) }}; editModal = true" class="text-johor-blue hover:underline font-bold">
+                                    Edit
+                                </button>
+                                <form action="{{ route('admin.attractions.destroy', $attraction) }}" method="POST" class="inline" onsubmit="return confirm('Delete attraction?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="text-red-500 hover:underline font-bold">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="py-6 text-center text-slate-400">No attractions found.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-4 border-t border-slate-100">
+            {{ $attractions->links() }}
+        </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div x-show="createModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" style="display: none;" @click.self="createModal = false">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-base font-extrabold text-slate-900">Add New Tourist Landmark</h3>
+            <form action="{{ route('admin.attractions.store') }}" method="POST" class="space-y-3">
+                @csrf
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">District</label>
+                    <select name="district_id" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                        @foreach($districts as $d)
+                            <option value="{{ $d->id }}">{{ $d->district_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Attraction Name</label>
+                    <input type="text" name="attraction_name" required placeholder="e.g. Sultan Ibrahim Building" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Location Address</label>
+                    <input type="text" name="location" required placeholder="Full physical address or coordinates description" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Image URL (Optional)</label>
+                    <input type="url" name="image_url" placeholder="https://..." class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Description</label>
+                    <textarea name="description" rows="3" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" @click="createModal = false" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
+                    <button type="submit" class="bg-johor-blue text-white text-xs font-bold px-4 py-2 rounded-xl">Save Landmark</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+@endsection
