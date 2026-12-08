@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     // Complaint Management (Citizen / Tourist)
     Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
+    Route::post('/complaints/ai-analyze', [ComplaintController::class, 'analyzeWithAi'])->name('complaints.ai_analyze');
     Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
 
@@ -67,9 +68,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     // Complaint Review & Management
     Route::get('/complaints', [ComplaintManagementController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/export/csv', [ComplaintManagementController::class, 'exportCsv'])->name('complaints.export.csv');
+    Route::post('/complaints/batch-triage', [ComplaintManagementController::class, 'batchAiTriage'])->name('complaints.batch_triage');
     Route::get('/complaints/{complaint}', [ComplaintManagementController::class, 'show'])->name('complaints.show');
     Route::post('/complaints/{complaint}/assign', [ComplaintManagementController::class, 'assignAuthority'])->name('complaints.assign');
     Route::post('/complaints/{complaint}/status', [ComplaintManagementController::class, 'updateStatus'])->name('complaints.status');
+    Route::post('/complaints/{complaint}/ai-triage', [ComplaintManagementController::class, 'runAiTriage'])->name('complaints.ai_triage');
 
     // Resource Management
     Route::resource('attractions', AttractionManagementController::class)->except(['show', 'create', 'edit']);

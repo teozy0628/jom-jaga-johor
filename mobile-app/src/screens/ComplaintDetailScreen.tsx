@@ -1,0 +1,324 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  Linking,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
+import { api } from '../services/api';
+import { COLORS } from '../theme/colors';
+import type { Complaint } from '../types';
+
+interface Props {
+  complaintId: number;
+  initialComplaint?: Complaint;
+  isPublicTrack?: boolean;
+  onBack: () => void;
+}
+
+const STAGES = ['Pending', 'Under Review', 'In Progress', 'Resolved'] as const;
+
+export function ComplaintDetailScreen({
+  complaintId,
+  initialComplaint,
+  isPublicTrack = false,
+  onBack,
+}: Props) {
+  const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
+  const [loading, setLoading] = useState(!initialComplaint?.status_histories);
+
+  useEffect(() => {
+    (async () => {
+      if (isPublicTrack && initialComplaint?.status_histories) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = isPublicTrack && initialComplaint
+          ? await api.trackComplaint(initialComplaint.complaint_no)
+          : await api.getComplaint(complaintId);
+        setComplaint(res.data);
+      } catch {
+        // Keep initial if fetch fails
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [complaintId, initialComplaint, isPublicTrack]);
+
+  if (loading && !complaint) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={COLORS.johorBlue} />
+      </View>
+    );
+  }
+
+  if (!complaint) {
+    return (
+      <View style={styles.center}>
+        <Text>Unable to load complaint details.</Text>
+        <TouchableOpacity onPress={onBack} style={{ marginTop: 12 }}>
+          <Text style={{ color: COLORS.johorBlue, fontWeight: '700' }}>← Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const currentStageIndex = STAGES.indexOf(complaint.status);
+
+  return (
+    <View style={styles.container}>
+      {/* Top Bar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={20} color={COLORS.text} />
+          <Text style={styles.backText}>Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerRef}>{complaint.complaint_no}</Text>
+        <View style={{ width: 50 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Status & Priority Header */}
+        <View style={styles.card}>
+          <View style={styles.badgeRow}>
+            <StatusBadge status={complaint.status} label={complaint.status_label} />
+            <PriorityBadge priority={complaint.ai_triage?.priority} />
+          </View>
+          <Text style={styles.categoryTitle}>{complaint.category?.name || 'Tourism Issue'}</Text>
+          <Text style={styles.dateText}>
+            Lodged on {new Date(complaint.created_at).toLocaleString()}
+          </Text>
+
+          {/* 4-Step Progress Stepper */}
+          <View style={styles.stepper}>
+            {STAGES.map((stage, idx) => {
+              const done = idx < currentStageIndex;
+              const active = idx === currentStageIndex;
+              return (
+                <View key={stage} style={styles.stepItem}>
+                  <View
+                    style={[
+                      styles.stepCircle,
+                      done && { backgroundColor: COLORS.success },
+                      active && { backgroundColor: COLORS.johorBlue },
+                    ]}
+                  >
+                    {done ? (
+                      <Ionicons name="checkmark" size={14} color="#fff" />
+                    ) : (
+                      <Text style={[styles.stepNum, (active || done) && { color: '#fff' }]}>
+                        {idx + 1}
+                      </Text>
+                    )}
+                  </View>
+                  <Text style={[styles.stepLabel, active && { color: COLORS.johorBlue, fontWeight: '800' }]}>
+                    {stage}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* AI Triage Insights */}
+        {complaint.ai_triage?.reasoning && (
+          <View style={styles.aiCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <Ionicons name="sparkles" size={16} color={COLORS.indigo} />
+              <Text style={styles.aiHeading}>
+                AI Classification & Routing ({complaint.ai_triage.confidence ?? '--'}%)
+              </Text>
+            </View>
+            <Text style={styles.aiReason}>{complaint.ai_triage.reasoning}</Text>
+          </View>
+        )}
+
+        {/* Particulars & Location */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Incident Details</Text>
+          <Text style={styles.descText}>{complaint.description}</Text>
+
+          <View style={styles.metaLine}>
+            <Ionicons name="location" size={16} color={COLORS.johorRed} />
+            <Text style={styles.metaText}>{complaint.location}</Text>
+          </View>
+
+          {complaint.attraction && (
+            <View style={styles.metaLine}>
+              <Ionicons name="business" size={16} color={COLORS.johorBlue} />
+              <Text style={styles.metaText}>{complaint.attraction.name}</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={styles.mapLinkBtn}
+            onPress={() =>
+              Linking.openURL(
+                `https://maps.google.com/?q=${complaint.latitude},${complaint.longitude}`
+              )
+            }
+          >
+            <Ionicons name="navigate" size={15} color={COLORS.johorBlue} />
+            <Text style={styles.mapLinkText}>
+              Open GPS ({Number(complaint.latitude).toFixed(5)}, {Number(complaint.longitude).toFixed(5)})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Assigned Council */}
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>Assigned Municipal Council</Text>
+          {complaint.authority ? (
+            <View>
+              <Text style={styles.councilName}>{complaint.authority.name}</Text>
+              {complaint.authority.district && (
+                <Text style={styles.councilDistrict}>District: {complaint.authority.district}</Text>
+              )}
+              {complaint.authority.contact_info && (
+                <Text style={styles.councilContact}>{complaint.authority.contact_info}</Text>
+              )}
+            </View>
+          ) : (
+            <Text style={styles.councilDistrict}>Pending triage by Tourism Johor operations.</Text>
+          )}
+        </View>
+
+        {/* Evidence Photos */}
+        {complaint.evidence && complaint.evidence.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>
+              Evidence Photos ({complaint.evidence.length})
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {complaint.evidence.map((ev) => (
+                <Image key={ev.id} source={{ uri: ev.url }} style={styles.evidenceImg} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Audit Timeline */}
+        {complaint.status_histories && complaint.status_histories.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Status Audit Timeline</Text>
+            <View style={{ gap: 12 }}>
+              {complaint.status_histories.map((h) => (
+                <View key={h.id} style={styles.historyItem}>
+                  <View style={styles.historyTop}>
+                    <Text style={styles.historyStatus}>{h.status}</Text>
+                    <Text style={styles.historyDate}>
+                      {h.created_at ? new Date(h.created_at).toLocaleString() : ''}
+                    </Text>
+                  </View>
+                  {h.remarks && <Text style={styles.historyRemarks}>{h.remarks}</Text>}
+                  {h.updated_by && (
+                    <Text style={styles.historyUser}>Updated by {h.updated_by}</Text>
+                  )}
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
+  },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  backText: { fontSize: 14, fontWeight: '700', color: COLORS.text },
+  headerRef: { fontSize: 15, fontWeight: '900', color: COLORS.johorBlue },
+  content: { padding: 16, gap: 14, paddingBottom: 32 },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+  categoryTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text },
+  dateText: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },
+  stepper: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 18 },
+  stepItem: { alignItems: 'center', flex: 1 },
+  stepCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  stepNum: { fontSize: 12, fontWeight: '800', color: '#475569' },
+  stepLabel: { fontSize: 10, color: COLORS.textSecondary, textAlign: 'center' },
+  aiCard: {
+    backgroundColor: COLORS.indigoLight,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+  },
+  aiHeading: { fontSize: 12, fontWeight: '800', color: COLORS.indigo },
+  aiReason: { fontSize: 12, color: '#334155', lineHeight: 18 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    color: COLORS.johorBlue,
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  descText: { fontSize: 13, color: '#334155', lineHeight: 20, marginBottom: 12 },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
+  metaText: { fontSize: 12, fontWeight: '600', color: COLORS.text, flex: 1 },
+  mapLinkBtn: {
+    marginTop: 12,
+    backgroundColor: '#EFF6FF',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  mapLinkText: { fontSize: 12, fontWeight: '800', color: COLORS.johorBlue },
+  councilName: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  councilDistrict: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  councilContact: { fontSize: 11, color: '#475569', marginTop: 8, lineHeight: 17 },
+  evidenceImg: { width: 120, height: 120, borderRadius: 14, backgroundColor: '#E2E8F0' },
+  historyItem: {
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  historyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  historyStatus: { fontSize: 13, fontWeight: '800', color: COLORS.text },
+  historyDate: { fontSize: 10, color: COLORS.textMuted },
+  historyRemarks: { fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 17 },
+  historyUser: { fontSize: 10, color: COLORS.textMuted, marginTop: 4 },
+});

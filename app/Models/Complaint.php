@@ -25,6 +25,18 @@ class Complaint extends Model
         self::STATUS_RESOLVED,
     ];
 
+    public const PRIORITY_LOW = 'Low';
+    public const PRIORITY_MEDIUM = 'Medium';
+    public const PRIORITY_HIGH = 'High';
+    public const PRIORITY_CRITICAL = 'Critical';
+
+    public const PRIORITIES = [
+        self::PRIORITY_LOW,
+        self::PRIORITY_MEDIUM,
+        self::PRIORITY_HIGH,
+        self::PRIORITY_CRITICAL,
+    ];
+
     /**
      * The attributes that are mass assignable.
      *
@@ -36,6 +48,13 @@ class Complaint extends Model
         'category_id',
         'attraction_id',
         'authority_id',
+        'ai_suggested_category_id',
+        'ai_suggested_authority_id',
+        'ai_priority',
+        'ai_confidence',
+        'ai_reasoning',
+        'ai_provider',
+        'ai_triaged_at',
         'description',
         'location',
         'latitude',
@@ -53,6 +72,8 @@ class Complaint extends Model
         return [
             'latitude' => 'float',
             'longitude' => 'float',
+            'ai_confidence' => 'float',
+            'ai_triaged_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
@@ -113,6 +134,22 @@ class Complaint extends Model
     }
 
     /**
+     * Category suggested by the AI triage engine.
+     */
+    public function aiSuggestedCategory(): BelongsTo
+    {
+        return $this->belongsTo(ComplaintCategory::class, 'ai_suggested_category_id');
+    }
+
+    /**
+     * Municipal authority suggested by the AI smart routing engine.
+     */
+    public function aiSuggestedAuthority(): BelongsTo
+    {
+        return $this->belongsTo(Authority::class, 'ai_suggested_authority_id');
+    }
+
+    /**
      * Photographic evidence uploaded with this complaint.
      */
     public function evidence(): HasMany
@@ -166,6 +203,45 @@ class Complaint extends Model
                 'bg' => 'bg-slate-100 text-slate-800 border-slate-200',
                 'dot' => 'bg-slate-500',
                 'label' => $this->status,
+            ],
+        };
+    }
+
+    /**
+     * Tailwind CSS badge classes corresponding to AI priority level.
+     */
+    public function getPriorityBadgeAttribute(): array
+    {
+        return match ($this->ai_priority) {
+            self::PRIORITY_CRITICAL => [
+                'bg' => 'bg-rose-100 text-rose-800 border-rose-300',
+                'dot' => 'bg-rose-600 animate-ping',
+                'icon' => 'fa-solid fa-fire',
+                'label' => 'Critical',
+            ],
+            self::PRIORITY_HIGH => [
+                'bg' => 'bg-orange-100 text-orange-800 border-orange-200',
+                'dot' => 'bg-orange-500',
+                'icon' => 'fa-solid fa-triangle-exclamation',
+                'label' => 'High',
+            ],
+            self::PRIORITY_MEDIUM => [
+                'bg' => 'bg-amber-50 text-amber-800 border-amber-200',
+                'dot' => 'bg-amber-500',
+                'icon' => 'fa-solid fa-circle-exclamation',
+                'label' => 'Medium',
+            ],
+            self::PRIORITY_LOW => [
+                'bg' => 'bg-slate-100 text-slate-700 border-slate-200',
+                'dot' => 'bg-slate-400',
+                'icon' => 'fa-solid fa-circle-info',
+                'label' => 'Low',
+            ],
+            default => [
+                'bg' => 'bg-slate-100 text-slate-500 border-slate-200',
+                'dot' => 'bg-slate-400',
+                'icon' => 'fa-solid fa-robot',
+                'label' => 'Untriaged',
             ],
         };
     }

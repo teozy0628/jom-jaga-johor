@@ -8,22 +8,33 @@ use App\Models\Complaint;
 use App\Models\ComplaintCategory;
 use App\Models\ComplaintStatusHistory;
 use App\Models\District;
-use App\Models\Notification;
+use App\Services\ComplaintWorkflowService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ComplaintManagementController extends Controller
 {
+    public function __construct(
+        private readonly ComplaintWorkflowService $workflowService
+    ) {}
+
     /**
      * Display listing of all complaints with administrative filters.
      */
     public function index(Request $request): View
     {
-        $query = Complaint::with(['user', 'category', 'attraction.district', 'authority.district', 'evidence']);
+        $query = Complaint::with([
+            'user',
+            'category',
+            'attraction.district',
+            'authority.district',
+            'aiSuggestedCategory',
+            'aiSuggestedAuthority',
+            'evidence',
+        ]);
 
         // Search query
         if ($request->filled('search')) {
@@ -42,6 +53,11 @@ class ComplaintManagementController extends Controller
         // Status filter
         if ($request->filled('status') && in_array($request->status, Complaint::STATUSES)) {
             $query->where('status', $request->status);
+        }
+
+        // AI Priority filter
+        if ($request->filled('priority') && in_array($request->priority, Complaint::PRIORITIES)) {
+            $query->where('ai_priority', $request->priority);
         }
 
         // Category filter
@@ -98,6 +114,8 @@ class ComplaintManagementController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'aiSuggestedCategory',
+            'aiSuggestedAuthority.district',
             'evidence',
             'statusHistories.updater',
         ]);
@@ -122,41 +140,7 @@ class ComplaintManagementController extends Controller
         ]);
 
         $authority = Authority::findOrFail($validated['authority_id']);
-        $admin = Auth::user();
-
-        DB::transaction(function () use ($complaint, $authority, $admin, $validated) {
-            $complaint->authority_id = $authority->id;
-
-            // Automatically move from Pending to Under Review if unreviewed
-            if ($complaint->status === Complaint::STATUS_PENDING) {
-                $complaint->status = Complaint::STATUS_UNDER_REVIEW;
-            }
-
-            $complaint->save();
-
-            // Append status history
-            $remarksText = "Assigned to {$authority->authority_name}.";
-            if (! empty($validated['remarks'])) {
-                $remarksText .= " Note: " . $validated['remarks'];
-            }
-
-            ComplaintStatusHistory::create([
-                'complaint_id' => $complaint->id,
-                'status' => $complaint->status,
-                'updated_by' => $admin->id,
-                'remarks' => $remarksText,
-                'created_at' => now(),
-            ]);
-
-            // Dispatch notification to citizen
-            Notification::create([
-                'user_id' => $complaint->user_id,
-                'complaint_id' => $complaint->id,
-                'message' => "Your complaint {$complaint->complaint_no} has been assigned to {$authority->authority_name} for municipal enforcement.",
-                'is_read' => false,
-                'created_at' => now(),
-            ]);
-        });
+        $this->workflowService->assignAuthority($complaint, $authority, Auth::user(), $validated['remarks'] ?? null);
 
         return back()->with('success', "Complaint successfully assigned to {$authority->authority_name}!");
     }
@@ -171,42 +155,34 @@ class ComplaintManagementController extends Controller
             'remarks' => ['required', 'string', 'min:5', 'max:1000'],
         ]);
 
-        $admin = Auth::user();
-
-        DB::transaction(function () use ($complaint, $admin, $validated) {
-            $oldStatus = $complaint->status;
-            $newStatus = $validated['status'];
-
-            $complaint->status = $newStatus;
-            $complaint->save();
-
-            // Record status history audit
-            ComplaintStatusHistory::create([
-                'complaint_id' => $complaint->id,
-                'status' => $newStatus,
-                'updated_by' => $admin->id,
-                'remarks' => $validated['remarks'],
-                'created_at' => now(),
-            ]);
-
-            // Dispatch notification to user
-            $message = match ($newStatus) {
-                Complaint::STATUS_RESOLVED => "Great news! Your complaint {$complaint->complaint_no} has been marked as RESOLVED. Thank you for helping keep Johor beautiful!",
-                Complaint::STATUS_IN_PROGRESS => "Work in progress: Your complaint {$complaint->complaint_no} remediation team has been dispatched on-site.",
-                Complaint::STATUS_UNDER_REVIEW => "Your complaint {$complaint->complaint_no} is currently under technical review by enforcement officers.",
-                default => "Your complaint {$complaint->complaint_no} status was updated to {$newStatus}.",
-            };
-
-            Notification::create([
-                'user_id' => $complaint->user_id,
-                'complaint_id' => $complaint->id,
-                'message' => $message,
-                'is_read' => false,
-                'created_at' => now(),
-            ]);
-        });
+        $this->workflowService->updateStatus($complaint, $validated['status'], Auth::user(), $validated['remarks']);
 
         return back()->with('success', "Complaint status updated to {$validated['status']} successfully.");
+    }
+
+    /**
+     * Re-run AI automated categorization & smart routing on a specific complaint.
+     */
+    public function runAiTriage(Request $request, Complaint $complaint): RedirectResponse
+    {
+        $apply = $request->boolean('apply');
+        $updated = $this->workflowService->runAiTriage($complaint, Auth::user(), $apply);
+
+        if ($apply) {
+            return back()->with('success', "AI classification & smart routing applied ({$updated->category?->category_name} → {$updated->authority?->authority_name}).");
+        }
+
+        return back()->with('success', "AI Triage refreshed ({$updated->ai_priority} Priority, {$updated->ai_confidence}% confidence).");
+    }
+
+    /**
+     * Batch triage & smart-route all complaints missing AI triage or authority assignment.
+     */
+    public function batchAiTriage(): RedirectResponse
+    {
+        $count = $this->workflowService->batchAiTriage(Auth::user());
+
+        return back()->with('success', "AI Batch Triage completed across {$count} complaint(s).");
     }
 
     /**
@@ -253,6 +229,8 @@ class ComplaintManagementController extends Controller
                 'Complaint No',
                 'Date Lodged',
                 'Status',
+                'AI Priority',
+                'AI Confidence (%)',
                 'Category',
                 'Landmark / Attraction',
                 'District',
@@ -276,6 +254,8 @@ class ComplaintManagementController extends Controller
                         $c->complaint_no,
                         $c->created_at->format('Y-m-d H:i:s'),
                         $c->status,
+                        $c->ai_priority ?? 'Untriaged',
+                        $c->ai_confidence ?? 'N/A',
                         $c->category?->category_name ?? 'N/A',
                         $c->attraction?->attraction_name ?? 'General Site',
                         $districtName,

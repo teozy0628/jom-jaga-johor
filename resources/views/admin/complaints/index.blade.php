@@ -11,7 +11,14 @@
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tourism Complaints Intake & Triage</h1>
             <p class="text-xs text-slate-500 mt-0.5">Filter, assign to local municipal councils, and update enforcement progress.</p>
         </div>
-        <div class="flex items-center space-x-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <form action="{{ route('admin.complaints.batch_triage') }}" method="POST">
+                @csrf
+                <button type="submit" class="inline-flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>AI Batch Triage & Route</span>
+                </button>
+            </form>
             <a href="{{ route('admin.complaints.export.csv', request()->query()) }}" class="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
                 <i class="fa-solid fa-file-csv"></i>
                 <span>Export Filtered CSV</span>
@@ -45,6 +52,19 @@
                         @foreach(\App\Models\Complaint::STATUSES as $status)
                             <option value="{{ $status }}" {{ request('status') === $status ? 'selected' : '' }}>
                                 {{ $status }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- AI Priority Filter -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">AI Priority</label>
+                    <select name="priority" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
+                        <option value="">All Priorities</option>
+                        @foreach(\App\Models\Complaint::PRIORITIES as $priority)
+                            <option value="{{ $priority }}" {{ request('priority') === $priority ? 'selected' : '' }}>
+                                {{ $priority }}
                             </option>
                         @endforeach
                     </select>
@@ -131,6 +151,7 @@
                         <th class="py-3.5 px-6">Reference No</th>
                         <th class="py-3.5 px-4">Citizen / Tourist</th>
                         <th class="py-3.5 px-4">Category</th>
+                        <th class="py-3.5 px-4">AI Priority</th>
                         <th class="py-3.5 px-4">Landmark / Location</th>
                         <th class="py-3.5 px-4">Assigned Authority</th>
                         <th class="py-3.5 px-4">Status</th>
@@ -155,6 +176,16 @@
 
                             <td class="py-4 px-4 font-semibold text-slate-700">
                                 {{ $complaint->category->category_name }}
+                            </td>
+
+                            <td class="py-4 px-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border {{ $complaint->priority_badge['bg'] }}">
+                                    <i class="{{ $complaint->priority_badge['icon'] }} mr-1"></i>
+                                    {{ $complaint->priority_badge['label'] }}
+                                </span>
+                                @if($complaint->ai_confidence)
+                                    <span class="block text-[10px] text-slate-400 font-mono mt-0.5">{{ $complaint->ai_confidence }}% conf.</span>
+                                @endif
                             </td>
 
                             <td class="py-4 px-4 max-w-xs">
@@ -192,7 +223,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="py-12 text-center text-xs text-slate-400">
+                            <td colspan="9" class="py-12 text-center text-xs text-slate-400">
                                 <i class="fa-solid fa-clipboard-question text-3xl mb-2 text-slate-300"></i>
                                 <p>No complaints matched your filter criteria.</p>
                             </td>

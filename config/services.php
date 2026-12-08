@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'google_maps' => [
+        'api_key' => env('GOOGLE_MAPS_API_KEY', ''),
+    ],
+
+    'ai' => [
+        'provider' => env('AI_TRIAGE_PROVIDER', 'auto'), // 'auto', 'gemini', 'openai', 'rules'
+        'gemini_api_key' => env('GEMINI_API_KEY'),
+        'gemini_model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'openai_api_key' => env('OPENAI_API_KEY'),
+        'openai_model' => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'auto_assign_authority' => env('AI_AUTO_ASSIGN_AUTHORITY', true),
+    ],
+
 ];

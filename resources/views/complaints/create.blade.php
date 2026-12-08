@@ -32,18 +32,27 @@
                     
                     <!-- Issue Category -->
                     <div>
-                        <label for="category_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Complaint Category <span class="text-red-500">*</span>
-                        </label>
-                        <select id="category_id" name="category_id" required
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="category_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                Complaint Category
+                            </label>
+                            <span class="inline-flex items-center space-x-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>AI Auto-Classify Ready</span>
+                            </span>
+                        </div>
+                        <input type="hidden" id="auto_classify" name="auto_classify" value="{{ old('category_id') ? '0' : '1' }}">
+                        <select id="category_id" name="category_id"
+                            onchange="document.getElementById('auto_classify').value = this.value ? '0' : '1';"
                             class="w-full text-sm rounded-xl border @error('category_id') border-red-500 @else border-slate-300 @enderror px-3 py-2.5 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
-                            <option value="">-- Select Issue Category --</option>
+                            <option value="">✨ Let AI Auto-Detect Category (Recommended)</option>
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
                                     {{ $category->category_name }}
                                 </option>
                             @endforeach
                         </select>
+                        <p class="text-[11px] text-slate-400 mt-1">Leave on Auto-Detect or pick manually. AI will also smart-route to the nearest Johor council.</p>
                         @error('category_id')
                             <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                         @enderror
@@ -151,16 +160,52 @@
 
             <!-- Section 4: Incident Description -->
             <div class="border-t border-slate-100 pt-6">
-                <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center mb-1 text-johor-blue">
-                    <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">4</span>
-                    Detailed Description & Observations <span class="text-red-500 ml-1">*</span>
-                </h2>
-                <p class="text-xs text-slate-500 mb-3">Provide full context (e.g. what kind of paint was used, extent of structural hazard, time of observation).</p>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-1 gap-2">
+                    <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center text-johor-blue">
+                        <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">4</span>
+                        Detailed Description & Observations <span class="text-red-500 ml-1">*</span>
+                    </h2>
+                    <button type="button" id="btnAiAnalyze"
+                        class="inline-flex items-center space-x-1.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 px-3.5 py-1.5 rounded-xl shadow-sm transition self-start sm:self-auto">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Preview AI Classification & Routing</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-500 mb-3">Provide full context in English, Bahasa Melayu, or Chinese (e.g. paint type, structural hazard, observation time).</p>
 
                 <textarea id="description" name="description" rows="4" required minlength="10"
                     placeholder="Describe the historical defacement or maintenance defect in detail..."
                     class="w-full px-3.5 py-2.5 text-sm rounded-xl border @error('description') border-red-500 @else border-slate-300 @enderror focus:ring-2 focus:ring-johor-blue focus:border-johor-blue transition leading-relaxed">{{ old('description') }}</textarea>
                 @error('description') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
+
+                <!-- Live AI Preview Result Box -->
+                <div id="aiPreviewBox" class="hidden mt-4 bg-gradient-to-br from-indigo-50/90 to-blue-50/80 border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-robot"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">AI Smart Triage Prediction</h3>
+                                <p class="text-[11px] text-slate-500">Confidence: <strong id="aiConfidenceText" class="text-indigo-700">--%</strong> • Engine: <span id="aiProviderText" class="font-mono">--</span></p>
+                            </div>
+                        </div>
+                        <span id="aiPriorityBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border">--</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white/80 rounded-xl p-3 border border-indigo-100">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Detected Category</span>
+                            <span id="aiCategoryText" class="font-extrabold text-slate-900">--</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Smart-Routed Municipal Council</span>
+                            <span id="aiAuthorityText" class="font-extrabold text-johor-blue">--</span>
+                        </div>
+                    </div>
+
+                    <p id="aiReasoningText" class="text-xs text-slate-600 leading-relaxed"></p>
+                </div>
             </div>
 
             <!-- Submit Button Bar -->
@@ -287,6 +332,81 @@
             });
         }
     }
+
+    // ----------------------------------------------------
+    // AI AUTO-CLASSIFICATION & SMART ROUTING PREVIEW
+    // ----------------------------------------------------
+    document.addEventListener('DOMContentLoaded', function () {
+        const btnAiAnalyze = document.getElementById('btnAiAnalyze');
+        if (!btnAiAnalyze) return;
+
+        btnAiAnalyze.addEventListener('click', async function () {
+            const description = document.getElementById('description').value.trim();
+            if (description.length < 5) {
+                alert('Please enter at least a brief description (5+ characters) for AI analysis.');
+                document.getElementById('description').focus();
+                return;
+            }
+
+            const originalHtml = btnAiAnalyze.innerHTML;
+            btnAiAnalyze.disabled = true;
+            btnAiAnalyze.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analyzing with AI...</span>';
+
+            try {
+                const response = await fetch("{{ route('complaints.ai_analyze') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    },
+                    body: JSON.stringify({
+                        description: description,
+                        location: document.getElementById('location').value.trim(),
+                        attraction_id: document.getElementById('attraction_id').value || null,
+                        latitude: document.getElementById('latitude').value,
+                        longitude: document.getElementById('longitude').value
+                    })
+                });
+
+                const payload = await response.json();
+                if (!response.ok || payload.status !== 'ok') {
+                    throw new Error(payload.message || 'AI preview unavailable.');
+                }
+
+                const data = payload.data;
+                document.getElementById('aiCategoryText').innerText = data.category_name;
+                document.getElementById('aiAuthorityText').innerText = `${data.authority_name} (${data.district_name})`;
+                document.getElementById('aiConfidenceText').innerText = `${data.confidence}%`;
+                document.getElementById('aiProviderText').innerText = data.provider;
+                document.getElementById('aiReasoningText').innerText = data.reasoning;
+
+                const badge = document.getElementById('aiPriorityBadge');
+                const badgeStyles = {
+                    'Critical': 'bg-rose-100 text-rose-800 border-rose-300',
+                    'High': 'bg-orange-100 text-orange-800 border-orange-200',
+                    'Medium': 'bg-amber-50 text-amber-800 border-amber-200',
+                    'Low': 'bg-slate-100 text-slate-700 border-slate-200'
+                };
+                badge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border ${badgeStyles[data.priority] || badgeStyles['Medium']}`;
+                badge.innerText = `${data.priority} Priority`;
+
+                // Auto-select detected category in dropdown if user hadn't chosen manually
+                const catSelect = document.getElementById('category_id');
+                if (!catSelect.value) {
+                    catSelect.value = data.category_id;
+                    document.getElementById('auto_classify').value = '0';
+                }
+
+                document.getElementById('aiPreviewBox').classList.remove('hidden');
+            } catch (err) {
+                alert('AI Triage Preview Error: ' + err.message);
+            } finally {
+                btnAiAnalyze.disabled = false;
+                btnAiAnalyze.innerHTML = originalHtml;
+            }
+        });
+    });
 </script>
 @endpush
 @endsection

@@ -22,7 +22,8 @@ class StoreComplaintRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'category_id' => ['required', 'exists:complaint_categories,id'],
+            'auto_classify' => ['nullable', 'boolean'],
+            'category_id' => ['required_without:auto_classify', 'nullable', 'exists:complaint_categories,id'],
             'attraction_id' => ['nullable', 'exists:tourist_attractions,id'],
             'location' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
@@ -41,7 +42,7 @@ class StoreComplaintRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'category_id.required' => 'Please select an issue category.',
+            'category_id.required_without' => 'Please select an issue category or enable AI Auto-Detection.',
             'category_id.exists' => 'The selected issue category is invalid.',
             'location.required' => 'Please enter the location address or landmark.',
             'latitude.required' => 'Please pinpoint the GPS location on the interactive map.',

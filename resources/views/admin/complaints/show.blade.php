@@ -16,12 +16,18 @@
                 <span>•</span>
                 <span>Lodged {{ $complaint->created_at->format('M d, Y @ h:i A') }}</span>
             </div>
-            <div class="flex items-center space-x-3">
+            <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono tracking-tight">{{ $complaint->complaint_no }}</h1>
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border {{ $complaint->status_badge['bg'] }}">
                     <span class="w-1.5 h-1.5 rounded-full mr-1.5 {{ $complaint->status_badge['dot'] }}"></span>
                     {{ $complaint->status_badge['label'] }}
                 </span>
+                @if($complaint->ai_priority)
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border {{ $complaint->priority_badge['bg'] }}">
+                        <i class="{{ $complaint->priority_badge['icon'] }} mr-1.5"></i>
+                        {{ $complaint->priority_badge['label'] }} Priority
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -138,9 +144,102 @@
 
         </div>
 
-        <!-- Right Column: Council Assignment & Status Update Actions (5 cols) -->
+        <!-- Right Column: AI Triage, Council Assignment & Status Update Actions (5 cols) -->
         <div class="lg:col-span-5 space-y-6">
-            
+
+            <!-- AI Automated Classification & Smart Routing Panel -->
+            <div class="bg-gradient-to-br from-indigo-50/90 to-white rounded-3xl p-6 border border-indigo-200 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-indigo-100 pb-3">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">AI Smart Triage & Routing</h3>
+                            <p class="text-[11px] text-slate-500">
+                                @if($complaint->ai_triaged_at)
+                                    Engine: <span class="font-mono font-bold text-indigo-700">{{ $complaint->ai_provider }}</span> • {{ $complaint->ai_triaged_at->diffForHumans() }}
+                                @else
+                                    Not analyzed by AI yet
+                                @endif
+                            </p>
+                        </div>
+                    </div>
+
+                    @if($complaint->ai_priority)
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold border {{ $complaint->priority_badge['bg'] }}">
+                            <i class="{{ $complaint->priority_badge['icon'] }} mr-1"></i>
+                            {{ $complaint->priority_badge['label'] }}
+                        </span>
+                    @endif
+                </div>
+
+                @if($complaint->ai_triaged_at)
+                    <!-- Confidence Meter -->
+                    <div>
+                        <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                            <span class="text-slate-600">AI Confidence Score</span>
+                            <span class="text-indigo-700 font-mono">{{ number_format($complaint->ai_confidence ?? 0, 1) }}%</span>
+                        </div>
+                        <div class="w-full bg-indigo-100 rounded-full h-2 overflow-hidden">
+                            <div class="bg-gradient-to-r from-indigo-500 to-violet-600 h-2 rounded-full" style="width: {{ min(100, max(0, $complaint->ai_confidence ?? 0)) }}%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Suggested Classification & Target Council -->
+                    <div class="grid grid-cols-1 gap-2.5 text-xs bg-white rounded-2xl p-3.5 border border-indigo-100">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">AI Suggested Category</span>
+                            <div class="flex items-center justify-between mt-0.5">
+                                <span class="font-extrabold text-slate-900">{{ $complaint->aiSuggestedCategory?->category_name ?? 'N/A' }}</span>
+                                @if($complaint->ai_suggested_category_id === $complaint->category_id)
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Matched</span>
+                                @else
+                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Differs</span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="border-t border-slate-100 pt-2">
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">AI Smart-Routed Council</span>
+                            <div class="flex items-center justify-between mt-0.5">
+                                <span class="font-extrabold text-johor-blue">
+                                    {{ $complaint->aiSuggestedAuthority?->authority_name ?? 'N/A' }}
+                                </span>
+                                @if($complaint->ai_suggested_authority_id === $complaint->authority_id)
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Routed</span>
+                                @else
+                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Suggested</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    @if($complaint->ai_reasoning)
+                        <p class="text-[11px] text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-indigo-100/80">
+                            <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>
+                            {{ $complaint->ai_reasoning }}
+                        </p>
+                    @endif
+                @endif
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <form action="{{ route('admin.complaints.ai_triage', $complaint) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="w-full bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs py-2 px-3 rounded-xl transition">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh AI
+                        </button>
+                    </form>
+                    <form action="{{ route('admin.complaints.ai_triage', $complaint) }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="apply" value="1">
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Apply & Route
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <!-- Action 1: Authority Assignment Box -->
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
                 <div class="flex items-center space-x-2 border-b border-slate-100 pb-3">

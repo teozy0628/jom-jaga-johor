@@ -3,23 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreComplaintRequest;
-use App\Models\Authority;
 use App\Models\Complaint;
 use App\Models\ComplaintCategory;
-use App\Models\ComplaintEvidence;
-use App\Models\ComplaintStatusHistory;
 use App\Models\District;
-use App\Models\Notification;
 use App\Models\TouristAttraction;
+use App\Services\AI\ComplaintTriageService;
+use App\Services\ComplaintSubmissionService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ComplaintController extends Controller
 {
+    public function __construct(
+        private readonly ComplaintTriageService $triageService,
+        private readonly ComplaintSubmissionService $submissionService
+    ) {}
     /**
      * Display listing of complaints submitted by the authenticated user.
      */
@@ -78,76 +79,43 @@ class ComplaintController extends Controller
     }
 
     /**
+     * Real-time AI preview endpoint for automated categorization & smart council routing.
+     */
+    public function analyzeWithAi(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'description' => ['required', 'string', 'min:5', 'max:3000'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'attraction_id' => ['nullable', 'exists:tourist_attractions,id'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
+        $result = $this->triageService->analyze($validated);
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $result,
+        ]);
+    }
+
+    /**
      * Handle submission of a new complaint.
      */
     public function store(StoreComplaintRequest $request): RedirectResponse
     {
-        $validated = $request->validated();
-        $user = Auth::user();
+        $result = $this->submissionService->submit(
+            $request->user(),
+            $request->validated(),
+            $request->file('images', []),
+            'JJJ Web Portal'
+        );
 
-        $complaint = DB::transaction(function () use ($validated, $user, $request) {
-            // 1. Generate unique reference code
-            $complaintNo = Complaint::generateComplaintNo();
-
-            // 2. Pre-assign authority if attraction is selected
-            $authorityId = null;
-            if (! empty($validated['attraction_id'])) {
-                $attraction = TouristAttraction::find($validated['attraction_id']);
-                if ($attraction) {
-                    $authorityId = Authority::where('district_id', $attraction->district_id)->value('id');
-                }
-            }
-
-            // 3. Create complaint record
-            $complaint = Complaint::create([
-                'complaint_no' => $complaintNo,
-                'user_id' => $user->id,
-                'category_id' => $validated['category_id'],
-                'attraction_id' => $validated['attraction_id'] ?? null,
-                'authority_id' => $authorityId,
-                'description' => $validated['description'],
-                'location' => $validated['location'],
-                'latitude' => $validated['latitude'],
-                'longitude' => $validated['longitude'],
-                'status' => Complaint::STATUS_PENDING,
-            ]);
-
-            // 4. Store uploaded photos in public evidence disk
-            if ($request->hasFile('images')) {
-                foreach ($request->file('images') as $file) {
-                    $path = $file->store('evidence', 'public');
-                    ComplaintEvidence::create([
-                        'complaint_id' => $complaint->id,
-                        'file_path' => $path,
-                        'file_type' => $file->getMimeType(),
-                        'uploaded_at' => now(),
-                    ]);
-                }
-            }
-
-            // 5. Append initial status history
-            ComplaintStatusHistory::create([
-                'complaint_id' => $complaint->id,
-                'status' => Complaint::STATUS_PENDING,
-                'updated_by' => $user->id,
-                'remarks' => 'Complaint lodged by citizen/tourist via JJJ Web Portal.',
-                'created_at' => now(),
-            ]);
-
-            // 6. Create in-app notification confirming receipt
-            Notification::create([
-                'user_id' => $user->id,
-                'complaint_id' => $complaint->id,
-                'message' => "Your complaint {$complaint->complaint_no} has been received and queued for review by Johor Tourism authorities.",
-                'is_read' => false,
-                'created_at' => now(),
-            ]);
-
-            return $complaint;
-        });
+        $complaint = $result['complaint'];
+        $triage = $result['triage'];
 
         return redirect()->route('complaints.show', $complaint)
-            ->with('success', "Complaint {$complaint->complaint_no} submitted successfully! You can track its live status below.");
+            ->with('success', "Complaint {$complaint->complaint_no} submitted & smart-routed to {$triage['authority_name']} ({$triage['priority']} Priority)!");
     }
 
     /**

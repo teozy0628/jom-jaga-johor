@@ -11,8 +11,14 @@
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tourism Complaint & Analytics Dashboard</h1>
             <p class="text-xs text-slate-500 mt-0.5">High-level operational overview for Johor Tourism Year 2026 heritage preservation.</p>
         </div>
-        <div class="flex items-center space-x-2">
-            <span class="text-xs text-slate-400 font-medium">Auto-aggregated from 10 Johor Districts</span>
+        <div class="flex items-center space-x-3">
+            @if(($kpis['urgent'] ?? 0) > 0)
+                <a href="{{ route('admin.complaints.index', ['priority' => 'Critical']) }}" class="inline-flex items-center space-x-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-extrabold px-3.5 py-1.5 rounded-full transition">
+                    <i class="fa-solid fa-fire text-rose-600"></i>
+                    <span>{{ $kpis['urgent'] }} Urgent / High Priority Active</span>
+                </a>
+            @endif
+            <span class="text-xs text-slate-400 font-medium">AI Triaged: {{ $kpis['ai_triaged'] ?? 0 }} / {{ $kpis['total'] }}</span>
         </div>
     </div>
 

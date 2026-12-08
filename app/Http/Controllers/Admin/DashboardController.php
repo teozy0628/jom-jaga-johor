@@ -25,6 +25,10 @@ class DashboardController extends Controller
             'under_review' => Complaint::where('status', Complaint::STATUS_UNDER_REVIEW)->count(),
             'in_progress' => Complaint::where('status', Complaint::STATUS_IN_PROGRESS)->count(),
             'resolved' => Complaint::where('status', Complaint::STATUS_RESOLVED)->count(),
+            'urgent' => Complaint::whereIn('ai_priority', [Complaint::PRIORITY_CRITICAL, Complaint::PRIORITY_HIGH])
+                ->where('status', '!=', Complaint::STATUS_RESOLVED)
+                ->count(),
+            'ai_triaged' => Complaint::whereNotNull('ai_triaged_at')->count(),
             'attractions' => TouristAttraction::count(),
             'authorities' => Authority::count(),
             'districts' => District::count(),

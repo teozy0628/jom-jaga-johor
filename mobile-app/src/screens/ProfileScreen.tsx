@@ -1,0 +1,623 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useAuth } from '../context/AuthContext';
+import { api, getApiBaseUrl, resetApiBaseUrl, setApiBaseUrl } from '../services/api';
+import { COLORS } from '../theme/colors';
+import type { NotificationItem } from '../types';
+
+interface Props {
+  onOpenComplaintById: (complaintId: number) => void;
+  isAdminMode?: boolean;
+  onToggleAdminMode?: () => void;
+}
+
+export function ProfileScreen({
+  onOpenComplaintById,
+  isAdminMode = false,
+  onToggleAdminMode,
+}: Props) {
+  const { user, unreadNotifications, login, register, logout, refreshUser, refreshMeta } = useAuth();
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+
+  // Auth form fields
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Edit profile modal
+  const [editModal, setEditModal] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Notifications
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
+
+  // API Server URL override
+  const [showServerConfig, setShowServerConfig] = useState(false);
+  const [serverUrl, setServerUrl] = useState('');
+
+  useEffect(() => {
+    getApiBaseUrl().then(setServerUrl);
+  }, []);
+
+  const loadNotifications = useCallback(async () => {
+    if (!user) return;
+    setLoadingNotifs(true);
+    try {
+      const res = await api.getNotifications();
+      setNotifications(res.data);
+    } catch {
+      setNotifications([]);
+    } finally {
+      setLoadingNotifs(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (user) {
+      loadNotifications();
+      setEditName(user.name);
+      setEditPhone(user.phone || '');
+    }
+  }, [user, loadNotifications]);
+
+  const handleLogin = async (overrideEmail?: string, overridePassword?: string) => {
+    const e = (overrideEmail ?? email).trim();
+    const p = overridePassword ?? password;
+    if (!e || !p) {
+      Alert.alert('Missing Fields', 'Please enter email and password.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await login(e, p);
+    } catch (err: unknown) {
+      Alert.alert('Login Failed', err instanceof Error ? err.message : 'Check your credentials.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRegister = async () => {
+    if (!name.trim() || !email.trim() || password.length < 6) {
+      Alert.alert('Invalid Form', 'Please fill name, valid email, and password (6+ chars).');
+      return;
+    }
+    if (password !== passwordConfirm) {
+      Alert.alert('Mismatch', 'Password confirmation does not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await register({
+        name: name.trim(),
+        email: email.trim(),
+        phone: phone.trim() || undefined,
+        password,
+        password_confirmation: passwordConfirm,
+      });
+    } catch (err: unknown) {
+      Alert.alert('Registration Failed', err instanceof Error ? err.message : 'Please check inputs.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!editName.trim()) {
+      Alert.alert('Validation', 'Name cannot be empty.');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const res = await api.updateProfile({
+        name: editName.trim(),
+        phone: editPhone.trim() || undefined,
+        current_password: currentPassword || undefined,
+        new_password: newPassword || undefined,
+        new_password_confirmation: newPasswordConfirm || undefined,
+      });
+      await refreshUser();
+      setEditModal(false);
+      setCurrentPassword('');
+      setNewPassword('');
+      setNewPasswordConfirm('');
+      Alert.alert('Profile Updated', res.message);
+    } catch (err: unknown) {
+      Alert.alert('Update Failed', err instanceof Error ? err.message : 'Could not update profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handleSaveServerUrl = async () => {
+    if (!serverUrl.trim()) return;
+    const saved = await setApiBaseUrl(serverUrl);
+    setServerUrl(saved);
+    await refreshMeta();
+    Alert.alert('Server Updated', `Connected to ${saved}`);
+  };
+
+  const handleResetServerUrl = async () => {
+    const reset = await resetApiBaseUrl();
+    setServerUrl(reset);
+    await refreshMeta();
+    Alert.alert('Server Reset', `Using default: ${reset}`);
+  };
+
+  const handleMarkAllRead = async () => {
+    await api.markAllNotificationsRead();
+    await Promise.all([loadNotifications(), refreshUser()]);
+  };
+
+  const handleTapNotif = async (item: NotificationItem) => {
+    if (!item.is_read) {
+      await api.markNotificationRead(item.id);
+      await Promise.all([loadNotifications(), refreshUser()]);
+    }
+    if (item.complaint_id) {
+      onOpenComplaintById(item.complaint_id);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      {!user ? (
+        <View style={styles.authCard}>
+          <Text style={styles.authTitle}>
+            {mode === 'login' ? 'Sign In to JJJ App' : 'Create Tourist Account'}
+          </Text>
+          <Text style={styles.authSub}>
+            {mode === 'login'
+              ? 'Sign in as Tourist/Resident or Tourism Officer/Admin.'
+              : 'Register in seconds to report issues across Johor.'}
+          </Text>
+
+          {mode === 'login' && (
+            <View style={styles.demoBox}>
+              <Text style={styles.demoTitle}>⚡ 1-Tap Demo Accounts</Text>
+              <View style={styles.demoRow}>
+                <TouchableOpacity
+                  style={styles.demoBtn}
+                  onPress={() => handleLogin('ahmad@example.com', 'password')}
+                >
+                  <Text style={styles.demoBtnText}>👤 Resident (Ahmad)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.demoBtn}
+                  onPress={() => handleLogin('sarah.lim@example.com', 'password')}
+                >
+                  <Text style={styles.demoBtnText}>🧳 Tourist (Sarah)</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={[styles.demoRow, { marginTop: 8 }]}>
+                <TouchableOpacity
+                  style={[styles.demoBtn, { borderColor: '#A5B4FC', backgroundColor: '#EEF2FF' }]}
+                  onPress={() => handleLogin('admin@johortourism.gov.my', 'password')}
+                >
+                  <Text style={[styles.demoBtnText, { color: COLORS.johorBlue }]}>
+                    👑 Super Admin
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.demoBtn, { borderColor: '#A5B4FC', backgroundColor: '#EEF2FF' }]}
+                  onPress={() => handleLogin('officer.mbjb@johortourism.gov.my', 'password')}
+                >
+                  <Text style={[styles.demoBtnText, { color: COLORS.johorBlue }]}>
+                    🏛️ MBJB Officer
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+
+          {mode === 'register' && (
+            <TextInput
+              style={styles.input}
+              placeholder="Full Name"
+              value={name}
+              onChangeText={setName}
+            />
+          )}
+
+          <TextInput
+            style={styles.input}
+            placeholder="Email Address"
+            autoCapitalize="none"
+            keyboardType="email-address"
+            value={email}
+            onChangeText={setEmail}
+          />
+
+          {mode === 'register' && (
+            <TextInput
+              style={styles.input}
+              placeholder="Phone Number (Optional)"
+              keyboardType="phone-pad"
+              value={phone}
+              onChangeText={setPhone}
+            />
+          )}
+
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
+
+          {mode === 'register' && (
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm Password"
+              secureTextEntry
+              value={passwordConfirm}
+              onChangeText={setPasswordConfirm}
+            />
+          )}
+
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() => (mode === 'login' ? handleLogin() : handleRegister())}
+            disabled={submitting}
+          >
+            {submitting ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryBtnText}>
+                {mode === 'login' ? 'Sign In' : 'Create Account'}
+              </Text>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.switchBtn}
+            onPress={() => setMode(mode === 'login' ? 'register' : 'login')}
+          >
+            <Text style={styles.switchText}>
+              {mode === 'login'
+                ? "Don't have an account? Register here"
+                : 'Already have an account? Sign in'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+          {/* User Card */}
+          <View style={styles.profileCard}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{user.name.charAt(0).toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.userName}>{user.name}</Text>
+              <Text style={styles.userEmail}>{user.email}</Text>
+              <Text style={styles.roleTag}>
+                {user.role === 'admin' ? 'Officer / Admin' : 'Tourist / Resident'}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.editBtn} onPress={() => setEditModal(true)}>
+              <Ionicons name="create-outline" size={20} color={COLORS.johorBlue} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+              <Ionicons name="log-out-outline" size={20} color={COLORS.johorRed} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Admin Role Mode Switcher */}
+          {user.role === 'admin' && onToggleAdminMode && (
+            <TouchableOpacity style={styles.modeCard} onPress={onToggleAdminMode}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.modeTitle}>
+                  {isAdminMode ? 'Officer Command Mode Active' : 'Public Tourist Mode Active'}
+                </Text>
+                <Text style={styles.modeSub}>
+                  Tap to switch to {isAdminMode ? 'Public Tourist Tabs' : 'Admin Dashboard & Triage Tabs'}
+                </Text>
+              </View>
+              <Ionicons name="swap-horizontal" size={22} color="#fff" />
+            </TouchableOpacity>
+          )}
+
+          {/* Notifications Inbox */}
+          <View style={styles.notifCard}>
+            <View style={styles.notifHeader}>
+              <Text style={styles.sectionTitle}>
+                Notifications {unreadNotifications > 0 ? `(${unreadNotifications} new)` : ''}
+              </Text>
+              {unreadNotifications > 0 && (
+                <TouchableOpacity onPress={handleMarkAllRead}>
+                  <Text style={styles.markAllText}>Mark all read</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {loadingNotifs ? (
+              <ActivityIndicator color={COLORS.johorBlue} style={{ padding: 16 }} />
+            ) : notifications.length === 0 ? (
+              <Text style={styles.emptyNotif}>No notifications yet.</Text>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {notifications.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.notifItem, !item.is_read && styles.notifUnread]}
+                    onPress={() => handleTapNotif(item)}
+                  >
+                    <View style={[styles.notifDot, !item.is_read && { backgroundColor: COLORS.johorRed }]} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.notifMsg}>{item.message}</Text>
+                      <Text style={styles.notifDate}>
+                        {new Date(item.created_at).toLocaleString()}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            )}
+          </View>
+        </>
+      )}
+
+      {/* Developer / LAN Backend URL Config */}
+      <View style={styles.serverCard}>
+        <TouchableOpacity
+          style={styles.serverToggle}
+          onPress={() => setShowServerConfig((v) => !v)}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="server-outline" size={16} color={COLORS.textSecondary} />
+            <Text style={styles.serverToggleText}>API Server Settings</Text>
+          </View>
+          <Ionicons
+            name={showServerConfig ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={COLORS.textMuted}
+          />
+        </TouchableOpacity>
+
+        {showServerConfig && (
+          <View style={{ marginTop: 12, gap: 8 }}>
+            <Text style={styles.serverHint}>
+              Current endpoint: {serverUrl}
+            </Text>
+            <TextInput
+              style={styles.input}
+              value={serverUrl}
+              onChangeText={setServerUrl}
+              autoCapitalize="none"
+              placeholder="http://192.168.0.52:8000/api/v1"
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveServerUrl}>
+                <Text style={styles.saveUrlText}>Save URL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.resetUrlBtn} onPress={handleResetServerUrl}>
+                <Text style={styles.resetUrlText}>Reset</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+
+      {/* Edit Profile Modal */}
+      <Modal visible={editModal} transparent animationType="slide" onRequestClose={() => setEditModal(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Profile Settings</Text>
+            <ScrollView contentContainerStyle={{ gap: 10 }}>
+              <TextInput
+                style={styles.input}
+                placeholder="Full Name"
+                value={editName}
+                onChangeText={setEditName}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Phone Number"
+                value={editPhone}
+                onChangeText={setEditPhone}
+              />
+              <Text style={styles.pwHeader}>Change Password (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Current Password"
+                secureTextEntry
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="New Password"
+                secureTextEntry
+                value={newPassword}
+                onChangeText={setNewPassword}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Confirm New Password"
+                secureTextEntry
+                value={newPasswordConfirm}
+                onChangeText={setNewPasswordConfirm}
+              />
+            </ScrollView>
+            <View style={styles.modalBtns}>
+              <TouchableOpacity style={styles.resetUrlBtn} onPress={() => setEditModal(false)}>
+                <Text style={styles.resetUrlText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveProfile} disabled={savingProfile}>
+                {savingProfile ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.saveUrlText}>Save Changes</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  content: { padding: 16, gap: 14, paddingBottom: 32 },
+  authCard: {
+    backgroundColor: '#fff',
+    borderRadius: 22,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    gap: 12,
+  },
+  authTitle: { fontSize: 20, fontWeight: '900', color: COLORS.text },
+  authSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: -6 },
+  demoBox: {
+    backgroundColor: '#FFFBEB',
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  demoTitle: { fontSize: 11, fontWeight: '800', color: '#92400E', marginBottom: 8 },
+  demoRow: { flexDirection: 'row', gap: 8 },
+  demoBtn: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    paddingVertical: 8,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  demoBtnText: { fontSize: 11, fontWeight: '800', color: '#78350F' },
+  input: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  primaryBtn: {
+    backgroundColor: COLORS.johorBlue,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+  },
+  primaryBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  switchBtn: { alignItems: 'center', paddingVertical: 6 },
+  switchText: { fontSize: 12, fontWeight: '700', color: COLORS.johorRed },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 15,
+    backgroundColor: COLORS.johorBlue,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { color: '#fff', fontSize: 19, fontWeight: '900' },
+  userName: { fontSize: 15, fontWeight: '800', color: COLORS.text },
+  userEmail: { fontSize: 11, color: COLORS.textSecondary },
+  roleTag: { fontSize: 10, fontWeight: '800', color: COLORS.success, marginTop: 2, textTransform: 'uppercase' },
+  editBtn: { padding: 8, backgroundColor: '#EFF6FF', borderRadius: 12 },
+  logoutBtn: { padding: 8, backgroundColor: '#FEF2F2', borderRadius: 12 },
+  modeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.johorBlue,
+    borderRadius: 18,
+    padding: 15,
+  },
+  modeTitle: { color: '#fff', fontSize: 14, fontWeight: '900' },
+  modeSub: { color: '#CBD5E1', fontSize: 11, marginTop: 2 },
+  notifCard: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  notifHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  markAllText: { fontSize: 12, fontWeight: '700', color: COLORS.johorBlue },
+  emptyNotif: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', paddingVertical: 16 },
+  notifItem: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  notifUnread: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
+  notifDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5, backgroundColor: 'transparent' },
+  notifMsg: { fontSize: 12, color: COLORS.text, lineHeight: 17 },
+  notifDate: { fontSize: 10, color: COLORS.textMuted, marginTop: 4 },
+  serverCard: {
+    backgroundColor: '#fff',
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  serverToggle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  serverToggleText: { fontSize: 12, fontWeight: '700', color: COLORS.textSecondary },
+  serverHint: { fontSize: 11, color: COLORS.textMuted, lineHeight: 16 },
+  saveUrlBtn: {
+    flex: 1,
+    backgroundColor: COLORS.johorBlue,
+    paddingVertical: 11,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  saveUrlText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  resetUrlBtn: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 10,
+    justifyContent: 'center',
+  },
+  resetUrlText: { color: COLORS.textSecondary, fontWeight: '700', fontSize: 12 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.6)', justifyContent: 'flex-end' },
+  modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%' },
+  modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text, marginBottom: 12 },
+  pwHeader: { fontSize: 12, fontWeight: '800', color: COLORS.johorBlue, marginTop: 6 },
+  modalBtns: { flexDirection: 'row', gap: 10, marginTop: 16 },
+});

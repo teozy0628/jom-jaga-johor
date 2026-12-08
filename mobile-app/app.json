@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "Jom Jaga Johor",
+    "slug": "jom-jaga-johor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "my.gov.johortourism.jjjapp",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Capture photographic evidence of heritage vandalism or damaged tourist facilities.",
+        "NSPhotoLibraryUsageDescription": "Attach existing photos of tourism issues as complaint evidence.",
+        "NSLocationWhenInUseUsageDescription": "Pinpoint your GPS coordinates so Johor local councils can locate and fix the issue."
+      }
+    },
+    "android": {
+      "package": "my.gov.johortourism.jjjapp",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "adaptiveIcon": {
+        "backgroundColor": "#002B7F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Jom Jaga Johor to access your photos to attach complaint evidence.",
+          "cameraPermission": "Allow Jom Jaga Johor to use your camera to capture vandalism or damage evidence."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Jom Jaga Johor to access your GPS location to pinpoint tourism complaints."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "12d835d4-92ef-4ae8-a98c-1f325e2e2d2d"
+      }
+    }
+  }
+}
