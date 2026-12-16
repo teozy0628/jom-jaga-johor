@@ -47,6 +47,7 @@ export interface MetaBootstrap {
   districts: District[];
   categories: Category[];
   authorities: Authority[];
+  featured_attractions?: Attraction[];
 }
 
 export interface ComplaintEvidence {

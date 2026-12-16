@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,6 +20,8 @@ interface Props {
   onGoToQueue: (filterPriority?: string) => void;
   onGoToManage: () => void;
 }
+
+const CHART_PALETTE = ['#DA291C', '#002B7F', '#F59E0B', '#10B981', '#8B5CF6', '#6B7280'];
 
 export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManage }: Props) {
   const [data, setData] = useState<AdminDashboardData | null>(null);
@@ -67,6 +70,10 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
 
   const { kpis } = data;
   const maxDistrictCount = Math.max(1, ...data.district_breakdown.map((d) => d.count));
+  const maxMonthlyVal = Math.max(
+    1,
+    ...data.monthly_trends.map((m) => Math.max(Number(m.received || 0), Number(m.resolved || 0)))
+  );
 
   return (
     <ScrollView
@@ -74,17 +81,28 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {/* Header Banner */}
-      <View style={styles.banner}>
+      {/* Gradient Command Banner (Matches Web Admin Header) */}
+      <LinearGradient
+        colors={['#001A4E', '#002B7F', '#1E293B']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.banner}
+      >
         <View style={styles.rowBetween}>
-          <View>
-            <Text style={styles.bannerTag}>OFFICER COMMAND</Text>
-            <Text style={styles.bannerTitle}>Analytics & Triage</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.bannerTag}>JOHOR TOURISM COMMAND</Text>
+            <Text style={styles.bannerTitle}>Analytics Dashboard</Text>
+            <Text style={styles.bannerSub}>
+              AI Triaged: {kpis.ai_triaged} / {kpis.total} cases
+            </Text>
           </View>
-          <View style={styles.rateBox}>
+          <LinearGradient
+            colors={['#002B7F', '#001A4E']}
+            style={styles.rateBox}
+          >
             <Text style={styles.rateVal}>{kpis.resolution_rate}%</Text>
             <Text style={styles.rateLabel}>Clearance</Text>
-          </View>
+          </LinearGradient>
         </View>
 
         {kpis.urgent > 0 && (
@@ -94,13 +112,13 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
           >
             <Ionicons name="flame" size={16} color="#FECDD3" />
             <Text style={styles.urgentText}>
-              {kpis.urgent} Urgent / High-Priority Cases Active — Tap to View
+              {kpis.urgent} Urgent / High-Priority Cases Active — Tap to Triage
             </Text>
           </TouchableOpacity>
         )}
-      </View>
+      </LinearGradient>
 
-      {/* KPI Grid */}
+      {/* 6 KPI Cards Grid (Matches Web admin/dashboard.blade.php) */}
       <View style={styles.kpiGrid}>
         <View style={styles.kpiCard}>
           <Text style={styles.kpiLabel}>Total Reports</Text>
@@ -122,10 +140,13 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
           <Text style={[styles.kpiLabel, { color: '#065F46' }]}>Resolved</Text>
           <Text style={[styles.kpiVal, { color: '#064E3B' }]}>{kpis.resolved}</Text>
         </View>
-        <View style={[styles.kpiCard, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}>
-          <Text style={[styles.kpiLabel, { color: '#5B21B6' }]}>AI Triaged</Text>
-          <Text style={[styles.kpiVal, { color: '#4C1D95' }]}>{kpis.ai_triaged}</Text>
-        </View>
+        <LinearGradient
+          colors={['#002B7F', '#001A4E']}
+          style={[styles.kpiCard, { borderColor: '#002B7F' }]}
+        >
+          <Text style={[styles.kpiLabel, { color: '#FCD34D' }]}>Clearance</Text>
+          <Text style={[styles.kpiVal, { color: '#fff' }]}>{kpis.resolution_rate}%</Text>
+        </LinearGradient>
       </View>
 
       {/* Quick Actions */}
@@ -143,30 +164,94 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         </TouchableOpacity>
       </View>
 
-      {/* Category Distribution Chart */}
+      {/* Monthly Inflow vs Resolution Trend Bar Chart (Matches Web Line/Trend Chart) */}
+      <View style={styles.card}>
+        <View style={styles.rowBetween}>
+          <View>
+            <Text style={styles.sectionTitle}>Monthly Inflow vs Resolution</Text>
+            <Text style={styles.chartSub}>Received cases vs resolved issues</Text>
+          </View>
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: COLORS.johorBlue }]} />
+              <Text style={styles.legendText}>Received</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: COLORS.success }]} />
+              <Text style={styles.legendText}>Resolved</Text>
+            </View>
+          </View>
+        </View>
+
+        {data.monthly_trends.length === 0 ? (
+          <Text style={styles.emptyChart}>No monthly data recorded yet.</Text>
+        ) : (
+          <View style={styles.trendChartArea}>
+            {data.monthly_trends.map((m) => {
+              const recVal = Number(m.received || 0);
+              const resVal = Number(m.resolved || 0);
+              const recHeight = Math.max(recVal > 0 ? 12 : 4, (recVal / maxMonthlyVal) * 96);
+              const resHeight = Math.max(resVal > 0 ? 12 : 4, (resVal / maxMonthlyVal) * 96);
+              return (
+                <View key={m.month_key} style={styles.trendCol}>
+                  <View style={styles.trendBars}>
+                    <View style={styles.trendBarGroup}>
+                      <Text style={styles.barNum}>{recVal}</Text>
+                      <View
+                        style={[
+                          styles.vertBar,
+                          { height: recHeight, backgroundColor: COLORS.johorBlue },
+                        ]}
+                      />
+                    </View>
+                    <View style={styles.trendBarGroup}>
+                      <Text style={styles.barNum}>{resVal}</Text>
+                      <View
+                        style={[
+                          styles.vertBar,
+                          { height: resHeight, backgroundColor: COLORS.success },
+                        ]}
+                      />
+                    </View>
+                  </View>
+                  <Text style={styles.monthLabel}>{m.label}</Text>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </View>
+
+      {/* Category Distribution Breakdown (Matches Web Chart.js Palette) */}
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Issue Category Distribution</Text>
         <View style={{ gap: 10 }}>
-          {data.category_breakdown.map((cat) => (
-            <View key={cat.id}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.barLabel} numberOfLines={1}>
-                  {cat.name}
-                </Text>
-                <Text style={styles.barVal}>
-                  {cat.count} ({cat.percentage}%)
-                </Text>
+          {data.category_breakdown.map((cat, idx) => {
+            const color = CHART_PALETTE[idx % CHART_PALETTE.length];
+            return (
+              <View key={cat.id}>
+                <View style={styles.rowBetween}>
+                  <View style={styles.catLabelWrap}>
+                    <View style={[styles.colorDot, { backgroundColor: color }]} />
+                    <Text style={styles.barLabel} numberOfLines={1}>
+                      {cat.name}
+                    </Text>
+                  </View>
+                  <Text style={styles.barVal}>
+                    {cat.count} ({cat.percentage}%)
+                  </Text>
+                </View>
+                <View style={styles.barTrack}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      { width: `${Math.max(cat.count > 0 ? 5 : 0, cat.percentage)}%`, backgroundColor: color },
+                    ]}
+                  />
+                </View>
               </View>
-              <View style={styles.barTrack}>
-                <View
-                  style={[
-                    styles.barFill,
-                    { width: `${Math.max(4, cat.percentage)}%`, backgroundColor: COLORS.johorBlue },
-                  ]}
-                />
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </View>
       </View>
 
@@ -239,16 +324,24 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   retryBtn: { marginTop: 12, backgroundColor: COLORS.johorBlue, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10 },
   retryText: { color: '#fff', fontWeight: '800' },
-  banner: { backgroundColor: COLORS.johorDark, borderRadius: 22, padding: 18 },
+  banner: { borderRadius: 22, padding: 18 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   bannerTag: { color: COLORS.johorGold, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   bannerTitle: { color: '#fff', fontSize: 22, fontWeight: '900', marginTop: 2 },
-  rateBox: { backgroundColor: 'rgba(255,255,255,0.12)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, alignItems: 'center' },
+  bannerSub: { color: '#CBD5E1', fontSize: 11, marginTop: 3 },
+  rateBox: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
   rateVal: { color: '#fff', fontSize: 18, fontWeight: '900' },
-  rateLabel: { color: '#CBD5E1', fontSize: 10, fontWeight: '700' },
+  rateLabel: { color: '#FCD34D', fontSize: 10, fontWeight: '800' },
   urgentBanner: {
     marginTop: 14,
-    backgroundColor: 'rgba(218,41,28,0.85)',
+    backgroundColor: 'rgba(218,41,28,0.9)',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
@@ -281,8 +374,31 @@ const styles = StyleSheet.create({
   },
   quickBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
   card: { backgroundColor: '#fff', borderRadius: 20, padding: 16, borderWidth: 1, borderColor: COLORS.border },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: COLORS.johorBlue, textTransform: 'uppercase', marginBottom: 10 },
-  barLabel: { fontSize: 12, fontWeight: '700', color: COLORS.text, flex: 1, marginRight: 8 },
+  sectionTitle: { fontSize: 13, fontWeight: '800', color: COLORS.johorBlue, textTransform: 'uppercase', marginBottom: 4 },
+  chartSub: { fontSize: 11, color: COLORS.textMuted, marginBottom: 10 },
+  legendRow: { flexDirection: 'row', gap: 10 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendText: { fontSize: 10, fontWeight: '700', color: COLORS.textSecondary },
+  emptyChart: { fontSize: 12, color: COLORS.textMuted, textAlign: 'center', paddingVertical: 20 },
+  trendChartArea: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'flex-end',
+    paddingTop: 14,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  trendCol: { alignItems: 'center', gap: 6 },
+  trendBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
+  trendBarGroup: { alignItems: 'center', gap: 2 },
+  barNum: { fontSize: 9, fontWeight: '800', color: COLORS.textSecondary },
+  vertBar: { width: 14, borderRadius: 4 },
+  monthLabel: { fontSize: 10, fontWeight: '700', color: COLORS.textSecondary },
+  catLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, marginRight: 8 },
+  colorDot: { width: 8, height: 8, borderRadius: 4 },
+  barLabel: { fontSize: 12, fontWeight: '700', color: COLORS.text, flex: 1 },
   barVal: { fontSize: 11, fontWeight: '800', color: COLORS.textSecondary },
   barTrack: { height: 8, backgroundColor: '#F1F5F9', borderRadius: 4, marginTop: 4, overflow: 'hidden' },
   barFill: { height: 8, borderRadius: 4 },

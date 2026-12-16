@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -14,14 +16,15 @@ import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
-import type { Complaint } from '../types';
+import type { Attraction, Complaint } from '../types';
 
 interface Props {
   onNavigateTab: (tab: 'home' | 'attractions' | 'report' | 'reports' | 'profile') => void;
   onOpenComplaint: (complaintId: number, preloaded?: Complaint) => void;
+  onReportAttraction: (attraction: Attraction) => void;
 }
 
-export function HomeScreen({ onNavigateTab, onOpenComplaint }: Props) {
+export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction }: Props) {
   const { user, meta, refreshMeta } = useAuth();
   const [refCode, setRefCode] = useState('');
   const [tracking, setTracking] = useState(false);
@@ -55,6 +58,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint }: Props) {
   };
 
   const stats = meta?.stats;
+  const featuredAttractions = meta?.featured_attractions ?? [];
 
   return (
     <ScrollView
@@ -62,77 +66,102 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint }: Props) {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      {/* Hero Banner */}
-      <View style={styles.heroCard}>
+      {/* Web-Matched Gradient Hero Banner */}
+      <LinearGradient
+        colors={['#001A4E', '#002B7F', '#0F172A']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.heroCard}
+      >
         <View style={styles.ribbon}>
-          <Text style={styles.ribbonText}>✨ JOHOR TOURISM YEAR 2026</Text>
+          <Ionicons name="diamond" size={11} color="#FDE68A" />
+          <Text style={styles.ribbonText}>Johor Tourism Year 2026 Initiative</Text>
         </View>
-        <Text style={styles.heroTitle}>Jom Jaga Johor</Text>
+
+        <Text style={styles.heroTitle}>
+          Preserve Our Heritage.{'\n'}
+          <Text style={styles.heroHighlight}>Jom Jaga Johor!</Text>
+        </Text>
         <Text style={styles.heroSubtitle}>
-          Snap vandalism, pin GPS coordinates, and let AI auto-classify & route reports to Johor local councils.
+          Spotted vandalism, broken heritage monuments, or dirty tourist facilities? Snap a photo, pin GPS, and notify local city councils instantly.
         </Text>
 
+        {/* Primary & Secondary Actions */}
         <View style={styles.heroActions}>
           <TouchableOpacity
-            style={styles.primaryBtn}
+            style={styles.primaryBtnWrap}
             onPress={() => onNavigateTab(user ? 'report' : 'profile')}
           >
-            <Ionicons name="camera" size={18} color="#fff" />
-            <Text style={styles.primaryBtnText}>
-              {user ? 'Lodge Report Now' : 'Sign In to Report'}
-            </Text>
+            <LinearGradient
+              colors={['#DA291C', '#B91C1C']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryBtn}
+            >
+              <Ionicons name="camera" size={17} color="#fff" />
+              <Text style={styles.primaryBtnText}>
+                {user ? 'Lodge a Complaint' : 'Sign In to Report'}
+              </Text>
+            </LinearGradient>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.secondaryBtn}
             onPress={() => onNavigateTab('attractions')}
           >
-            <Ionicons name="map" size={18} color="#fff" />
+            <Ionicons name="map" size={17} color="#fff" />
             <Text style={styles.secondaryBtnText}>Attractions</Text>
           </TouchableOpacity>
         </View>
-      </View>
 
-      {/* Live State Stats */}
-      <View style={styles.statsGrid}>
-        <View style={styles.statBox}>
-          <Text style={styles.statValue}>{stats?.total_complaints ?? '—'}</Text>
-          <Text style={styles.statLabel}>Total Cases</Text>
-        </View>
-        <View style={styles.statBox}>
-          <Text style={[styles.statValue, { color: COLORS.success }]}>
-            {stats?.resolved_complaints ?? '—'}
-          </Text>
-          <Text style={styles.statLabel}>Resolved</Text>
-        </View>
-        <View style={styles.statBox}>
-          <Text style={[styles.statValue, { color: COLORS.indigo }]}>
-            {stats?.in_progress ?? '—'}
-          </Text>
-          <Text style={styles.statLabel}>In Progress</Text>
-        </View>
-        <View style={styles.statBox}>
-          <Text style={[styles.statValue, { color: COLORS.johorBlue }]}>
-            {stats?.attractions_count ?? '—'}
-          </Text>
-          <Text style={styles.statLabel}>Attractions</Text>
-        </View>
-      </View>
+        {/* Glassmorphic State Tourism Watch Widget (Matches Web Hero Card) */}
+        <View style={styles.watchWidget}>
+          <View style={styles.watchHeader}>
+            <View>
+              <Text style={styles.watchTitle}>State Tourism Watch</Text>
+              <Text style={styles.watchSub}>10 Districts & 15 Local Councils Connected</Text>
+            </View>
+            <View style={styles.livePill}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>Live</Text>
+            </View>
+          </View>
 
-      {/* Public Reference Tracker */}
+          <View style={styles.watchGrid}>
+            <View style={styles.watchCell}>
+              <Text style={styles.watchLabel}>Total Cases</Text>
+              <Text style={[styles.watchVal, { color: '#FCD34D' }]}>{stats?.total_complaints ?? '—'}</Text>
+            </View>
+            <View style={styles.watchCell}>
+              <Text style={styles.watchLabel}>Resolved</Text>
+              <Text style={[styles.watchVal, { color: '#34D399' }]}>{stats?.resolved_complaints ?? '—'}</Text>
+            </View>
+            <View style={styles.watchCell}>
+              <Text style={styles.watchLabel}>Attractions</Text>
+              <Text style={[styles.watchVal, { color: '#7DD3FC' }]}>{stats?.attractions_count ?? '—'}</Text>
+            </View>
+            <View style={styles.watchCell}>
+              <Text style={styles.watchLabel}>In Progress</Text>
+              <Text style={[styles.watchVal, { color: '#FDA4AF' }]}>{stats?.in_progress ?? '—'}</Text>
+            </View>
+          </View>
+        </View>
+      </LinearGradient>
+
+      {/* Instant Track Reference Card */}
       <View style={styles.card}>
         <View style={styles.cardHeader}>
-          <Ionicons name="search-circle" size={22} color={COLORS.johorBlue} />
+          <Ionicons name="receipt-outline" size={20} color={COLORS.johorBlue} />
           <Text style={styles.cardTitle}>Public Case Tracker</Text>
         </View>
         <Text style={styles.cardHint}>
-          Enter a reference number (e.g. CMP-2026-0001) to track resolution status without logging in.
+          Already have a Complaint Reference ID? Track live municipal council progress without signing in.
         </Text>
 
         <View style={styles.searchRow}>
           <TextInput
             style={styles.searchInput}
-            placeholder="CMP-2026-0001"
+            placeholder="e.g. CMP-2026-0001"
             autoCapitalize="characters"
             value={refCode}
             onChangeText={setRefCode}
@@ -184,18 +213,140 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint }: Props) {
         )}
       </View>
 
-      {/* AI Feature Callout */}
-      <View style={styles.aiBanner}>
-        <View style={styles.aiIcon}>
-          <Ionicons name="sparkles" size={20} color="#fff" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.aiTitle}>AI Auto-Classify & Smart Routing</Text>
-          <Text style={styles.aiDesc}>
-            Supports English, Bahasa Melayu & 中文. Automatically detects vandalism severity and dispatches to the nearest Johor PBT council via GPS.
-          </Text>
+      {/* Web-Matched: Simple 3-Step Process */}
+      <View style={styles.sectionBlock}>
+        <Text style={styles.eyebrowBlue}>SIMPLE 3-STEP PROCESS</Text>
+        <Text style={styles.sectionHeading}>How Jom Jaga Johor Works</Text>
+        <Text style={styles.sectionSub}>
+          Every citizen and visitor acts as an ambassador to preserve the historical charm of Johor.
+        </Text>
+
+        <View style={{ gap: 10, marginTop: 12 }}>
+          <View style={styles.stepCard}>
+            <View style={[styles.stepIconBox, { backgroundColor: '#EFF6FF' }]}>
+              <Ionicons name="camera" size={22} color={COLORS.johorBlue} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stepTitle}>1. Snap & Pin GPS</Text>
+              <Text style={styles.stepDesc}>
+                Take clear photos of the defaced monument or damaged facility. GPS pinpoints the exact coordinates.
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.stepCard}>
+            <View style={[styles.stepIconBox, { backgroundColor: '#FFFBEB' }]}>
+              <Ionicons name="sparkles" size={22} color="#D97706" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stepTitle}>2. AI & Council Triage</Text>
+              <Text style={styles.stepDesc}>
+                AI auto-classifies the issue and routes directly to the relevant municipal council (MBJB, MPBP, MPK, etc.).
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.stepCard}>
+            <View style={[styles.stepIconBox, { backgroundColor: '#ECFDF5' }]}>
+              <Ionicons name="checkmark-done-circle" size={22} color={COLORS.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.stepTitle}>3. Live Status & Fix</Text>
+              <Text style={styles.stepDesc}>
+                Track status transitions from Pending to Resolved with timestamped audit remarks and live notifications.
+              </Text>
+            </View>
+          </View>
         </View>
       </View>
+
+      {/* Web-Matched: Featured Johor Attractions Horizontal Cards */}
+      {featuredAttractions.length > 0 && (
+        <View style={styles.sectionBlock}>
+          <View style={styles.rowBetween}>
+            <View>
+              <Text style={styles.eyebrowRed}>HERITAGE & ECO LANDMARKS</Text>
+              <Text style={styles.sectionHeading}>Featured Johor Attractions</Text>
+            </View>
+            <TouchableOpacity onPress={() => onNavigateTab('attractions')}>
+              <Text style={styles.viewAllLink}>View all →</Text>
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 12, paddingTop: 12 }}
+          >
+            {featuredAttractions.map((item) => (
+              <View key={item.id} style={styles.featuredCard}>
+                <View style={styles.featuredImgWrap}>
+                  <Image
+                    source={{
+                      uri:
+                        item.image_url ||
+                        'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80',
+                    }}
+                    style={styles.featuredImg}
+                  />
+                  <View style={styles.featuredDistBadge}>
+                    <Ionicons name="location" size={10} color="#FBBF24" />
+                    <Text style={styles.featuredDistText}>
+                      {item.district?.district_name || 'Johor'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.featuredBody}>
+                  <Text style={styles.featuredTitle} numberOfLines={1}>
+                    {item.attraction_name}
+                  </Text>
+                  <Text style={styles.featuredDesc} numberOfLines={2}>
+                    {item.description}
+                  </Text>
+                  <Text style={styles.featuredLoc} numberOfLines={1}>
+                    📍 {item.location}
+                  </Text>
+
+                  <View style={styles.featuredFooter}>
+                    <TouchableOpacity onPress={() => onNavigateTab('attractions')}>
+                      <Text style={styles.detailsText}>Details</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.featuredReportBtn}
+                      onPress={() => onReportAttraction(item)}
+                    >
+                      <Ionicons name="warning" size={12} color={COLORS.johorRed} />
+                      <Text style={styles.featuredReportText}>Report Issue</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Web-Matched Bottom Gradient CTA Banner */}
+      <LinearGradient
+        colors={['#002B7F', '#DA291C']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.ctaBanner}
+      >
+        <Text style={styles.ctaEyebrow}>JOHOR TOURISM YEAR 2026</Text>
+        <Text style={styles.ctaTitle}>Help Keep Johor Beautiful & Safe</Text>
+        <Text style={styles.ctaSub}>
+          Every report makes a difference. Upload evidence with GPS pinning in under two minutes.
+        </Text>
+        <TouchableOpacity
+          style={styles.ctaBtn}
+          onPress={() => onNavigateTab(user ? 'report' : 'profile')}
+        >
+          <Ionicons name="add-circle" size={16} color={COLORS.johorRed} />
+          <Text style={styles.ctaBtnText}>File A Complaint Now</Text>
+        </TouchableOpacity>
+      </LinearGradient>
     </ScrollView>
   );
 }
@@ -204,35 +355,38 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
   content: { padding: 16, paddingBottom: 32, gap: 16 },
   heroCard: {
-    backgroundColor: COLORS.johorBlue,
     borderRadius: 24,
     padding: 20,
     shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    elevation: 5,
   },
   ribbon: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     alignSelf: 'flex-start',
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  ribbonText: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  heroTitle: { color: '#fff', fontSize: 28, fontWeight: '900' },
-  heroSubtitle: { color: '#CBD5E1', fontSize: 13, lineHeight: 19, marginTop: 6 },
-  heroActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  ribbonText: { color: '#FDE68A', fontSize: 10, fontWeight: '800', letterSpacing: 0.4 },
+  heroTitle: { color: '#fff', fontSize: 25, fontWeight: '900', lineHeight: 32 },
+  heroHighlight: { color: '#FCD34D' },
+  heroSubtitle: { color: '#CBD5E1', fontSize: 12.5, lineHeight: 19, marginTop: 8 },
+  heroActions: { flexDirection: 'row', gap: 10, marginTop: 16 },
+  primaryBtnWrap: { flex: 1, borderRadius: 14, overflow: 'hidden' },
   primaryBtn: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORS.johorRed,
+    gap: 7,
     paddingVertical: 13,
-    borderRadius: 14,
   },
   primaryBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
   secondaryBtn: {
@@ -240,7 +394,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     paddingHorizontal: 16,
     paddingVertical: 13,
     borderRadius: 14,
@@ -248,17 +402,48 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.25)',
   },
   secondaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  statBox: {
-    width: '48%',
-    backgroundColor: '#fff',
+  watchWidget: {
+    marginTop: 18,
+    backgroundColor: 'rgba(255,255,255,0.09)',
     borderRadius: 18,
     padding: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
-  statValue: { fontSize: 22, fontWeight: '900', color: COLORS.text },
-  statLabel: { fontSize: 11, fontWeight: '600', color: COLORS.textSecondary, marginTop: 2 },
+  watchHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  watchTitle: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  watchSub: { color: '#CBD5E1', fontSize: 10, marginTop: 1 },
+  livePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(16,185,129,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(52,211,153,0.35)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#34D399' },
+  liveText: { color: '#6EE7B7', fontSize: 10, fontWeight: '800' },
+  watchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  watchCell: {
+    width: '48%',
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+  },
+  watchLabel: { color: '#CBD5E1', fontSize: 10, fontWeight: '600' },
+  watchVal: { fontSize: 20, fontWeight: '900', marginTop: 2 },
   card: {
     backgroundColor: '#fff',
     borderRadius: 20,
@@ -306,24 +491,96 @@ const styles = StyleSheet.create({
   resultMeta: { fontSize: 12, color: COLORS.textSecondary, marginTop: 8, lineHeight: 17 },
   resultCouncil: { fontSize: 12, fontWeight: '700', color: COLORS.johorBlue, marginTop: 4 },
   viewMore: { fontSize: 12, fontWeight: '800', color: COLORS.johorRed, marginTop: 8 },
-  aiBanner: {
+  sectionBlock: { marginTop: 4 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  eyebrowBlue: { fontSize: 10, fontWeight: '900', color: COLORS.johorBlue, letterSpacing: 1 },
+  eyebrowRed: { fontSize: 10, fontWeight: '900', color: COLORS.johorRed, letterSpacing: 1 },
+  sectionHeading: { fontSize: 19, fontWeight: '900', color: COLORS.text, marginTop: 2 },
+  sectionSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4, lineHeight: 17 },
+  viewAllLink: { fontSize: 12, fontWeight: '800', color: COLORS.johorBlue },
+  stepCard: {
     flexDirection: 'row',
     gap: 12,
-    backgroundColor: COLORS.indigoLight,
-    borderRadius: 20,
-    padding: 16,
+    backgroundColor: '#fff',
+    borderRadius: 18,
+    padding: 14,
     borderWidth: 1,
-    borderColor: '#C7D2FE',
+    borderColor: COLORS.border,
     alignItems: 'center',
   },
-  aiIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.indigo,
+  stepIconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  aiTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
-  aiDesc: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3, lineHeight: 17 },
+  stepTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  stepDesc: { fontSize: 11.5, color: COLORS.textSecondary, marginTop: 2, lineHeight: 16 },
+  featuredCard: {
+    width: 245,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  featuredImgWrap: { position: 'relative' },
+  featuredImg: { width: '100%', height: 130, backgroundColor: '#E2E8F0' },
+  featuredDistBadge: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(15,23,42,0.82)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  featuredDistText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+  featuredBody: { padding: 12 },
+  featuredTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },
+  featuredDesc: { fontSize: 11, color: COLORS.textSecondary, marginTop: 4, lineHeight: 16 },
+  featuredLoc: { fontSize: 10.5, color: COLORS.textMuted, marginTop: 6 },
+  featuredFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  detailsText: { fontSize: 11, fontWeight: '700', color: COLORS.textSecondary },
+  featuredReportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF1F2',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  featuredReportText: { fontSize: 11, fontWeight: '800', color: COLORS.johorRed },
+  ctaBanner: {
+    borderRadius: 22,
+    padding: 20,
+    alignItems: 'flex-start',
+  },
+  ctaEyebrow: { fontSize: 10, fontWeight: '800', color: '#FCD34D', letterSpacing: 1 },
+  ctaTitle: { fontSize: 20, fontWeight: '900', color: '#fff', marginTop: 4 },
+  ctaSub: { fontSize: 12, color: '#F1F5F9', marginTop: 4, lineHeight: 18 },
+  ctaBtn: {
+    marginTop: 14,
+    backgroundColor: '#fff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderRadius: 13,
+  },
+  ctaBtnText: { fontSize: 12, fontWeight: '900', color: '#0F172A' },
 });

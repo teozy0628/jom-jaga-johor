@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -81,22 +82,39 @@ function MainApp() {
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <StatusBar style="light" />
 
-      {/* App Header */}
+      {/* Top Ribbon: Matches Web layouts/app.blade.php */}
+      <LinearGradient
+        colors={['#002B7F', '#001A4E', '#DA291C']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 0 }}
+        style={styles.topRibbon}
+      >
+        <Text style={styles.topRibbonText} numberOfLines={1}>
+          ✨ Johor Tourism Year 2026 — Preserve Heritage Together!
+        </Text>
+      </LinearGradient>
+
+      {/* Clean White Web-Matched Navbar */}
       <View style={styles.header}>
         <View style={styles.brandRow}>
-          <View style={styles.logoBadge}>
+          <LinearGradient
+            colors={['#002B7F', '#DA291C']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logoBadge}
+          >
             <Ionicons
-              name={showOfficerUi ? 'shield-half' : 'shield-checkmark'}
+              name={showOfficerUi ? 'shield-half' : 'business'}
               size={18}
               color="#fff"
             />
-          </View>
+          </LinearGradient>
           <View>
             <Text style={styles.brandTitle}>
-              JOM JAGA <Text style={{ color: '#FCA5A5' }}>JOHOR</Text>
+              JOM JAGA <Text style={{ color: COLORS.johorRed }}>JOHOR</Text>
             </Text>
             <Text style={styles.brandSub}>
-              {showOfficerUi ? 'Officer Command • Admin App' : 'Tourism Year 2026 • Mobile App'}
+              {showOfficerUi ? 'OFFICER COMMAND • ADMIN PORTAL' : 'TOURISM COMPLAINT & HERITAGE SYSTEM'}
             </Text>
           </View>
         </View>
@@ -117,7 +135,7 @@ function MainApp() {
             style={styles.bellBtn}
             onPress={() => (showOfficerUi ? setAdminTab('profile') : setPublicTab('profile'))}
           >
-            <Ionicons name="notifications-outline" size={22} color="#fff" />
+            <Ionicons name="notifications-outline" size={22} color={COLORS.textSecondary} />
             {unreadNotifications > 0 && (
               <View style={styles.badgeDot}>
                 <Text style={styles.badgeNum}>
@@ -185,6 +203,10 @@ function MainApp() {
                 onOpenComplaint={(id, preloaded) =>
                   setDetailState({ id, preloaded, isPublic: true })
                 }
+                onReportAttraction={(attraction) => {
+                  setSelectedAttraction(attraction);
+                  setPublicTab('report');
+                }}
               />
             )}
 
@@ -356,34 +378,37 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.johorDark },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.bg, gap: 12 },
   splashText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },
+  topRibbon: { paddingVertical: 5, paddingHorizontal: 12, alignItems: 'center' },
+  topRibbonText: { color: '#fff', fontSize: 10.5, fontWeight: '700', letterSpacing: 0.3 },
   header: {
-    backgroundColor: COLORS.johorDark,
+    backgroundColor: '#fff',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderColor: COLORS.border,
   },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   logoBadge: {
-    width: 36,
-    height: 36,
+    width: 38,
+    height: 38,
     borderRadius: 11,
-    backgroundColor: COLORS.johorRed,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandTitle: { color: '#fff', fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
-  brandSub: { color: '#94A3B8', fontSize: 10, fontWeight: '600' },
+  brandTitle: { color: COLORS.johorBlue, fontSize: 16, fontWeight: '900', letterSpacing: 0.4 },
+  brandSub: { color: COLORS.textMuted, fontSize: 9, fontWeight: '700', letterSpacing: 0.4 },
   modeChip: {
-    backgroundColor: 'rgba(245,158,11,0.2)',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#F59E0B',
+    borderColor: '#BFDBFE',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  modeChipText: { color: '#FDE68A', fontSize: 10, fontWeight: '800' },
+  modeChipText: { color: COLORS.johorBlue, fontSize: 10, fontWeight: '800' },
   bellBtn: { padding: 6, position: 'relative' },
   badgeDot: {
     position: 'absolute',

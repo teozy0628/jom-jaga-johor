@@ -43,6 +43,10 @@ class DirectoryController extends Controller
             'authorities' => Authority::with('district:id,district_name')
                 ->orderBy('authority_name')
                 ->get(['id', 'district_id', 'authority_name', 'contact_info']),
+            'featured_attractions' => TouristAttraction::with('district:id,district_name')
+                ->inRandomOrder()
+                ->take(6)
+                ->get(),
         ]);
     }
 
