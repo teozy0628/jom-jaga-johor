@@ -12,6 +12,9 @@ class ComplaintEvidence extends Model
 {
     use HasFactory;
 
+    public const STAGE_BEFORE = 'before';
+    public const STAGE_AFTER = 'after';
+
     /**
      * The table associated with the model.
      *
@@ -35,6 +38,9 @@ class ComplaintEvidence extends Model
         'complaint_id',
         'file_path',
         'file_type',
+        'stage',
+        'uploaded_by',
+        'caption',
         'uploaded_at',
     ];
 
@@ -56,6 +62,30 @@ class ComplaintEvidence extends Model
     public function complaint(): BelongsTo
     {
         return $this->belongsTo(Complaint::class);
+    }
+
+    /**
+     * User or officer who uploaded this photo.
+     */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
+    }
+
+    /**
+     * Whether this photo is pre-restoration evidence.
+     */
+    public function isBefore(): bool
+    {
+        return ($this->stage ?? self::STAGE_BEFORE) === self::STAGE_BEFORE;
+    }
+
+    /**
+     * Whether this photo is post-restoration enforcement verification.
+     */
+    public function isAfter(): bool
+    {
+        return $this->stage === self::STAGE_AFTER;
     }
 
     /**

@@ -7,45 +7,7 @@
 
     <title>@yield('title', 'Admin Portal — Tourism Complaint Management System')</title>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        johor: {
-                            blue: '#002B7F',
-                            red: '#DA291C',
-                            dark: '#001A4E',
-                            gold: '#F59E0B',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- FontAwesome 6 CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
-
-    <!-- Chart.js 4 CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-
-    <!-- Leaflet CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @stack('styles')
 </head>
@@ -76,12 +38,12 @@
 
             <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.dashboard') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-                <span>Analytics Dashboard</span>
+                <span>{{ __('jjj.admin.analytics_dashboard') }}</span>
             </a>
 
             <a href="{{ route('admin.complaints.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.complaints.*') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <i class="fa-solid fa-list-check w-5 text-center"></i>
-                <span>Complaints Intake</span>
+                <span>{{ __('jjj.admin.complaints_intake') }}</span>
             </a>
 
             <div class="text-[10px] font-extrabold uppercase text-slate-500 px-3 pt-6 pb-2 tracking-wider">
@@ -90,17 +52,17 @@
 
             <a href="{{ route('admin.attractions.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.attractions.*') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <i class="fa-solid fa-monument w-5 text-center"></i>
-                <span>Tourist Attractions</span>
+                <span>{{ __('jjj.admin.tourist_attractions') }}</span>
             </a>
 
             <a href="{{ route('admin.authorities.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.authorities.*') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <i class="fa-solid fa-building-columns w-5 text-center"></i>
-                <span>Local Councils (PBT)</span>
+                <span>{{ __('jjj.admin.local_councils') }}</span>
             </a>
 
             <a href="{{ route('admin.categories.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.categories.*') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
                 <i class="fa-solid fa-tags w-5 text-center"></i>
-                <span>Issue Categories</span>
+                <span>{{ __('jjj.admin.issue_categories') }}</span>
             </a>
 
             <div class="text-[10px] font-extrabold uppercase text-slate-500 px-3 pt-6 pb-2 tracking-wider">
@@ -109,7 +71,7 @@
 
             <a href="{{ route('home') }}" target="_blank" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-amber-400 hover:bg-slate-800/60 transition">
                 <i class="fa-solid fa-arrow-up-right-from-square w-5 text-center"></i>
-                <span>View Public Portal</span>
+                <span>{{ __('jjj.admin.view_public_portal') }}</span>
             </a>
         </nav>
 
@@ -144,15 +106,17 @@
                     <i class="fa-solid fa-bars text-lg"></i>
                 </button>
                 <div class="hidden sm:block">
-                    <h2 class="text-base font-extrabold text-slate-900 tracking-tight">Johor Tourism Enforcement Command</h2>
-                    <p class="text-[11px] text-slate-400 font-medium">State Vandalism & Historical Complaints Monitoring System</p>
+                    <h2 class="text-base font-extrabold text-slate-900 tracking-tight">{{ __('jjj.admin.command_title') }}</h2>
+                    <p class="text-[11px] text-slate-400 font-medium">{{ __('jjj.admin.command_subtitle') }}</p>
                 </div>
             </div>
 
             <div class="flex items-center space-x-3">
+                @include('partials.locale-switcher')
+
                 <a href="{{ route('admin.complaints.export.csv') }}" class="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition">
                     <i class="fa-solid fa-file-excel"></i>
-                    <span>Export CSV</span>
+                    <span>{{ __('jjj.admin.export_csv') }}</span>
                 </a>
 
                 <div class="h-6 w-px bg-slate-200"></div>

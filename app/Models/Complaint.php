@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,16 @@ class Complaint extends Model
     ];
 
     /**
+     * SLA response/resolution limits in hours by AI priority.
+     *
+     * @var array<string, int>
+     */
+    public const SLA_HOURS = [
+        self::PRIORITY_CRITICAL => 24,
+        self::PRIORITY_HIGH => 48,
+    ];
+
+    /**
      * The attributes that are mass assignable.
      *
      * @var list<string>
@@ -48,6 +59,7 @@ class Complaint extends Model
         'category_id',
         'attraction_id',
         'authority_id',
+        'parent_complaint_id',
         'ai_suggested_category_id',
         'ai_suggested_authority_id',
         'ai_priority',
@@ -56,6 +68,8 @@ class Complaint extends Model
         'ai_provider',
         'ai_triaged_at',
         'description',
+        'source_language',
+        'translated_description_ms',
         'location',
         'latitude',
         'longitude',
@@ -81,16 +95,22 @@ class Complaint extends Model
 
     /**
      * Generate an incremental unique complaint reference number (e.g. CMP-2026-0005).
+     * Uses row-level pessimistic locking when executed inside an active transaction.
      */
     public static function generateComplaintNo(): string
     {
         $year = date('Y');
         $prefix = "CMP-{$year}-";
 
-        $lastComplaint = static::query()
+        $query = static::query()
             ->where('complaint_no', 'like', "{$prefix}%")
-            ->orderByDesc('id')
-            ->first();
+            ->orderByDesc('id');
+
+        if (static::getConnectionResolver()->connection()->transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $lastComplaint = $query->first();
 
         if ($lastComplaint && preg_match('/CMP-\d{4}-(\d+)/', $lastComplaint->complaint_no, $matches)) {
             $nextSequence = (int) $matches[1] + 1;
@@ -150,11 +170,136 @@ class Complaint extends Model
     }
 
     /**
+     * Master complaint if this report was clustered as a duplicate.
+     */
+    public function parentComplaint(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_complaint_id');
+    }
+
+    /**
+     * Duplicate citizen complaints linked to this master complaint.
+     */
+    public function duplicates(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_complaint_id')->orderBy('created_at', 'desc');
+    }
+
+    /**
      * Photographic evidence uploaded with this complaint.
      */
     public function evidence(): HasMany
     {
-        return $this->hasMany(ComplaintEvidence::class, 'complaint_id');
+        return $this->hasMany(ComplaintEvidence::class, 'complaint_id')->orderBy('id', 'asc');
+    }
+
+    /**
+     * Pre-restoration citizen evidence photos ("Before").
+     */
+    public function beforeEvidence(): HasMany
+    {
+        return $this->hasMany(ComplaintEvidence::class, 'complaint_id')
+            ->where('stage', ComplaintEvidence::STAGE_BEFORE)
+            ->orderBy('id', 'asc');
+    }
+
+    /**
+     * Post-restoration officer verification photos ("After").
+     */
+    public function afterEvidence(): HasMany
+    {
+        return $this->hasMany(ComplaintEvidence::class, 'complaint_id')
+            ->where('stage', ComplaintEvidence::STAGE_AFTER)
+            ->orderBy('id', 'asc');
+    }
+
+    /**
+     * Human-readable label for detected complaint source language.
+     */
+    public function getSourceLanguageLabelAttribute(): string
+    {
+        return match ($this->source_language) {
+            'zh' => '中文 (Chinese)',
+            'ja' => '日本語 (Japanese)',
+            'ko' => '한국어 (Korean)',
+            'ms' => 'Bahasa Melayu',
+            default => 'English',
+        };
+    }
+
+    /**
+     * Check whether this complaint is linked as a duplicate of a master case.
+     */
+    public function isDuplicate(): bool
+    {
+        return ! is_null($this->parent_complaint_id);
+    }
+
+    /**
+     * Target SLA hours for this complaint's AI priority (24h Critical, 48h High).
+     */
+    public function getSlaTargetHoursAttribute(): ?int
+    {
+        return self::SLA_HOURS[$this->ai_priority] ?? null;
+    }
+
+    /**
+     * Deadline timestamp before the complaint breaches SLA.
+     */
+    public function getSlaDeadlineAttribute(): ?Carbon
+    {
+        $hours = $this->sla_target_hours;
+        if (! $hours || ! $this->created_at) {
+            return null;
+        }
+
+        return $this->created_at->copy()->addHours($hours);
+    }
+
+    /**
+     * Determine whether an unresolved Critical/High complaint has exceeded its SLA window.
+     */
+    public function isSlaBreached(): bool
+    {
+        if ($this->status === self::STATUS_RESOLVED) {
+            return false;
+        }
+
+        $deadline = $this->sla_deadline;
+
+        return $deadline !== null && now()->greaterThan($deadline);
+    }
+
+    /**
+     * Attribute wrapper for SLA overdue check.
+     */
+    public function getIsSlaOverdueAttribute(): bool
+    {
+        return $this->isSlaBreached();
+    }
+
+    /**
+     * Hours elapsed past SLA deadline (0 if compliant or resolved).
+     */
+    public function getSlaOverdueHoursAttribute(): int
+    {
+        if (! $this->isSlaBreached() || ! $this->sla_deadline) {
+            return 0;
+        }
+
+        return (int) $this->sla_deadline->diffInHours(now());
+    }
+
+    /**
+     * Hours remaining until SLA breach (negative when overdue, null if no SLA applies or resolved).
+     */
+    public function getSlaRemainingHoursAttribute(): ?int
+    {
+        if ($this->status === self::STATUS_RESOLVED || ! $this->sla_deadline) {
+            return null;
+        }
+
+        return (int) now()->diffInHours($this->sla_deadline, false);
     }
 
     /**
@@ -276,5 +421,25 @@ class Complaint extends Model
     public function scopeResolved(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_RESOLVED);
+    }
+
+    /**
+     * Scope for unresolved Critical (>24h) or High (>48h) SLA-breached complaints.
+     */
+    public function scopeSlaOverdue(Builder $query): Builder
+    {
+        $criticalCutoff = now()->subHours(self::SLA_HOURS[self::PRIORITY_CRITICAL]);
+        $highCutoff = now()->subHours(self::SLA_HOURS[self::PRIORITY_HIGH]);
+
+        return $query->where('status', '!=', self::STATUS_RESOLVED)
+            ->where(function (Builder $q) use ($criticalCutoff, $highCutoff) {
+                $q->where(function (Builder $cq) use ($criticalCutoff) {
+                    $cq->where('ai_priority', self::PRIORITY_CRITICAL)
+                        ->where('created_at', '<', $criticalCutoff);
+                })->orWhere(function (Builder $hq) use ($highCutoff) {
+                    $hq->where('ai_priority', self::PRIORITY_HIGH)
+                        ->where('created_at', '<', $highCutoff);
+                });
+            });
     }
 }

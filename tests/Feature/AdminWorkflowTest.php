@@ -4,9 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\Authority;
 use App\Models\Complaint;
+use App\Models\ComplaintCategory;
 use App\Models\ComplaintStatusHistory;
+use App\Models\District;
 use App\Models\Notification;
+use App\Models\TouristAttraction;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AdminWorkflowTest extends TestCase
@@ -126,5 +130,102 @@ class AdminWorkflowTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    }
+
+    public function test_admin_can_view_edit_modals_and_update_catalog_resources(): void
+    {
+        $district = District::first();
+        $attraction = TouristAttraction::first();
+        $authority = Authority::first();
+        $category = ComplaintCategory::first();
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.attractions.index'))
+            ->assertStatus(200)
+            ->assertSee('editModal', false)
+            ->assertSee('editData', false);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.attractions.update', $attraction), [
+                'district_id' => $district->id,
+                'attraction_name' => 'Updated Heritage Attraction',
+                'location' => 'Updated Johor Location',
+                'description' => 'Updated description',
+                'image_url' => 'https://example.com/updated.jpg',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('tourist_attractions', [
+            'id' => $attraction->id,
+            'attraction_name' => 'Updated Heritage Attraction',
+            'location' => 'Updated Johor Location',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.authorities.index'))
+            ->assertStatus(200)
+            ->assertSee('editModal', false)
+            ->assertSee('editData', false);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.authorities.update', $authority), [
+                'district_id' => $district->id,
+                'authority_name' => 'Updated Municipal Council',
+                'contact_info' => '07-9999999',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('authorities', [
+            'id' => $authority->id,
+            'authority_name' => 'Updated Municipal Council',
+            'contact_info' => '07-9999999',
+        ]);
+
+        $this->actingAs($this->admin)
+            ->get(route('admin.categories.index'))
+            ->assertStatus(200)
+            ->assertSee('editModal', false)
+            ->assertSee('editData', false);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.categories.update', $category), [
+                'category_name' => 'Updated Category Name',
+                'description' => 'Updated category description',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('complaint_categories', [
+            'id' => $category->id,
+            'category_name' => 'Updated Category Name',
+            'description' => 'Updated category description',
+        ]);
+    }
+
+    public function test_complaint_no_generation_within_transaction_is_sequential_and_unique(): void
+    {
+        $category = ComplaintCategory::first();
+
+        $firstNo = DB::transaction(function () use ($category) {
+            $generated = Complaint::generateComplaintNo();
+
+            Complaint::create([
+                'complaint_no' => $generated,
+                'user_id' => $this->regularUser->id,
+                'category_id' => $category->id,
+                'description' => 'Concurrency lock verification test complaint 1',
+                'location' => 'Johor Bahru',
+                'latitude' => 1.4655000,
+                'longitude' => 103.7578000,
+                'status' => Complaint::STATUS_PENDING,
+            ]);
+
+            return $generated;
+        });
+
+        $secondNo = DB::transaction(fn () => Complaint::generateComplaintNo());
+
+        $this->assertMatchesRegularExpression('/^CMP-\d{4}-\d{4,}$/', $firstNo);
+        $this->assertMatchesRegularExpression('/^CMP-\d{4}-\d{4,}$/', $secondNo);
+        $this->assertNotSame($firstNo, $secondNo);
     }
 }

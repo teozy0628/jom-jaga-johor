@@ -28,6 +28,7 @@ class DashboardController extends Controller
             'urgent' => Complaint::whereIn('ai_priority', [Complaint::PRIORITY_CRITICAL, Complaint::PRIORITY_HIGH])
                 ->where('status', '!=', Complaint::STATUS_RESOLVED)
                 ->count(),
+            'sla_overdue' => Complaint::slaOverdue()->count(),
             'ai_triaged' => Complaint::whereNotNull('ai_triaged_at')->count(),
             'attractions' => TouristAttraction::count(),
             'authorities' => Authority::count(),
@@ -98,8 +99,36 @@ class DashboardController extends Controller
             'data' => $districtBreakdown->pluck('complaints_count')->toArray(),
         ];
 
-        // 5. Recent Complaints Requiring Immediate Triage
-        $recentComplaints = Complaint::with(['user', 'category', 'attraction', 'authority'])
+        // 5. Johor-Wide GIS Hotspot Map Points (all geolocated complaints)
+        $mapComplaints = Complaint::with(['category', 'attraction.district', 'authority'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->latest('created_at')
+            ->get()
+            ->map(function (Complaint $c) {
+                return [
+                    'id' => $c->id,
+                    'complaint_no' => $c->complaint_no,
+                    'status' => $c->status,
+                    'ai_priority' => $c->ai_priority ?? 'Medium',
+                    'is_sla_overdue' => $c->isSlaBreached(),
+                    'overdue_hours' => $c->sla_overdue_hours,
+                    'category' => $c->category?->category_name ?? 'General',
+                    'attraction' => $c->attraction?->attraction_name,
+                    'district' => $c->attraction?->district?->district_name ?? $c->authority?->district?->district_name ?? 'Johor',
+                    'authority' => $c->authority?->authority_name ?? 'Unassigned',
+                    'location' => $c->location,
+                    'latitude' => (float) $c->latitude,
+                    'longitude' => (float) $c->longitude,
+                    'created_at' => $c->created_at?->format('d M Y, H:i'),
+                    'show_url' => route('admin.complaints.show', $c),
+                    'is_duplicate' => $c->isDuplicate(),
+                ];
+            })
+            ->values();
+
+        // 6. Recent Complaints Requiring Immediate Triage
+        $recentComplaints = Complaint::with(['user', 'category', 'attraction', 'authority', 'parentComplaint'])
             ->latest('created_at')
             ->take(6)
             ->get();
@@ -109,6 +138,7 @@ class DashboardController extends Controller
             'categoryChart',
             'trendChart',
             'districtChart',
+            'mapComplaints',
             'recentComplaints'
         ));
     }

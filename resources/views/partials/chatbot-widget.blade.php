@@ -1,0 +1,292 @@
+@php
+    $locale = app()->getLocale();
+    $chatLabels = match ($locale) {
+        'zh' => [
+            'title' => '柔佛旅游 AI 小助理',
+            'subtitle' => '景点问答 • 多语言支持 • 对话式一键报修',
+            'welcome' => '你好！欢迎来到 2026 柔佛旅游年。你可以问我景点历史和开放时间，或直接告诉我发现的设施损坏/涂鸦，我帮你定位拍照快速报修！',
+            'q1' => '陈旭年文化街几点关门？',
+            'q2' => '我在这边看到有路灯坏了',
+            'placeholder' => '输入问题或现场情况（支持中/英/巫/日/韩）...',
+            'gps' => '获取当前 GPS 定位',
+            'loc_placeholder' => '补充位置名称或地标（可选）',
+            'photo' => '上传现场照片（至少1张）',
+            'submit' => '对话式生成投诉工单',
+            'login_needed' => '登录后即可直接在聊天窗口提交照片和定位生成工单',
+            'login_btn' => '前往登录提交',
+        ],
+        'ms' => [
+            'title' => 'Pembantu AI Pelancongan Johor',
+            'subtitle' => 'Info Tarikan • Pelbagai Bahasa • Aduan Pantas',
+            'welcome' => 'Selamat datang ke Tahun Melawat Johor 2026! Tanya saya tentang sejarah & waktu buka tarikan, atau laporkan kerosakan terus di sini.',
+            'q1' => 'Bila Jalan Tan Hiok Nee tutup?',
+            'q2' => 'Saya nampak lampu jalan rosak di sini',
+            'placeholder' => 'Tanya soalan atau laporkan isu (EN/BM/中文/JA/KO)...',
+            'gps' => 'Guna Lokasi GPS Semasa',
+            'loc_placeholder' => 'Nama lokasi / mercu tanda (pilihan)',
+            'photo' => 'Muat naik foto bukti (min 1)',
+            'submit' => 'Jana Tiket Aduan Terus',
+            'login_needed' => 'Sila log masuk untuk menghantar foto & GPS terus dari sembang ini',
+            'login_btn' => 'Log Masuk Sekarang',
+        ],
+        default => [
+            'title' => 'Johor Tourism AI Assistant',
+            'subtitle' => 'Heritage Concierge • Multilingual • Instant Intake',
+            'welcome' => 'Welcome to Johor Tourism Year 2026! Ask me about attraction history & opening hours, or describe any vandalism/broken facility to generate a report right here.',
+            'q1' => 'When does Tan Hiok Nee close?',
+            'q2' => 'I see a broken streetlight here',
+            'placeholder' => 'Ask a question or report an issue (EN/BM/中文/JA/KO)...',
+            'gps' => 'Pin My Current GPS',
+            'loc_placeholder' => 'Landmark or street name (optional)',
+            'photo' => 'Attach site photo(s) (min 1)',
+            'submit' => 'Create Ticket from Chat',
+            'login_needed' => 'Sign in to attach GPS + photos and lodge a ticket directly here',
+            'login_btn' => 'Sign In to Submit',
+        ],
+    };
+@endphp
+
+<div id="jjjChatbotRoot" class="fixed bottom-5 right-5 z-50" x-data="jjjChatbot()">
+    <!-- Floating Trigger Button -->
+    <button @click="open = !open" type="button"
+        class="flex items-center space-x-2.5 bg-gradient-to-r from-johor-blue via-johor-dark to-johor-red text-white px-4 py-3 rounded-full shadow-2xl hover:scale-105 transition transform border border-white/20">
+        <span class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+            <i class="fa-solid" :class="open ? 'fa-xmark' : 'fa-robot'"></i>
+        </span>
+        <div class="text-left hidden sm:block pr-1">
+            <span class="text-xs font-extrabold block leading-tight">{{ $chatLabels['title'] }}</span>
+            <span class="text-[10px] text-amber-300 font-semibold block leading-tight">AI Concierge • 24/7</span>
+        </div>
+    </button>
+
+    <!-- Chat Drawer Window -->
+    <div x-show="open" x-transition.origin.bottom.right style="display: none;"
+        class="absolute bottom-16 right-0 w-[92vw] sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[82vh]">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-johor-blue via-johor-dark to-slate-900 text-white px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center text-amber-300">
+                    <i class="fa-solid fa-sparkles"></i>
+                </div>
+                <div>
+                    <h3 class="text-xs font-extrabold tracking-tight">{{ $chatLabels['title'] }}</h3>
+                    <p class="text-[10px] text-slate-300">{{ $chatLabels['subtitle'] }}</p>
+                </div>
+            </div>
+            <button @click="open = false" type="button" class="text-slate-300 hover:text-white p-1">
+                <i class="fa-solid fa-chevron-down"></i>
+            </button>
+        </div>
+
+        <!-- Quick Action Prompts -->
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap gap-1.5">
+            <button type="button" @click="sendQuick('{{ $chatLabels['q1'] }}')"
+                class="text-[10px] font-bold bg-white hover:bg-blue-50 text-johor-blue border border-blue-200 px-2.5 py-1 rounded-full transition">
+                🏮 {{ $chatLabels['q1'] }}
+            </button>
+            <button type="button" @click="sendQuick('{{ $chatLabels['q2'] }}')"
+                class="text-[10px] font-bold bg-white hover:bg-rose-50 text-johor-red border border-rose-200 px-2.5 py-1 rounded-full transition">
+                🚨 {{ $chatLabels['q2'] }}
+            </button>
+        </div>
+
+        <!-- Scrollable Messages Stream -->
+        <div id="jjjChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/40 text-xs min-h-[240px] max-h-[420px]">
+            <template x-for="(msg, idx) in messages" :key="idx">
+                <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                    <div :class="msg.role === 'user'
+                        ? 'bg-johor-blue text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] shadow-sm'
+                        : 'bg-white text-slate-700 border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[90%] shadow-sm space-y-2'">
+                        <p class="whitespace-pre-line leading-relaxed" x-text="msg.text"></p>
+
+                        <!-- Guided Report Submission Card -->
+                        <template x-if="msg.draft">
+                            <div class="mt-2 pt-2.5 border-t border-slate-100 space-y-2">
+                                <div class="flex items-center justify-between text-[10px]">
+                                    <span class="font-extrabold text-indigo-700" x-text="msg.draft.category_name"></span>
+                                    <span class="font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200" x-text="msg.draft.priority"></span>
+                                </div>
+                                <p class="text-[10px] text-slate-500">
+                                    Council: <strong class="text-slate-800" x-text="msg.draft.authority_name"></strong>
+                                </p>
+
+                                @auth
+                                    <button type="button" @click="captureGps(msg.draft)"
+                                        class="w-full flex items-center justify-center space-x-1.5 bg-blue-50 hover:bg-blue-100 text-johor-blue font-bold py-1.5 px-2.5 rounded-xl border border-blue-200 text-[11px] transition">
+                                        <i class="fa-solid fa-location-crosshairs"></i>
+                                        <span x-text="msg.draft.gpsPinned ? `GPS: ${msg.draft.latitude}, ${msg.draft.longitude}` : @js($chatLabels['gps'])"></span>
+                                    </button>
+
+                                    <input type="text" x-model="msg.draft.location" placeholder="{{ $chatLabels['loc_placeholder'] }}"
+                                        class="w-full text-[11px] px-2.5 py-1.5 rounded-xl border border-slate-300 focus:ring-1 focus:ring-johor-blue">
+
+                                    <label class="block text-[10px] font-bold text-slate-600">
+                                        <span>{{ $chatLabels['photo'] }}</span>
+                                        <input type="file" multiple accept="image/jpeg,image/png,image/jpg,image/webp"
+                                            @change="msg.draft.files = Array.from($event.target.files).slice(0, 5)"
+                                            class="mt-1 block w-full text-[10px] text-slate-500 file:mr-2 file:py-1 file:px-2 file:rounded-lg file:border-0 file:bg-slate-800 file:text-white file:font-bold">
+                                    </label>
+
+                                    <button type="button" @click="submitDraft(msg.draft, idx)" :disabled="submitting"
+                                        class="w-full bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 disabled:opacity-50 text-white font-extrabold py-2 rounded-xl text-[11px] shadow transition">
+                                        <span x-text="submitting ? 'Submitting...' : @js($chatLabels['submit'])"></span>
+                                    </button>
+                                @else
+                                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 text-[10px] text-amber-900 space-y-1.5">
+                                        <p>{{ $chatLabels['login_needed'] }}</p>
+                                        <a href="{{ route('login') }}" class="inline-block bg-johor-blue text-white font-bold px-3 py-1 rounded-lg">{{ $chatLabels['login_btn'] }} &rarr;</a>
+                                    </div>
+                                @endauth
+                            </div>
+                        </template>
+
+                        <!-- Created Ticket Confirmation Link -->
+                        <template x-if="msg.ticket">
+                            <div class="mt-2 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 space-y-1">
+                                <div class="font-mono font-extrabold text-emerald-800" x-text="msg.ticket.complaint_no"></div>
+                                <div class="text-[10px]" x-text="`${msg.ticket.category_name} → ${msg.ticket.authority_name}`"></div>
+                                <div class="flex space-x-2 pt-1">
+                                    <a :href="msg.ticket.show_url" class="font-bold text-johor-blue hover:underline">View Case &rarr;</a>
+                                    <a :href="msg.ticket.track_url" class="font-bold text-emerald-700 hover:underline">Public Track</a>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </template>
+
+            <div x-show="loading" class="flex justify-start" style="display: none;">
+                <div class="bg-white border border-slate-200 rounded-2xl px-3.5 py-2 text-slate-400 text-[11px]">
+                    <i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Thinking...
+                </div>
+            </div>
+        </div>
+
+        <!-- Composer -->
+        <form @submit.prevent="sendMessage()" class="p-3 bg-white border-t border-slate-200 flex items-center space-x-2">
+            <input type="text" x-model="input" placeholder="{{ $chatLabels['placeholder'] }}" required
+                class="flex-1 text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
+            <button type="submit" :disabled="loading || !input.trim()"
+                class="bg-johor-blue hover:bg-johor-dark disabled:opacity-50 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function jjjChatbot() {
+        return {
+            open: false,
+            loading: false,
+            submitting: false,
+            input: '',
+            messages: [
+                { role: 'bot', text: @json($chatLabels['welcome']) }
+            ],
+            scrollBottom() {
+                this.$nextTick(() => {
+                    const el = document.getElementById('jjjChatMessages');
+                    if (el) el.scrollTop = el.scrollHeight;
+                });
+            },
+            sendQuick(text) {
+                this.input = text;
+                this.sendMessage();
+            },
+            async sendMessage() {
+                const text = this.input.trim();
+                if (!text || this.loading) return;
+
+                this.messages.push({ role: 'user', text });
+                this.input = '';
+                this.loading = true;
+                this.scrollBottom();
+
+                try {
+                    const res = await fetch("{{ route('chatbot.message') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: JSON.stringify({ message: text })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.status === 'ok') {
+                        const draft = data.draft ? { ...data.draft, files: [], gpsPinned: false } : null;
+                        this.messages.push({ role: 'bot', text: data.reply, draft });
+                    } else {
+                        this.messages.push({ role: 'bot', text: 'Sorry, the AI assistant is temporarily busy. Please try again.' });
+                    }
+                } catch (e) {
+                    this.messages.push({ role: 'bot', text: 'Network error while reaching AI assistant.' });
+                } finally {
+                    this.loading = false;
+                    this.scrollBottom();
+                }
+            },
+            captureGps(draft) {
+                if (!navigator.geolocation) {
+                    alert('Geolocation is not supported in this browser.');
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        draft.latitude = parseFloat(pos.coords.latitude.toFixed(7));
+                        draft.longitude = parseFloat(pos.coords.longitude.toFixed(7));
+                        draft.gpsPinned = true;
+                    },
+                    (err) => alert('Unable to get GPS: ' + err.message)
+                );
+            },
+            async submitDraft(draft, msgIdx) {
+                if (!draft.files || draft.files.length === 0) {
+                    alert('Please attach at least 1 photo first.');
+                    return;
+                }
+                this.submitting = true;
+                try {
+                    const fd = new FormData();
+                    fd.append('description', draft.description);
+                    fd.append('location', draft.location || '');
+                    if (draft.category_id) fd.append('category_id', draft.category_id);
+                    if (draft.attraction_id) fd.append('attraction_id', draft.attraction_id);
+                    fd.append('latitude', draft.latitude);
+                    fd.append('longitude', draft.longitude);
+                    draft.files.forEach((f) => fd.append('images[]', f));
+
+                    const res = await fetch("{{ route('chatbot.report') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        },
+                        body: fd
+                    });
+                    const payload = await res.json();
+                    if (!res.ok || payload.status !== 'ok') {
+                        throw new Error(payload.message || 'Submission failed.');
+                    }
+
+                    this.messages[msgIdx].draft = null;
+                    const dupNote = payload.duplicate_master
+                        ? `\nLinked with nearby open case ${payload.duplicate_master.complaint_no} (${payload.duplicate_master.distance_meters}m away).`
+                        : '';
+                    this.messages.push({
+                        role: 'bot',
+                        text: `✅ Ticket ${payload.complaint_no} created and routed to ${payload.authority_name}!${dupNote}`,
+                        ticket: payload
+                    });
+                } catch (e) {
+                    alert(e.message);
+                } finally {
+                    this.submitting = false;
+                    this.scrollBottom();
+                }
+            }
+        };
+    }
+</script>

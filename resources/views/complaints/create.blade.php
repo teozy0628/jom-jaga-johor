@@ -9,10 +9,10 @@
     <div class="mb-8">
         <div class="inline-flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-johor-red mb-1">
             <i class="fa-solid fa-flag text-amber-500"></i>
-            <span>Johor Tourism Year 2026 Intake Portal</span>
+            <span>{{ __('jjj.create.portal_tag') }}</span>
         </div>
-        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Report Historical Vandalism or Tourism Issue</h1>
-        <p class="text-sm text-slate-500 mt-1">Please provide accurate photographic evidence and pinpoint the exact GPS location on the interactive map.</p>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ __('jjj.create.title') }}</h1>
+        <p class="text-sm text-slate-500 mt-1">{{ __('jjj.create.subtitle') }}</p>
     </div>
 
     <!-- Complaint Form Card -->
@@ -131,6 +131,23 @@
                             class="w-full px-3 py-2 text-xs border @error('location') border-red-500 @else border-slate-300 @enderror rounded-xl focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
                         @error('location') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                     </div>
+                </div>
+
+                <!-- Live 48h / 100m Duplicate Detection Banner -->
+                <div id="duplicateAlertBox" class="hidden mt-4 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                    <div class="flex items-start space-x-3">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div class="text-xs space-y-1">
+                            <h4 class="font-extrabold text-amber-950">{{ __('jjj.duplicate.nearby_title') }} (<span id="dupComplaintNo" class="font-mono text-johor-red">CMP-XXXX</span>)</h4>
+                            <p id="dupDescription" class="text-amber-900 leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <a id="dupTrackLink" href="#" target="_blank" class="inline-flex items-center space-x-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl whitespace-nowrap transition self-start sm:self-center">
+                        <span>{{ __('jjj.duplicate.view_existing') }}</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
                 </div>
             </div>
 
@@ -262,11 +279,80 @@
         document.getElementById('longitude').value = roundedLng;
         document.getElementById('displayLat').innerText = roundedLat;
         document.getElementById('displayLng').innerText = roundedLng;
+        if (typeof scheduleDuplicateCheck === 'function') {
+            scheduleDuplicateCheck();
+        }
+    }
+
+    let dupCheckTimer = null;
+    function scheduleDuplicateCheck() {
+        clearTimeout(dupCheckTimer);
+        dupCheckTimer = setTimeout(runDuplicateCheck, 350);
+    }
+
+    async function runDuplicateCheck() {
+        const alertBox = document.getElementById('duplicateAlertBox');
+        if (!alertBox) return;
+
+        const lat = document.getElementById('latitude')?.value;
+        const lng = document.getElementById('longitude')?.value;
+        const categoryId = document.getElementById('category_id')?.value || null;
+        const description = document.getElementById('description')?.value?.trim() || '';
+
+        if (!lat || !lng || (!categoryId && description.length < 5)) {
+            alertBox.classList.add('hidden');
+            return;
+        }
+
+        try {
+            const res = await fetch("{{ route('complaints.check_duplicates') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({
+                    latitude: lat,
+                    longitude: lng,
+                    category_id: categoryId,
+                    description: description
+                })
+            });
+
+            if (!res.ok) return;
+            const payload = await res.json();
+            if (payload.found && payload.master) {
+                const m = payload.master;
+                const template = @json(__('jjj.duplicate.nearby_desc'));
+                document.getElementById('dupComplaintNo').innerText = m.complaint_no;
+                document.getElementById('dupDescription').innerText = template
+                    .replace(':complaint_no', m.complaint_no)
+                    .replace(':distance', m.distance_meters)
+                    .replace(':time', m.created_at_human || '');
+                document.getElementById('dupTrackLink').setAttribute('href', m.track_url);
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+        } catch (e) {
+            // Non-blocking UI hint
+        }
     }
 
     // Initialize Map on page load
     document.addEventListener('DOMContentLoaded', function () {
         initLeafletMap(defaultLat, defaultLng);
+
+        const categorySelect = document.getElementById('category_id');
+        if (categorySelect) {
+            categorySelect.addEventListener('change', scheduleDuplicateCheck);
+        }
+        const descInput = document.getElementById('description');
+        if (descInput) {
+            descInput.addEventListener('blur', scheduleDuplicateCheck);
+        }
+        scheduleDuplicateCheck();
 
         // Attraction select listener: update address if empty
         const attractionSelect = document.getElementById('attraction_id');
@@ -399,6 +485,7 @@
                 }
 
                 document.getElementById('aiPreviewBox').classList.remove('hidden');
+                scheduleDuplicateCheck();
             } catch (err) {
                 alert('AI Triage Preview Error: ' + err.message);
             } finally {

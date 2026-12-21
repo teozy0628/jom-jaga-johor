@@ -31,10 +31,13 @@ class ComplaintManagementController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint',
             'aiSuggestedCategory',
             'aiSuggestedAuthority',
             'evidence',
-        ]);
+            'beforeEvidence',
+            'afterEvidence',
+        ])->withCount('duplicates');
 
         // Search query
         if ($request->filled('search')) {
@@ -58,6 +61,11 @@ class ComplaintManagementController extends Controller
         // AI Priority filter
         if ($request->filled('priority') && in_array($request->priority, Complaint::PRIORITIES)) {
             $query->where('ai_priority', $request->priority);
+        }
+
+        // SLA overdue filter
+        if ($request->boolean('sla_overdue')) {
+            $query->slaOverdue();
         }
 
         // Category filter
@@ -95,12 +103,14 @@ class ComplaintManagementController extends Controller
         $categories = ComplaintCategory::orderBy('category_name')->get();
         $districts = District::orderBy('district_name')->get();
         $authorities = Authority::with('district')->orderBy('authority_name')->get();
+        $slaOverdueCount = Complaint::slaOverdue()->count();
 
         return view('admin.complaints.index', compact(
             'complaints',
             'categories',
             'districts',
-            'authorities'
+            'authorities',
+            'slaOverdueCount'
         ));
     }
 
@@ -114,9 +124,13 @@ class ComplaintManagementController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint.afterEvidence',
+            'duplicates.user',
             'aiSuggestedCategory',
             'aiSuggestedAuthority.district',
             'evidence',
+            'beforeEvidence',
+            'afterEvidence',
             'statusHistories.updater',
         ]);
 
@@ -146,16 +160,26 @@ class ComplaintManagementController extends Controller
     }
 
     /**
-     * Update complaint status with mandatory official remarks.
+     * Update complaint status with mandatory official remarks and optional after-restoration photos.
      */
     public function updateStatus(Request $request, Complaint $complaint): RedirectResponse
     {
         $validated = $request->validate([
             'status' => ['required', 'in:Pending,Under Review,In Progress,Resolved'],
             'remarks' => ['required', 'string', 'min:5', 'max:1000'],
+            'resolution_caption' => ['nullable', 'string', 'max:255'],
+            'after_images' => ['nullable', 'array', 'max:5'],
+            'after_images.*' => ['file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ]);
 
-        $this->workflowService->updateStatus($complaint, $validated['status'], Auth::user(), $validated['remarks']);
+        $this->workflowService->updateStatus(
+            $complaint,
+            $validated['status'],
+            Auth::user(),
+            $validated['remarks'],
+            $request->file('after_images', []),
+            $validated['resolution_caption'] ?? null
+        );
 
         return back()->with('success', "Complaint status updated to {$validated['status']} successfully.");
     }

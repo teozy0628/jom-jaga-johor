@@ -9,6 +9,7 @@ use App\Models\District;
 use App\Models\TouristAttraction;
 use App\Services\AI\ComplaintTriageService;
 use App\Services\ComplaintSubmissionService;
+use App\Services\DuplicateComplaintService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ class ComplaintController extends Controller
 {
     public function __construct(
         private readonly ComplaintTriageService $triageService,
-        private readonly ComplaintSubmissionService $submissionService
+        private readonly ComplaintSubmissionService $submissionService,
+        private readonly DuplicateComplaintService $duplicateService
     ) {}
     /**
      * Display listing of complaints submitted by the authenticated user.
@@ -100,6 +102,68 @@ class ComplaintController extends Controller
     }
 
     /**
+     * Real-time duplicate detection within 48h, 100m radius, and same category.
+     */
+    public function checkDuplicates(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'category_id' => ['nullable', 'exists:complaint_categories,id'],
+            'description' => ['nullable', 'string', 'max:3000'],
+            'location' => ['nullable', 'string', 'max:255'],
+            'attraction_id' => ['nullable', 'exists:tourist_attractions,id'],
+        ]);
+
+        $categoryId = $validated['category_id'] ?? null;
+
+        if (! $categoryId && ! empty($validated['description']) && mb_strlen(trim($validated['description'])) >= 5) {
+            $triage = $this->triageService->analyze($validated);
+            $categoryId = $triage['category_id'] ?? null;
+        }
+
+        if (! $categoryId) {
+            return response()->json([
+                'status' => 'ok',
+                'found' => false,
+                'master' => null,
+            ]);
+        }
+
+        $match = $this->duplicateService->findNearbyDuplicate(
+            (float) $validated['latitude'],
+            (float) $validated['longitude'],
+            (int) $categoryId
+        );
+
+        if (! $match) {
+            return response()->json([
+                'status' => 'ok',
+                'found' => false,
+                'master' => null,
+            ]);
+        }
+
+        $master = $match['master'];
+
+        return response()->json([
+            'status' => 'ok',
+            'found' => true,
+            'master' => [
+                'id' => $master->id,
+                'complaint_no' => $master->complaint_no,
+                'status' => $master->status,
+                'location' => $master->location,
+                'category_name' => $master->category?->category_name,
+                'authority_name' => $master->authority?->authority_name,
+                'distance_meters' => $match['distance_meters'],
+                'created_at_human' => $master->created_at?->diffForHumans(),
+                'track_url' => route('complaints.track', ['reference' => $master->complaint_no]),
+            ],
+        ]);
+    }
+
+    /**
      * Handle submission of a new complaint.
      */
     public function store(StoreComplaintRequest $request): RedirectResponse
@@ -113,9 +177,22 @@ class ComplaintController extends Controller
 
         $complaint = $result['complaint'];
         $triage = $result['triage'];
+        $duplicate = $result['duplicate'] ?? null;
 
-        return redirect()->route('complaints.show', $complaint)
+        $redirect = redirect()->route('complaints.show', $complaint)
             ->with('success', "Complaint {$complaint->complaint_no} submitted & smart-routed to {$triage['authority_name']} ({$triage['priority']} Priority)!");
+
+        if ($duplicate) {
+            $redirect->with(
+                'info',
+                __('jjj.duplicate.linked_flash', [
+                    'complaint_no' => $duplicate['master']->complaint_no,
+                    'distance' => $duplicate['distance_meters'],
+                ])
+            );
+        }
+
+        return $redirect;
     }
 
     /**
@@ -135,7 +212,12 @@ class ComplaintController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint.afterEvidence',
+            'parentComplaint.authority',
+            'duplicates',
             'evidence',
+            'beforeEvidence',
+            'afterEvidence',
             'statusHistories.updater',
         ]);
 
@@ -157,7 +239,12 @@ class ComplaintController extends Controller
                 'category',
                 'attraction.district',
                 'authority',
+                'parentComplaint.afterEvidence',
+                'parentComplaint.authority',
+                'duplicates',
                 'evidence',
+                'beforeEvidence',
+                'afterEvidence',
                 'statusHistories.updater',
             ])->where('complaint_no', $complaintNo)->first();
         }

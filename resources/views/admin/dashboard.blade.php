@@ -8,10 +8,16 @@
     <!-- Title & Greeting -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tourism Complaint & Analytics Dashboard</h1>
-            <p class="text-xs text-slate-500 mt-0.5">High-level operational overview for Johor Tourism Year 2026 heritage preservation.</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{!! __('jjj.admin.dashboard_title') !!}</h1>
+            <p class="text-xs text-slate-500 mt-0.5">{{ __('jjj.admin.dashboard_subtitle') }}</p>
         </div>
-        <div class="flex items-center space-x-3">
+        <div class="flex flex-wrap items-center gap-2">
+            @if(($kpis['sla_overdue'] ?? 0) > 0)
+                <a href="{{ route('admin.complaints.index', ['sla_overdue' => 1]) }}" class="inline-flex items-center space-x-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold px-3.5 py-1.5 rounded-full shadow-sm transition animate-pulse">
+                    <i class="fa-solid fa-bell"></i>
+                    <span>{{ __('jjj.sla.overdue_alert', ['count' => $kpis['sla_overdue']]) }}</span>
+                </a>
+            @endif
             @if(($kpis['urgent'] ?? 0) > 0)
                 <a href="{{ route('admin.complaints.index', ['priority' => 'Critical']) }}" class="inline-flex items-center space-x-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 text-xs font-extrabold px-3.5 py-1.5 rounded-full transition">
                     <i class="fa-solid fa-fire text-rose-600"></i>
@@ -87,7 +93,69 @@
 
     </div>
 
-    <!-- 2. Chart.js Visualizations Section -->
+    <!-- 2. Johor-Wide GIS Hotspot & Cluster Map -->
+    <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <div>
+                <div class="flex items-center space-x-2">
+                    <span class="w-8 h-8 rounded-xl bg-rose-100 text-johor-red flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">{{ __('jjj.gis.title') }}</h2>
+                        <p class="text-xs text-slate-400">{{ __('jjj.gis.subtitle') }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Status Scope Filter -->
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                    <button type="button" data-gis-filter="open" class="gis-filter-btn px-3 py-1.5 rounded-lg bg-johor-blue text-white shadow-sm transition">
+                        {{ __('jjj.gis.filter_open') }}
+                    </button>
+                    <button type="button" data-gis-filter="all" class="gis-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                        {{ __('jjj.gis.filter_all') }}
+                    </button>
+                    <button type="button" data-gis-filter="overdue" class="gis-filter-btn px-3 py-1.5 rounded-lg text-rose-600 hover:text-rose-800 transition">
+                        <i class="fa-solid fa-clock mr-1"></i>{{ __('jjj.gis.filter_overdue') }}
+                    </button>
+                </div>
+
+                <!-- Layer Mode Toggle -->
+                <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                    <button type="button" data-gis-mode="cluster" class="gis-mode-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white shadow-sm transition">
+                        <i class="fa-solid fa-circle-nodes mr-1"></i>{{ __('jjj.gis.mode_cluster') }}
+                    </button>
+                    <button type="button" data-gis-mode="heat" class="gis-mode-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">
+                        <i class="fa-solid fa-fire-flame-curved mr-1"></i>{{ __('jjj.gis.mode_heat') }}
+                    </button>
+                </div>
+
+                <span id="gisPointCountBadge" class="text-[11px] font-mono font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-xl border border-slate-200">
+                    {{ count($mapComplaints) }} pts
+                </span>
+            </div>
+        </div>
+
+        <div class="rounded-2xl overflow-hidden border border-slate-200 relative">
+            <div id="johorHotspotMap" class="w-full h-96 bg-slate-100 z-10"></div>
+        </div>
+
+        <!-- Color-coded Map Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-3 text-[11px] font-semibold text-slate-600 pt-1">
+            <div class="flex flex-wrap items-center gap-4">
+                <span class="inline-flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 ring-2 ring-amber-200"></span><span>{{ __('jjj.gis.legend_pending') }}</span></span>
+                <span class="inline-flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-sky-500 ring-2 ring-sky-200"></span><span>{{ __('jjj.gis.legend_review') }}</span></span>
+                <span class="inline-flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-indigo-500 ring-2 ring-indigo-200"></span><span>{{ __('jjj.gis.legend_progress') }}</span></span>
+                <span class="inline-flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-emerald-200"></span><span>{{ __('jjj.gis.legend_resolved') }}</span></span>
+                <span class="inline-flex items-center space-x-1.5 text-rose-700 font-bold"><span class="w-3 h-3 rounded-full bg-rose-600 ring-2 ring-rose-300 animate-pulse"></span><span>{{ __('jjj.gis.legend_sla') }}</span></span>
+            </div>
+            <span class="text-[10px] text-slate-400">Johor State Bounding Box • Click any pin to inspect & triage</span>
+        </div>
+    </div>
+
+    <!-- 3. Chart.js Visualizations Section -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         <!-- Monthly Trend Line Chart (7 cols) -->
@@ -164,6 +232,11 @@
                         <tr class="hover:bg-slate-50/70 transition">
                             <td class="py-4 px-6 font-mono font-bold text-slate-900">
                                 {{ $c->complaint_no }}
+                                @if($c->isSlaBreached())
+                                    <span class="inline-flex items-center ml-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold font-sans">
+                                        {{ __('jjj.sla.overdue_badge') }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="py-4 px-4 font-semibold text-slate-700">
                                 {{ $c->category->category_name }}
@@ -323,6 +396,144 @@
                 }
             }
         });
+
+        // 4. Johor-Wide GIS Hotspot & Cluster Map
+        const mapEl = document.getElementById('johorHotspotMap');
+        if (mapEl && typeof window.L !== 'undefined') {
+            const allPoints = @json($mapComplaints);
+            const gisMap = L.map('johorHotspotMap').setView([1.85, 103.35], 9);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(gisMap);
+
+            let activeLayer = null;
+            let currentFilter = 'open';
+            let currentMode = 'cluster';
+
+            const statusColors = {
+                'Pending': '#F59E0B',
+                'Under Review': '#0EA5E9',
+                'In Progress': '#6366F1',
+                'Resolved': '#10B981'
+            };
+
+            const priorityWeights = {
+                'Critical': 1.0,
+                'High': 0.8,
+                'Medium': 0.55,
+                'Low': 0.35
+            };
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+            }
+
+            function renderGisLayer() {
+                if (activeLayer) {
+                    gisMap.removeLayer(activeLayer);
+                    activeLayer = null;
+                }
+
+                const filtered = allPoints.filter(p => {
+                    if (currentFilter === 'open') return p.status !== 'Resolved';
+                    if (currentFilter === 'overdue') return p.is_sla_overdue;
+                    return true;
+                });
+
+                const countBadge = document.getElementById('gisPointCountBadge');
+                if (countBadge) {
+                    countBadge.innerText = `${filtered.length} pt${filtered.length === 1 ? '' : 's'}`;
+                }
+
+                if (currentMode === 'heat' && typeof L.heatLayer === 'function') {
+                    const heatPoints = filtered.map(p => [
+                        p.latitude,
+                        p.longitude,
+                        p.is_sla_overdue ? 1.0 : (priorityWeights[p.ai_priority] || 0.5)
+                    ]);
+                    activeLayer = L.heatLayer(heatPoints, {
+                        radius: 28,
+                        blur: 20,
+                        maxZoom: 15,
+                        gradient: { 0.25: '#38BDF8', 0.55: '#F59E0B', 0.8: '#EA580C', 1.0: '#DC2626' }
+                    }).addTo(gisMap);
+                } else {
+                    const group = typeof L.markerClusterGroup === 'function'
+                        ? L.markerClusterGroup({ maxClusterRadius: 42, spiderfyOnMaxZoom: true, showCoverageOnHover: false })
+                        : L.layerGroup();
+
+                    const bounds = [];
+                    filtered.forEach(p => {
+                        const color = statusColors[p.status] || '#64748B';
+                        const ring = p.is_sla_overdue ? 'box-shadow: 0 0 0 4px rgba(225,29,72,0.45); border: 2px solid #fff;' : 'border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);';
+                        const icon = L.divIcon({
+                            className: '',
+                            html: `<div style="width:16px;height:16px;border-radius:9999px;background:${color};${ring}"></div>`,
+                            iconSize: [16, 16],
+                            iconAnchor: [8, 8]
+                        });
+
+                        const marker = L.marker([p.latitude, p.longitude], { icon });
+                        const slaHtml = p.is_sla_overdue
+                            ? `<div style="margin-top:4px;padding:2px 6px;border-radius:6px;background:#DC2626;color:#fff;font-size:10px;font-weight:700;display:inline-block;">SLA Overdue (+${p.overdue_hours}h)</div>`
+                            : '';
+                        const dupHtml = p.is_duplicate
+                            ? `<span style="margin-left:4px;padding:1px 5px;border-radius:5px;background:#EDE9FE;color:#6D28D9;font-size:10px;font-weight:700;">Linked</span>`
+                            : '';
+
+                        marker.bindPopup(`
+                            <div style="min-width:210px;font-family:sans-serif;font-size:12px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                                    <strong style="font-family:monospace;color:#002B7F;">${escapeHtml(p.complaint_no)}</strong>${dupHtml}
+                                    <span style="font-size:10px;font-weight:700;color:${color};">${escapeHtml(p.status)}</span>
+                                </div>
+                                <div style="font-weight:700;color:#0f172a;">${escapeHtml(p.category)} • ${escapeHtml(p.district)}</div>
+                                <div style="color:#475569;font-size:11px;margin-top:2px;">${escapeHtml(p.attraction || p.location)}</div>
+                                <div style="color:#64748b;font-size:10px;margin-top:2px;">Council: ${escapeHtml(p.authority)}</div>
+                                ${slaHtml}
+                                <div style="margin-top:8px;padding-top:6px;border-top:1px solid #e2e8f0;">
+                                    <a href="${escapeHtml(p.show_url)}" style="color:#002B7F;font-weight:700;text-decoration:none;font-size:11px;">Review & Triage →</a>
+                                </div>
+                            </div>
+                        `);
+                        group.addLayer(marker);
+                        bounds.push([p.latitude, p.longitude]);
+                    });
+
+                    activeLayer = group.addTo(gisMap);
+                    if (bounds.length > 0) {
+                        gisMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+                    }
+                }
+            }
+
+            document.querySelectorAll('.gis-filter-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    currentFilter = this.getAttribute('data-gis-filter');
+                    document.querySelectorAll('.gis-filter-btn').forEach(b => {
+                        b.className = 'gis-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                    });
+                    this.className = 'gis-filter-btn px-3 py-1.5 rounded-lg bg-johor-blue text-white shadow-sm transition';
+                    renderGisLayer();
+                });
+            });
+
+            document.querySelectorAll('.gis-mode-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    currentMode = this.getAttribute('data-gis-mode');
+                    document.querySelectorAll('.gis-mode-btn').forEach(b => {
+                        b.className = 'gis-mode-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+                    });
+                    this.className = 'gis-mode-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white shadow-sm transition';
+                    renderGisLayer();
+                });
+            });
+
+            renderGisLayer();
+        }
 
     });
 </script>

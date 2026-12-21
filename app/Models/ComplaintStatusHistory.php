@@ -34,6 +34,8 @@ class ComplaintStatusHistory extends Model
         'status',
         'updated_by',
         'remarks',
+        'translated_remarks',
+        'target_language',
         'created_at',
     ];
 

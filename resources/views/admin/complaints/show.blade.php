@@ -28,6 +28,17 @@
                         {{ $complaint->priority_badge['label'] }} Priority
                     </span>
                 @endif
+                @if($complaint->isSlaBreached())
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-red-600 text-white shadow-sm animate-pulse">
+                        <i class="fa-solid fa-triangle-exclamation mr-1.5"></i>
+                        {{ __('jjj.sla.breached_detail', ['hours' => $complaint->sla_overdue_hours, 'target' => $complaint->sla_target_hours]) }}
+                    </span>
+                @elseif($complaint->sla_target_hours && $complaint->status !== \App\Models\Complaint::STATUS_RESOLVED)
+                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <i class="fa-regular fa-clock mr-1.5"></i>
+                        {{ __('jjj.sla.compliant_detail', ['hours' => max(0, $complaint->sla_remaining_hours), 'target' => $complaint->sla_target_hours]) }}
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -44,6 +55,37 @@
             </a>
         </div>
     </div>
+
+    <!-- SLA Overdue / Duplicate Cluster Alerts -->
+    @if($complaint->parentComplaint)
+        <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-violet-900">
+            <div class="flex items-center space-x-2.5">
+                <i class="fa-solid fa-link text-violet-600 text-base"></i>
+                <span class="font-bold">{{ __('jjj.duplicate.master_banner', ['complaint_no' => $complaint->parentComplaint->complaint_no]) }}</span>
+            </div>
+            <a href="{{ route('admin.complaints.show', $complaint->parentComplaint) }}" class="inline-flex items-center space-x-1 bg-violet-600 hover:bg-violet-700 text-white font-bold px-3 py-1.5 rounded-xl transition self-start sm:self-auto">
+                <span>{{ __('jjj.duplicate.view_existing') }}</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </a>
+        </div>
+    @endif
+
+    @if($complaint->duplicates->isNotEmpty())
+        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+                <span class="font-extrabold text-indigo-900"><i class="fa-solid fa-layer-group mr-1.5 text-indigo-600"></i>{{ __('jjj.duplicate.cluster_title', ['count' => $complaint->duplicates->count()]) }}</span>
+                <span class="text-[11px] text-indigo-600">{{ __('jjj.duplicate.cluster_desc') }}</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @foreach($complaint->duplicates as $dup)
+                    <a href="{{ route('admin.complaints.show', $dup) }}" class="inline-flex items-center space-x-1.5 bg-white hover:bg-indigo-100 border border-indigo-200 px-3 py-1 rounded-xl font-mono font-bold text-indigo-800 transition">
+                        <span>{{ $dup->complaint_no }}</span>
+                        <span class="text-[10px] font-sans text-slate-500">({{ $dup->user?->name }} • {{ $dup->created_at->diffForHumans() }})</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     <!-- 2-Column Administrative Workspace -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -84,11 +126,24 @@
                     </div>
                 </div>
 
-                <div class="border-t border-slate-100 pt-3">
-                    <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1">Citizen Description</span>
+                <div class="border-t border-slate-100 pt-3 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Citizen Description</span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                            <i class="fa-solid fa-language mr-1"></i> Detected: {{ $complaint->source_language_label }}
+                        </span>
+                    </div>
                     <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100 whitespace-pre-line">
                         {{ $complaint->description }}
                     </p>
+                    @if($complaint->translated_description_ms && $complaint->source_language !== 'ms')
+                        <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 text-xs space-y-1">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-700 flex items-center">
+                                <i class="fa-solid fa-robot mr-1.5"></i> Terjemahan Automatik AI (Bahasa Melayu Rasmi untuk PBT)
+                            </span>
+                            <p class="text-slate-700 leading-relaxed">{{ $complaint->translated_description_ms }}</p>
+                        </div>
+                    @endif
                 </div>
             </div>
 
@@ -107,38 +162,78 @@
                 </div>
             </div>
 
-            <!-- Evidence Photos Gallery -->
-            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 mb-4 flex items-center justify-between">
-                    <span>Uploaded Evidence Photos</span>
-                    <span class="text-xs text-slate-400 font-normal">{{ $complaint->evidence->count() }} Photo(s)</span>
-                </h3>
+            <!-- Before & After Evidence Photos Gallery -->
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-6" x-data="{ modalImg: null }">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 mb-1 flex items-center justify-between">
+                        <span>{{ __('jjj.before_after.title') }}</span>
+                        <span class="text-[11px] text-slate-400 font-normal">{{ $complaint->beforeEvidence->count() }} Before • {{ $complaint->afterEvidence->count() }} After</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mb-4">{{ __('jjj.before_after.subtitle') }}</p>
+                </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" x-data="{ modalImg: null }">
-                    @forelse($complaint->evidence as $index => $item)
-                        <div class="relative rounded-2xl overflow-hidden aspect-square border border-slate-200 shadow-sm group cursor-pointer bg-slate-100"
-                            @click="modalImg = '{{ $item->url }}'">
-                            <img src="{{ $item->url }}" alt="Evidence Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                                <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                <!-- BEFORE (Citizen Evidence) -->
+                <div>
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 mb-2.5 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 mr-2"></span>
+                        {{ __('jjj.before_after.before_label') }}
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        @forelse($complaint->beforeEvidence as $index => $item)
+                            <div class="relative rounded-2xl overflow-hidden aspect-square border border-rose-200 shadow-sm group cursor-pointer bg-slate-100"
+                                @click="modalImg = '{{ $item->url }}'">
+                                <img src="{{ $item->url }}" alt="Before Evidence Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                                </div>
+                                <span class="absolute bottom-2 left-2 bg-rose-700/90 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                                    Before #{{ $index + 1 }}
+                                </span>
                             </div>
-                            <span class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
-                                Photo #{{ $index + 1 }}
-                            </span>
-                        </div>
+                        @empty
+                            <div class="col-span-3 text-center py-6 text-xs text-slate-400">No citizen evidence photos uploaded.</div>
+                        @endforelse
+                    </div>
+                </div>
 
-                        <!-- Zoom Lightbox -->
-                        <div x-show="modalImg === '{{ $item->url }}'" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" style="display: none;" @click="modalImg = null">
-                            <div class="relative max-w-4xl max-h-[90vh]" @click.stop>
-                                <img :src="modalImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
-                                <button @click="modalImg = null" class="absolute -top-10 right-0 text-white text-xl hover:text-amber-400">
-                                    <i class="fa-solid fa-xmark"></i> Close
-                                </button>
+                <!-- AFTER (Officer Restoration Proof) -->
+                <div class="border-t border-slate-100 pt-5">
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-2.5 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
+                        {{ __('jjj.before_after.after_label') }}
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        @forelse($complaint->afterEvidence as $index => $item)
+                            <div class="relative rounded-2xl overflow-hidden aspect-square border-2 border-emerald-300 shadow-sm group cursor-pointer bg-slate-100"
+                                @click="modalImg = '{{ $item->url }}'">
+                                <img src="{{ $item->url }}" alt="After Restoration Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                                </div>
+                                <span class="absolute bottom-2 left-2 bg-emerald-600/95 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                                    After #{{ $index + 1 }}
+                                </span>
+                                @if($item->caption)
+                                    <span class="absolute top-2 left-2 right-2 bg-black/65 text-white text-[10px] px-2 py-0.5 rounded truncate">{{ $item->caption }}</span>
+                                @endif
                             </div>
-                        </div>
-                    @empty
-                        <div class="col-span-3 text-center py-6 text-xs text-slate-400">No photos uploaded.</div>
-                    @endforelse
+                        @empty
+                            <div class="col-span-3 text-center py-5 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                                <i class="fa-solid fa-broom text-lg mb-1 text-slate-300 block"></i>
+                                {{ __('jjj.before_after.no_after') }}
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <!-- Shared Zoom Lightbox -->
+                <div x-show="modalImg !== null" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" style="display: none;" @click="modalImg = null">
+                    <div class="relative max-w-4xl max-h-[90vh]" @click.stop>
+                        <img :src="modalImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
+                        <button type="button" @click="modalImg = null" class="absolute -top-10 right-0 text-white text-xl hover:text-amber-400">
+                            <i class="fa-solid fa-xmark"></i> Close
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -313,7 +408,7 @@
                     </div>
                 </div>
 
-                <form action="{{ route('admin.complaints.status', $complaint) }}" method="POST" class="space-y-3">
+                <form action="{{ route('admin.complaints.status', $complaint) }}" method="POST" enctype="multipart/form-data" class="space-y-3">
                     @csrf
 
                     <div>
@@ -339,7 +434,31 @@
                             placeholder="Detail the investigation outcome, contractor dispatch, or cleanup verification..."
                             class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 leading-relaxed">{{ old('remarks') }}</textarea>
                         @error('remarks') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                        <p class="text-[10px] text-slate-400 mt-1">This note is recorded in the permanent audit trail and shared with the complainant.</p>
+                        <p class="text-[10px] text-slate-400 mt-1">This note is recorded in the permanent audit trail, shared with the complainant, and auto-translated into <strong>{{ $complaint->source_language_label }}</strong>.</p>
+                    </div>
+
+                    <!-- After-Restoration Proof Photos Upload -->
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div>
+                            <label for="after_images" class="block text-[11px] font-extrabold uppercase text-emerald-800">
+                                <i class="fa-solid fa-camera-retro mr-1"></i> {{ __('jjj.before_after.upload_label') }}
+                            </label>
+                            <p class="text-[10px] text-emerald-700 mt-0.5">{{ __('jjj.before_after.upload_hint') }}</p>
+                        </div>
+
+                        <input type="file" id="after_images" name="after_images[]" multiple accept="image/jpeg,image/png,image/jpg,image/webp"
+                            class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700 cursor-pointer">
+                        @error('after_images') <p class="text-xs text-red-500">{{ $message }}</p> @enderror
+                        @error('after_images.*') <p class="text-xs text-red-500">{{ $message }}</p> @enderror
+
+                        <div>
+                            <label for="resolution_caption" class="block text-[10px] font-bold uppercase text-emerald-800 mb-1">
+                                {{ __('jjj.before_after.caption_label') }}
+                            </label>
+                            <input type="text" id="resolution_caption" name="resolution_caption" value="{{ old('resolution_caption') }}"
+                                placeholder="{{ __('jjj.before_after.caption_placeholder') }}"
+                                class="w-full text-xs rounded-xl border border-emerald-200 bg-white px-3 py-2 focus:ring-2 focus:ring-emerald-500">
+                        </div>
                     </div>
 
                     <button type="submit" class="w-full bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs py-2.5 rounded-xl shadow transition">
@@ -364,6 +483,11 @@
                                     <span class="text-[10px] text-slate-400 font-mono">{{ $history->created_at->format('d/m/y H:i') }}</span>
                                 </div>
                                 <p class="text-slate-600 leading-relaxed text-[11px]">{{ $history->remarks }}</p>
+                                @if($history->translated_remarks && $history->translated_remarks !== $history->remarks)
+                                    <p class="text-[11px] text-indigo-700 bg-indigo-50/80 px-2.5 py-1.5 rounded-lg border border-indigo-100 mt-1">
+                                        <i class="fa-solid fa-language mr-1"></i> {{ $history->translated_remarks }}
+                                    </p>
+                                @endif
                                 <span class="text-[10px] text-slate-400 block pt-1">Officer: {{ $history->updater->name }}</span>
                             </div>
                         </li>

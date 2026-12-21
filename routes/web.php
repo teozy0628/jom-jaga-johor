@@ -7,8 +7,10 @@ use App\Http\Controllers\Admin\ComplaintManagementController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\AttractionDirectoryController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\Route;
 | Public Routes
 |--------------------------------------------------------------------------
 */
+Route::get('/locale/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
+Route::post('/chatbot/message', [ChatbotController::class, 'message'])->name('chatbot.message');
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/track', [ComplaintController::class, 'track'])->name('complaints.track');
 Route::get('/attractions', [AttractionDirectoryController::class, 'index'])->name('attractions.index');
@@ -48,7 +52,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
     Route::post('/complaints/ai-analyze', [ComplaintController::class, 'analyzeWithAi'])->name('complaints.ai_analyze');
+    Route::post('/complaints/check-duplicates', [ComplaintController::class, 'checkDuplicates'])->name('complaints.check_duplicates');
     Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
+    Route::post('/chatbot/report', [ChatbotController::class, 'submitComplaint'])->name('chatbot.report');
     Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
 
     // In-App Notifications

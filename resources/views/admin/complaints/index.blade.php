@@ -8,10 +8,17 @@
     <!-- Header & Export Action -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Tourism Complaints Intake & Triage</h1>
-            <p class="text-xs text-slate-500 mt-0.5">Filter, assign to local municipal councils, and update enforcement progress.</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ __('jjj.admin.intake_title') }}</h1>
+            <p class="text-xs text-slate-500 mt-0.5">{{ __('jjj.admin.intake_subtitle') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if(($slaOverdueCount ?? 0) > 0)
+                <a href="{{ route('admin.complaints.index', array_merge(request()->except('page'), ['sla_overdue' => request()->boolean('sla_overdue') ? null : 1])) }}"
+                   class="inline-flex items-center space-x-1.5 {{ request()->boolean('sla_overdue') ? 'bg-red-700 ring-2 ring-red-300' : 'bg-red-600 hover:bg-red-700' }} text-white text-xs font-extrabold px-4 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-triangle-exclamation animate-pulse"></i>
+                    <span>{{ __('jjj.sla.overdue_alert', ['count' => $slaOverdueCount]) }}</span>
+                </a>
+            @endif
             <form action="{{ route('admin.complaints.batch_triage') }}" method="POST">
                 @csrf
                 <button type="submit" class="inline-flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
@@ -123,8 +130,16 @@
                         class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
                 </div>
 
+                <!-- SLA Overdue Filter -->
+                <div class="flex items-end pb-1">
+                    <label class="inline-flex items-center space-x-2 text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl cursor-pointer w-full">
+                        <input type="checkbox" name="sla_overdue" value="1" {{ request()->boolean('sla_overdue') ? 'checked' : '' }} class="rounded text-rose-600 focus:ring-rose-500">
+                        <span class="truncate">{{ __('jjj.sla.overdue_badge') }}</span>
+                    </label>
+                </div>
+
                 <!-- Action Buttons -->
-                <div class="sm:col-span-2 flex items-end space-x-2">
+                <div class="flex items-end space-x-2">
                     <button type="submit" class="bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs px-5 py-2 rounded-xl transition">
                         Apply Filters
                     </button>
@@ -161,11 +176,25 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($complaints as $complaint)
-                        <tr class="hover:bg-slate-50/70 transition">
+                        <tr class="{{ $complaint->isSlaBreached() ? 'bg-rose-50/75 hover:bg-rose-100/70' : 'hover:bg-slate-50/70' }} transition">
                             <td class="py-4 px-6 font-mono font-bold text-slate-900 whitespace-nowrap">
                                 <a href="{{ route('admin.complaints.show', $complaint) }}" class="text-johor-blue hover:underline">
                                     {{ $complaint->complaint_no }}
                                 </a>
+                                @if($complaint->isSlaBreached())
+                                    <span class="inline-flex items-center ml-1 px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-extrabold font-sans shadow-sm animate-pulse">
+                                        <i class="fa-solid fa-clock mr-1"></i>{{ __('jjj.sla.overdue_badge') }} (+{{ $complaint->sla_overdue_hours }}h)
+                                    </span>
+                                @endif
+                                @if($complaint->parentComplaint)
+                                    <span class="block text-[10px] font-sans font-bold text-violet-700 mt-0.5">
+                                        <i class="fa-solid fa-link mr-0.5"></i> {{ __('jjj.duplicate.linked_badge') }}: {{ $complaint->parentComplaint->complaint_no }}
+                                    </span>
+                                @elseif($complaint->duplicates_count > 0)
+                                    <span class="inline-flex items-center mt-0.5 px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[10px] font-sans font-bold">
+                                        <i class="fa-solid fa-layer-group mr-1"></i> +{{ $complaint->duplicates_count }} linked
+                                    </span>
+                                @endif
                                 <span class="block text-[10px] text-slate-400 font-sans mt-0.5">{{ $complaint->created_at->format('d M Y, h:i A') }}</span>
                             </td>
 
@@ -209,15 +238,22 @@
                             </td>
 
                             <td class="py-4 px-4 text-center whitespace-nowrap">
-                                <span class="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">
-                                    <i class="fa-solid fa-camera mr-1 text-slate-400"></i> {{ $complaint->evidence->count() }}
-                                </span>
+                                <div class="flex flex-col items-center gap-1">
+                                    <span class="inline-flex items-center px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs">
+                                        <i class="fa-solid fa-camera mr-1 text-slate-400"></i> {{ $complaint->beforeEvidence->count() }}
+                                    </span>
+                                    @if($complaint->afterEvidence->count() > 0)
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-bold text-[10px]">
+                                            <i class="fa-solid fa-check-double mr-1"></i> {{ $complaint->afterEvidence->count() }} After
+                                        </span>
+                                    @endif
+                                </div>
                             </td>
 
                             <td class="py-4 px-6 text-right whitespace-nowrap">
                                 <a href="{{ route('admin.complaints.show', $complaint) }}" class="inline-flex items-center space-x-1.5 bg-johor-blue hover:bg-johor-dark text-white font-bold px-3.5 py-1.5 rounded-xl transition text-xs shadow-sm">
                                     <i class="fa-solid fa-pen-to-square"></i>
-                                    <span>Triage & Assign</span>
+                                    <span>{!! __('jjj.admin.triage_assign') !!}</span>
                                 </a>
                             </td>
                         </tr>

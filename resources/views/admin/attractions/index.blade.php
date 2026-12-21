@@ -64,7 +64,7 @@
                                 </span>
                             </td>
                             <td class="py-3.5 px-6 text-right space-x-2">
-                                <button @click="editData = {{ json_encode($attraction) }}; editModal = true" class="text-johor-blue hover:underline font-bold">
+                                <button type="button" @click="editData = @js($attraction); editModal = true" class="text-johor-blue hover:underline font-bold">
                                     Edit
                                 </button>
                                 <form action="{{ route('admin.attractions.destroy', $attraction) }}" method="POST" class="inline" onsubmit="return confirm('Delete attraction?')">
@@ -119,6 +119,45 @@
                 <div class="flex justify-end space-x-2 pt-2">
                     <button type="button" @click="createModal = false" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
                     <button type="submit" class="bg-johor-blue text-white text-xs font-bold px-4 py-2 rounded-xl">Save Landmark</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div x-show="editModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" style="display: none;" @click.self="editModal = false">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-base font-extrabold text-slate-900">Edit Tourist Landmark</h3>
+            <form :action="'{{ url('admin/attractions') }}/' + editData.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">District</label>
+                    <select name="district_id" x-model="editData.district_id" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                        @foreach($districts as $d)
+                            <option value="{{ $d->id }}">{{ $d->district_name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Attraction Name</label>
+                    <input type="text" name="attraction_name" x-model="editData.attraction_name" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Location Address</label>
+                    <input type="text" name="location" x-model="editData.location" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Image URL (Optional)</label>
+                    <input type="url" name="image_url" x-model="editData.image_url" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Description</label>
+                    <textarea name="description" x-model="editData.description" rows="3" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" @click="editModal = false" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
+                    <button type="submit" class="bg-johor-blue text-white text-xs font-bold px-4 py-2 rounded-xl">Update Landmark</button>
                 </div>
             </form>
         </div>

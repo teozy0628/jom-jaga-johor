@@ -103,6 +103,19 @@
     </div>
 
     <!-- Main Content Layout -->
+    @if($complaint->parentComplaint)
+        <div class="mb-6 bg-violet-50 border border-violet-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-violet-900">
+            <div class="flex items-center space-x-2.5">
+                <i class="fa-solid fa-layer-group text-violet-600 text-base"></i>
+                <span class="font-bold">{{ __('jjj.duplicate.master_banner', ['complaint_no' => $complaint->parentComplaint->complaint_no]) }}</span>
+            </div>
+            <a href="{{ route('complaints.track', ['reference' => $complaint->parentComplaint->complaint_no]) }}" target="_blank" class="inline-flex items-center space-x-1 bg-violet-600 hover:bg-violet-700 text-white font-bold px-3.5 py-1.5 rounded-xl transition self-start sm:self-auto">
+                <span>{{ __('jjj.duplicate.view_existing') }}</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         <!-- Left Column: Details & Audit Trail -->
@@ -142,38 +155,82 @@
                 </div>
             </div>
 
-            <!-- Evidence Photos Gallery -->
-            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
-                <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
-                    <span>Photographic Evidence Uploaded</span>
-                    <span class="text-xs font-normal text-slate-400">{{ $complaint->evidence->count() }} Photo(s)</span>
-                </h3>
+            <!-- Before & After Restoration Photos Gallery -->
+            @php
+                $afterItems = $complaint->afterEvidence->isNotEmpty()
+                    ? $complaint->afterEvidence
+                    : ($complaint->parentComplaint?->afterEvidence ?? collect());
+            @endphp
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6" x-data="{ activeModal: null }">
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 mb-1 flex items-center justify-between">
+                        <span>{{ __('jjj.before_after.title') }}</span>
+                        <span class="text-xs font-normal text-slate-400">{{ $complaint->beforeEvidence->count() }} Before • {{ $afterItems->count() }} After</span>
+                    </h3>
+                    <p class="text-xs text-slate-400">{{ __('jjj.before_after.subtitle') }}</p>
+                </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4" x-data="{ activeModal: null }">
-                    @forelse($complaint->evidence as $index => $item)
-                        <div class="relative rounded-2xl overflow-hidden aspect-square border border-slate-200 shadow-sm group cursor-pointer bg-slate-100"
-                            @click="activeModal = '{{ $item->url }}'">
-                            <img src="{{ $item->url }}" alt="Evidence Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
-                                <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                <!-- BEFORE -->
+                <div>
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-rose-700 mb-3 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-rose-500 mr-2"></span>
+                        {{ __('jjj.before_after.before_label') }}
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        @forelse($complaint->beforeEvidence as $index => $item)
+                            <div class="relative rounded-2xl overflow-hidden aspect-square border border-rose-200 shadow-sm group cursor-pointer bg-slate-100"
+                                @click="activeModal = '{{ $item->url }}'">
+                                <img src="{{ $item->url }}" alt="Before Evidence Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                                </div>
+                                <span class="absolute bottom-2 left-2 bg-rose-700/90 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                                    Before #{{ $index + 1 }}
+                                </span>
                             </div>
-                            <span class="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
-                                Photo #{{ $index + 1 }}
-                            </span>
-                        </div>
+                        @empty
+                            <div class="col-span-3 text-center py-6 text-xs text-slate-400">No photos attached.</div>
+                        @endforelse
+                    </div>
+                </div>
 
-                        <!-- Lightbox Modal -->
-                        <div x-show="activeModal === '{{ $item->url }}'" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" style="display: none;" @click="activeModal = null">
-                            <div class="relative max-w-4xl max-h-[90vh] bg-transparent" @click.stop>
-                                <img :src="activeModal" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
-                                <button @click="activeModal = null" class="absolute -top-10 right-0 text-white text-xl hover:text-amber-400">
-                                    <i class="fa-solid fa-xmark"></i> Close
-                                </button>
+                <!-- AFTER -->
+                <div class="border-t border-slate-100 pt-5">
+                    <h4 class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-3 flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
+                        {{ __('jjj.before_after.after_label') }}
+                    </h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        @forelse($afterItems as $index => $item)
+                            <div class="relative rounded-2xl overflow-hidden aspect-square border-2 border-emerald-300 shadow-sm group cursor-pointer bg-slate-100"
+                                @click="activeModal = '{{ $item->url }}'">
+                                <img src="{{ $item->url }}" alt="After Restoration Photo" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xl"></i>
+                                </div>
+                                <span class="absolute bottom-2 left-2 bg-emerald-600/95 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                                    After #{{ $index + 1 }}
+                                </span>
+                                @if($item->caption)
+                                    <span class="absolute top-2 left-2 right-2 bg-black/65 text-white text-[10px] px-2 py-0.5 rounded truncate">{{ $item->caption }}</span>
+                                @endif
                             </div>
-                        </div>
-                    @empty
-                        <div class="col-span-3 text-center py-6 text-xs text-slate-400">No photos attached.</div>
-                    @endforelse
+                        @empty
+                            <div class="col-span-3 text-center py-5 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                                {{ __('jjj.before_after.no_after') }}
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+
+                <!-- Lightbox Modal -->
+                <div x-show="activeModal !== null" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" style="display: none;" @click="activeModal = null">
+                    <div class="relative max-w-4xl max-h-[90vh] bg-transparent" @click.stop>
+                        <img :src="activeModal" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
+                        <button type="button" @click="activeModal = null" class="absolute -top-10 right-0 text-white text-xl hover:text-amber-400">
+                            <i class="fa-solid fa-xmark"></i> Close
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -200,6 +257,12 @@
                                 <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
                                     {{ $history->remarks ?? 'No additional comments provided.' }}
                                 </p>
+                                @if($history->translated_remarks && $history->translated_remarks !== $history->remarks)
+                                    <div class="mt-2 p-2.5 bg-indigo-50/80 border border-indigo-100 rounded-xl text-xs text-indigo-900">
+                                        <span class="text-[10px] font-bold uppercase text-indigo-600 block mb-0.5"><i class="fa-solid fa-language mr-1"></i> AI Auto-Translation</span>
+                                        {{ $history->translated_remarks }}
+                                    </div>
+                                @endif
                             </div>
                         </li>
                     @empty

@@ -3,7 +3,7 @@
 @section('title', 'Manage Complaint Categories — JJJ Admin')
 
 @section('content')
-<div class="space-y-6" x-data="{ createModal: false }">
+<div class="space-y-6" x-data="{ createModal: false, editModal: false, editData: {} }">
 
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
@@ -41,7 +41,10 @@
                                     {{ $category->complaints_count }}
                                 </span>
                             </td>
-                            <td class="py-3.5 px-6 text-right">
+                            <td class="py-3.5 px-6 text-right space-x-2">
+                                <button type="button" @click="editData = @js($category); editModal = true" class="text-johor-blue hover:underline font-bold">
+                                    Edit
+                                </button>
                                 <form action="{{ route('admin.categories.destroy', $category) }}" method="POST" class="inline" onsubmit="return confirm('Delete this category?')">
                                     @csrf
                                     @method('DELETE')
@@ -74,6 +77,29 @@
                 <div class="flex justify-end space-x-2 pt-2">
                     <button type="button" @click="createModal = false" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
                     <button type="submit" class="bg-johor-blue text-white text-xs font-bold px-4 py-2 rounded-xl">Save Category</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Category Modal -->
+    <div x-show="editModal" class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" style="display: none;" @click.self="editModal = false">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <h3 class="text-base font-extrabold text-slate-900">Edit Complaint Category</h3>
+            <form :action="'{{ url('admin/categories') }}/' + editData.id" method="POST" class="space-y-3">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category Name</label>
+                    <input type="text" name="category_name" x-model="editData.category_name" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Description</label>
+                    <textarea name="description" x-model="editData.description" rows="3" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" @click="editModal = false" class="px-4 py-2 text-xs font-bold text-slate-500">Cancel</button>
+                    <button type="submit" class="bg-johor-blue text-white text-xs font-bold px-4 py-2 rounded-xl">Update Category</button>
                 </div>
             </form>
         </div>

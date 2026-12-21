@@ -14,34 +14,34 @@
             <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
                 <div class="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-semibold text-amber-300">
                     <i class="fa-solid fa-gem"></i>
-                    <span>Johor Tourism Year 2026 Initiative</span>
+                    <span>{{ __('jjj.home.initiative') }}</span>
                 </div>
                 
                 <h1 class="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
-                    Preserve Our Heritage. <br class="hidden sm:inline">
-                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-300 to-amber-100">Jom Jaga Johor!</span>
+                    {{ __('jjj.home.hero_title_1') }} <br class="hidden sm:inline">
+                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-300 to-amber-100">{{ __('jjj.home.hero_title_2') }}</span>
                 </h1>
 
                 <p class="text-base sm:text-lg text-slate-300 max-w-2xl font-normal leading-relaxed">
-                    Spotted vandalism, broken heritage monuments, or dirty tourist facilities in Johor? Snap a photo, drop an interactive map pin, and notify local city councils instantly.
+                    {{ __('jjj.home.hero_desc') }}
                 </p>
 
                 <!-- Action Buttons -->
                 <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
                     <a href="{{ route('complaints.create') }}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2.5 bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-bold px-6 py-3.5 rounded-2xl shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5 text-sm">
                         <i class="fa-solid fa-camera text-base"></i>
-                        <span>Lodge a Complaint Now</span>
+                        <span>{{ __('jjj.home.cta_lodge') }}</span>
                     </a>
                     <a href="{{ route('attractions.index') }}" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-6 py-3.5 rounded-2xl backdrop-blur transition text-sm">
                         <i class="fa-solid fa-map-marked-alt text-base"></i>
-                        <span>Explore Attractions</span>
+                        <span>{{ __('jjj.home.cta_explore') }}</span>
                     </a>
                 </div>
 
                 <!-- Instant Track Reference Search Bar -->
                 <div class="pt-6 border-t border-white/10">
                     <form action="{{ route('complaints.track') }}" method="GET" class="max-w-md mx-auto lg:mx-0">
-                        <label class="block text-xs font-semibold text-slate-300 mb-2">Already have a Complaint Reference ID?</label>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">{{ __('jjj.home.track_prompt') }}</label>
                         <div class="flex bg-white/10 backdrop-blur-md rounded-2xl p-1.5 border border-white/20 shadow-inner">
                             <div class="pl-3 flex items-center pointer-events-none text-slate-300">
                                 <i class="fa-solid fa-receipt text-sm"></i>
@@ -49,7 +49,7 @@
                             <input type="text" name="reference" placeholder="e.g. CMP-2026-0001" required
                                 class="bg-transparent border-none text-white placeholder-slate-400 text-xs sm:text-sm px-3 py-2 focus:outline-none flex-1 font-mono uppercase">
                             <button type="submit" class="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold text-xs px-4 py-2 rounded-xl transition">
-                                Track
+                                {{ __('jjj.home.track_btn') }}
                             </button>
                         </div>
                     </form>
@@ -61,32 +61,32 @@
                 <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 shadow-2xl text-white">
                     <div class="flex items-center justify-between border-b border-white/10 pb-4 mb-6">
                         <div>
-                            <h3 class="text-sm font-bold">State Tourism Watch</h3>
-                            <p class="text-[11px] text-slate-300">10 Districts & 15 Local Councils Connected</p>
+                            <h3 class="text-sm font-bold">{{ __('jjj.home.watch_title') }}</h3>
+                            <p class="text-[11px] text-slate-300">{{ __('jjj.home.watch_sub') }}</p>
                         </div>
                         <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1.5"></span> Live
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping mr-1.5"></span> {{ __('jjj.home.live') }}
                         </span>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-                            <p class="text-xs text-slate-300 font-medium">Total Cases Lodged</p>
+                            <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.total_cases') }}</p>
                             <p class="text-3xl font-extrabold text-amber-300 mt-1">{{ number_format($stats['total_complaints']) }}</p>
                             <span class="text-[10px] text-slate-400">Public feedback received</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-                            <p class="text-xs text-slate-300 font-medium">Resolved Cases</p>
+                            <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.resolved_cases') }}</p>
                             <p class="text-3xl font-extrabold text-emerald-400 mt-1">{{ number_format($stats['resolved_complaints']) }}</p>
                             <span class="text-[10px] text-emerald-300">Council actions verified</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-                            <p class="text-xs text-slate-300 font-medium">Monitored Attractions</p>
+                            <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.monitored_sites') }}</p>
                             <p class="text-3xl font-extrabold text-sky-300 mt-1">{{ number_format($stats['attractions_count']) }}</p>
                             <span class="text-[10px] text-slate-400">Heritage & eco sites</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
-                            <p class="text-xs text-slate-300 font-medium">Active Enforcements</p>
+                            <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.active_enforcements') }}</p>
                             <p class="text-3xl font-extrabold text-rose-300 mt-1">{{ number_format($stats['in_progress']) }}</p>
                             <span class="text-[10px] text-slate-400">In remediation phase</span>
                         </div>

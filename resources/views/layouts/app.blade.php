@@ -7,43 +7,7 @@
 
     <title>@yield('title', 'Jom Jaga Johor — Tourism Complaints & Vandalism Reporting')</title>
 
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
-                    },
-                    colors: {
-                        johor: {
-                            blue: '#002B7F',
-                            red: '#DA291C',
-                            dark: '#001A4E',
-                            gold: '#F59E0B',
-                            light: '#EFF6FF',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <!-- FontAwesome 6 CDN -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.3/dist/cdn.min.js"></script>
-
-    <!-- Leaflet CSS & JS (Interactive Map fallback/engine) -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @stack('styles')
 </head>
@@ -51,8 +15,8 @@
 
     <!-- Top Ribbon: Johor Tourism Year 2026 -->
     <div class="bg-gradient-to-r from-johor-blue via-johor-dark to-johor-red text-white text-xs font-semibold py-1.5 px-4 text-center tracking-wide flex items-center justify-center space-x-2">
-        <span class="bg-amber-400 text-slate-900 text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full shadow-sm">Official Portal</span>
-        <span>✨ Johor Tourism Year 2026 — Preserve Heritage & Report Vandalism Together!</span>
+        <span class="bg-amber-400 text-slate-900 text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full shadow-sm">{{ __('jjj.portal.official_badge') }}</span>
+        <span>✨ {{ __('jjj.portal.ribbon') }}</span>
     </div>
 
     <!-- Main Navigation Bar -->
@@ -71,7 +35,7 @@
                                 <span class="text-xl font-extrabold tracking-tight text-johor-blue">JOM JAGA</span>
                                 <span class="text-xl font-extrabold tracking-tight text-johor-red">JOHOR</span>
                             </div>
-                            <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Tourism Complaint & Heritage System</p>
+                            <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{{ __('jjj.portal.brand_subtitle') }}</p>
                         </div>
                     </a>
                 </div>
@@ -79,24 +43,25 @@
                 <!-- Desktop Nav Links -->
                 <div class="hidden md:flex items-center space-x-6 text-sm font-semibold">
                     <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'text-johor-blue font-bold' : 'text-slate-600 hover:text-johor-blue' }} transition">
-                        <i class="fa-solid fa-house mr-1 text-slate-400"></i> Home
+                        <i class="fa-solid fa-house mr-1 text-slate-400"></i> {{ __('jjj.nav.home') }}
                     </a>
                     <a href="{{ route('attractions.index') }}" class="{{ request()->routeIs('attractions.*') ? 'text-johor-blue font-bold' : 'text-slate-600 hover:text-johor-blue' }} transition">
-                        <i class="fa-solid fa-map-location-dot mr-1 text-slate-400"></i> Attractions
+                        <i class="fa-solid fa-map-location-dot mr-1 text-slate-400"></i> {{ __('jjj.nav.attractions') }}
                     </a>
                     <a href="{{ route('complaints.track') }}" class="{{ request()->routeIs('complaints.track') ? 'text-johor-blue font-bold' : 'text-slate-600 hover:text-johor-blue' }} transition">
-                        <i class="fa-solid fa-magnifying-glass-location mr-1 text-slate-400"></i> Track Case
+                        <i class="fa-solid fa-magnifying-glass-location mr-1 text-slate-400"></i> {{ __('jjj.nav.track_case') }}
                     </a>
 
                     @auth
                         <a href="{{ route('complaints.index') }}" class="{{ request()->routeIs('complaints.index') ? 'text-johor-blue font-bold' : 'text-slate-600 hover:text-johor-blue' }} transition">
-                            <i class="fa-solid fa-clock-rotate-left mr-1 text-slate-400"></i> My Reports
+                            <i class="fa-solid fa-clock-rotate-left mr-1 text-slate-400"></i> {{ __('jjj.nav.my_reports') }}
                         </a>
                     @endauth
                 </div>
 
-                <!-- Right Actions: Notification & Auth -->
-                <div class="hidden md:flex items-center space-x-4">
+                <!-- Right Actions: Language, Notification & Auth -->
+                <div class="hidden md:flex items-center space-x-3">
+                    @include('partials.locale-switcher')
                     @auth
                         <!-- Notification Dropdown -->
                         <div class="relative" x-data="{ open: false }" @click.outside="open = false">
@@ -175,21 +140,21 @@
 
                                 @if(Auth::user()->isAdmin())
                                     <a href="{{ route('admin.dashboard') }}" class="flex items-center px-4 py-2.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 transition">
-                                        <i class="fa-solid fa-gauge-high mr-2"></i> Admin Dashboard
+                                        <i class="fa-solid fa-gauge-high mr-2"></i> {{ __('jjj.nav.admin_dashboard') }}
                                     </a>
                                 @endif
 
                                 <a href="{{ route('complaints.index') }}" class="flex items-center px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 transition">
-                                    <i class="fa-solid fa-list-check mr-2 text-slate-400"></i> My Complaints
+                                    <i class="fa-solid fa-list-check mr-2 text-slate-400"></i> {{ __('jjj.nav.my_complaints') }}
                                 </a>
                                 <a href="{{ route('profile') }}" class="flex items-center px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 transition">
-                                    <i class="fa-solid fa-user-gear mr-2 text-slate-400"></i> Profile Settings
+                                    <i class="fa-solid fa-user-gear mr-2 text-slate-400"></i> {{ __('jjj.nav.profile_settings') }}
                                 </a>
                                 <div class="border-t border-slate-100 my-1"></div>
                                 <form action="{{ route('logout') }}" method="POST">
                                     @csrf
                                     <button type="submit" class="w-full flex items-center px-4 py-2 text-xs font-medium text-red-600 hover:bg-red-50 transition">
-                                        <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> Logout
+                                        <i class="fa-solid fa-arrow-right-from-bracket mr-2"></i> {{ __('jjj.nav.logout') }}
                                     </button>
                                 </form>
                             </div>
@@ -198,24 +163,25 @@
                         <!-- Report Button -->
                         <a href="{{ route('complaints.create') }}" class="inline-flex items-center space-x-2 bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5">
                             <i class="fa-solid fa-circle-exclamation"></i>
-                            <span>Report Issue</span>
+                            <span>{{ __('jjj.nav.report_issue') }}</span>
                         </a>
                     @else
                         <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-700 hover:text-johor-blue transition">
-                            Log in
+                            {{ __('jjj.nav.login') }}
                         </a>
                         <a href="{{ route('register') }}" class="text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-4 py-2 rounded-xl transition">
-                            Register
+                            {{ __('jjj.nav.register') }}
                         </a>
                         <a href="{{ route('complaints.create') }}" class="inline-flex items-center space-x-2 bg-gradient-to-r from-johor-blue to-johor-dark hover:from-johor-dark hover:to-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5">
                             <i class="fa-solid fa-circle-plus"></i>
-                            <span>Submit Report</span>
+                            <span>{{ __('jjj.nav.submit_report') }}</span>
                         </a>
                     @endauth
                 </div>
 
                 <!-- Mobile Menu Button -->
                 <div class="flex md:hidden items-center space-x-2">
+                    @include('partials.locale-switcher')
                     <button @click="mobileMenuOpen = !mobileMenuOpen" type="button" class="p-2 text-slate-600 hover:text-johor-blue rounded-lg">
                         <i class="fa-solid fa-bars text-xl" x-show="!mobileMenuOpen"></i>
                         <i class="fa-solid fa-xmark text-xl" x-show="mobileMenuOpen" style="display: none;"></i>
@@ -226,22 +192,22 @@
 
         <!-- Mobile Menu Dropdown -->
         <div x-show="mobileMenuOpen" class="md:hidden border-t border-slate-200 bg-white px-4 pt-3 pb-5 space-y-3" style="display: none;">
-            <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Home</a>
-            <a href="{{ route('attractions.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Attractions Directory</a>
-            <a href="{{ route('complaints.track') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Track Case</a>
+            <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('jjj.nav.home') }}</a>
+            <a href="{{ route('attractions.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('jjj.nav.attractions') }}</a>
+            <a href="{{ route('complaints.track') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('jjj.nav.track_case') }}</a>
             @auth
-                <a href="{{ route('complaints.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">My Reports</a>
-                <a href="{{ route('notifications.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">Notifications</a>
-                <a href="{{ route('complaints.create') }}" class="block w-full text-center bg-johor-red text-white py-2.5 rounded-xl font-bold text-sm shadow">Report Issue</a>
+                <a href="{{ route('complaints.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('jjj.nav.my_reports') }}</a>
+                <a href="{{ route('notifications.index') }}" class="block px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50">{{ __('jjj.nav.notifications') }}</a>
+                <a href="{{ route('complaints.create') }}" class="block w-full text-center bg-johor-red text-white py-2.5 rounded-xl font-bold text-sm shadow">{{ __('jjj.nav.report_issue') }}</a>
                 <form action="{{ route('logout') }}" method="POST" class="pt-2">
                     @csrf
-                    <button type="submit" class="block w-full text-left px-3 py-2 text-sm text-red-600 font-semibold">Logout</button>
+                    <button type="submit" class="block w-full text-left px-3 py-2 text-sm text-red-600 font-semibold">{{ __('jjj.nav.logout') }}</button>
                 </form>
             @else
-                <a href="{{ route('complaints.create') }}" class="block w-full text-center bg-johor-red text-white py-2.5 rounded-xl font-bold text-sm shadow">Submit Report</a>
+                <a href="{{ route('complaints.create') }}" class="block w-full text-center bg-johor-red text-white py-2.5 rounded-xl font-bold text-sm shadow">{{ __('jjj.nav.submit_report') }}</a>
                 <div class="grid grid-cols-2 gap-2 pt-2">
-                    <a href="{{ route('login') }}" class="text-center py-2 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700">Log In</a>
-                    <a href="{{ route('register') }}" class="text-center py-2 bg-johor-blue text-white rounded-xl text-sm font-semibold">Register</a>
+                    <a href="{{ route('login') }}" class="text-center py-2 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700">{{ __('jjj.nav.login') }}</a>
+                    <a href="{{ route('register') }}" class="text-center py-2 bg-johor-blue text-white rounded-xl text-sm font-semibold">{{ __('jjj.nav.register') }}</a>
                 </div>
             @endauth
         </div>
@@ -340,6 +306,8 @@
             </div>
         </div>
     </footer>
+
+    @include('partials.chatbot-widget')
 
     @stack('scripts')
 </body>

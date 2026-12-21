@@ -10,9 +10,9 @@
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-johor-blue to-sky-600 text-white shadow-lg mb-3">
             <i class="fa-solid fa-magnifying-glass-location text-2xl"></i>
         </div>
-        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Public Case Tracker</h1>
+        <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ __('jjj.track.title') }}</h1>
         <p class="text-xs sm:text-sm text-slate-500 mt-1">
-            Enter your unique complaint reference code (e.g. <span class="font-mono text-johor-blue font-bold">CMP-2026-0001</span>) to check live status and municipal council resolution progress.
+            {{ __('jjj.track.subtitle') }}
         </p>
     </div>
 
@@ -21,7 +21,7 @@
         <form action="{{ route('complaints.track') }}" method="GET" class="space-y-4">
             <div>
                 <label for="reference" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Complaint Reference Number
+                    {{ __('jjj.track.ref_label') }}
                 </label>
                 <div class="flex flex-col sm:flex-row gap-3">
                     <div class="relative flex-1">
@@ -33,7 +33,7 @@
                             class="w-full pl-10 pr-3 py-3 text-sm font-mono uppercase tracking-wider rounded-xl border border-slate-300 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
                     </div>
                     <button type="submit" class="bg-gradient-to-r from-johor-blue to-johor-dark hover:from-johor-dark hover:to-slate-900 text-white font-extrabold text-sm px-8 py-3 rounded-xl shadow-md transition transform hover:-translate-y-0.5">
-                        Track Status
+                        {{ __('jjj.track.track_btn') }}
                     </button>
                 </div>
             </div>
@@ -115,9 +115,88 @@
                 </div>
             </div>
 
+            @if($complaint->parentComplaint)
+                <div class="bg-violet-50 border border-violet-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-violet-900">
+                    <span class="font-bold"><i class="fa-solid fa-layer-group mr-1.5 text-violet-600"></i>{{ __('jjj.duplicate.master_banner', ['complaint_no' => $complaint->parentComplaint->complaint_no]) }}</span>
+                    <a href="{{ route('complaints.track', ['reference' => $complaint->parentComplaint->complaint_no]) }}" class="font-bold text-violet-700 hover:underline">{{ __('jjj.duplicate.view_existing') }} &rarr;</a>
+                </div>
+            @endif
+
+            <!-- Before & After Restoration Photos Side-by-Side Comparison -->
+            @php
+                $beforePhotos = $complaint->beforeEvidence;
+                $afterPhotos = $complaint->afterEvidence->isNotEmpty()
+                    ? $complaint->afterEvidence
+                    : ($complaint->parentComplaint?->afterEvidence ?? collect());
+            @endphp
+            <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/70 space-y-4" x-data="{ trackModalImg: null }">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-johor-blue">{{ __('jjj.before_after.title') }}</h3>
+                        <p class="text-[11px] text-slate-500">{{ __('jjj.before_after.subtitle') }}</p>
+                    </div>
+                    @if($afterPhotos->isNotEmpty())
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 self-start sm:self-auto">
+                            <i class="fa-solid fa-circle-check mr-1"></i> {{ __('jjj.before_after.verified_badge') }}
+                        </span>
+                    @endif
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Before Column -->
+                    <div class="bg-white rounded-2xl p-3.5 border border-rose-200 space-y-2.5">
+                        <span class="inline-flex items-center text-[11px] font-extrabold uppercase text-rose-700">
+                            <span class="w-2 h-2 rounded-full bg-rose-500 mr-1.5"></span>{{ __('jjj.before_after.before_label') }}
+                        </span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            @forelse($beforePhotos as $idx => $item)
+                                <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 cursor-pointer group" @click="trackModalImg = '{{ $item->url }}'">
+                                    <img src="{{ $item->url }}" alt="Before Photo" class="w-full h-full object-cover group-hover:scale-105 transition">
+                                    <span class="absolute bottom-1.5 left-1.5 bg-rose-700/90 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">Before #{{ $idx + 1 }}</span>
+                                </div>
+                            @empty
+                                <p class="col-span-2 text-xs text-slate-400 py-4 text-center">No before photos.</p>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <!-- After Column -->
+                    <div class="bg-white rounded-2xl p-3.5 border border-emerald-200 space-y-2.5">
+                        <span class="inline-flex items-center text-[11px] font-extrabold uppercase text-emerald-700">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span>{{ __('jjj.before_after.after_label') }}
+                        </span>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            @forelse($afterPhotos as $idx => $item)
+                                <div class="relative aspect-square rounded-xl overflow-hidden border-2 border-emerald-300 cursor-pointer group" @click="trackModalImg = '{{ $item->url }}'">
+                                    <img src="{{ $item->url }}" alt="After Restoration Photo" class="w-full h-full object-cover group-hover:scale-105 transition">
+                                    <span class="absolute bottom-1.5 left-1.5 bg-emerald-600/95 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">After #{{ $idx + 1 }}</span>
+                                    @if($item->caption)
+                                        <span class="absolute top-1.5 left-1.5 right-1.5 bg-black/65 text-white text-[9px] px-1.5 py-0.5 rounded truncate">{{ $item->caption }}</span>
+                                    @endif
+                                </div>
+                            @empty
+                                <div class="col-span-2 text-center py-6 px-3 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                                    {{ __('jjj.before_after.no_after') }}
+                                </div>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lightbox Modal -->
+                <div x-show="trackModalImg !== null" class="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4" style="display: none;" @click="trackModalImg = null">
+                    <div class="relative max-w-4xl max-h-[90vh]" @click.stop>
+                        <img :src="trackModalImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl object-contain">
+                        <button type="button" @click="trackModalImg = null" class="absolute -top-10 right-0 text-white text-lg hover:text-amber-400">
+                            <i class="fa-solid fa-xmark"></i> Close
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Audit Trail Remarks -->
             <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Resolution Log</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">{{ __('jjj.track.resolution_log') }}</h3>
                 <div class="space-y-3">
                     @foreach($complaint->statusHistories as $item)
                         <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-xs space-y-1">
@@ -126,6 +205,11 @@
                                 <span class="font-mono text-slate-400">{{ $item->created_at->format('d M Y, h:i A') }}</span>
                             </div>
                             <p class="text-slate-600">{{ $item->remarks ?? 'Status updated by system/officer.' }}</p>
+                            @if($item->translated_remarks && $item->translated_remarks !== $item->remarks)
+                                <p class="text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-100 rounded-xl px-2.5 py-1.5 mt-1">
+                                    <i class="fa-solid fa-language mr-1"></i> {{ $item->translated_remarks }}
+                                </p>
+                            @endif
                         </div>
                     @endforeach
                 </div>
