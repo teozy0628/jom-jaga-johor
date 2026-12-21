@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Image, PanResponder, StyleSheet, View, type GestureResponderEvent, type ViewStyle } from 'react-native';
 import { COLORS } from '../theme/colors';
 import {
   buildTileGrid,
@@ -13,6 +13,8 @@ interface Props {
   latitude: number;
   longitude: number;
   zoom: number;
+  minZoom?: number;
+  maxZoom?: number;
   interactive?: boolean;
   showCenterPin?: boolean;
   hasInteractiveOverlays?: boolean;
@@ -20,7 +22,16 @@ interface Props {
   onViewportChange?: (size: { width: number; height: number }) => void;
   onChange?: (coords: { latitude: number; longitude: number }) => void;
   onChangeEnd?: (coords: { latitude: number; longitude: number }) => void;
+  onZoomChange?: (nextZoom: number) => void;
   children?: React.ReactNode;
+}
+
+function getTouchDistance(evt: GestureResponderEvent): number | null {
+  const touches = evt.nativeEvent.touches;
+  if (!touches || touches.length < 2) return null;
+  const dx = touches[0].pageX - touches[1].pageX;
+  const dy = touches[0].pageY - touches[1].pageY;
+  return Math.hypot(dx, dy);
 }
 
 function TileImage({
@@ -59,6 +70,8 @@ export function JohorTileMapCanvas({
   latitude,
   longitude,
   zoom,
+  minZoom = 8,
+  maxZoom = 17,
   interactive = true,
   showCenterPin = true,
   hasInteractiveOverlays = false,
@@ -66,27 +79,59 @@ export function JohorTileMapCanvas({
   onViewportChange,
   onChange,
   onChangeEnd,
+  onZoomChange,
   children,
 }: Props) {
   const [size, setSize] = useState({ width: 320, height: 260 });
   const [dragging, setDragging] = useState(false);
+  const [pinchScale, setPinchScale] = useState(1);
 
-  const latestRef = useRef({ latitude, longitude, zoom, width: 320, height: 260 });
-  latestRef.current = { latitude, longitude, zoom, width: size.width, height: size.height };
+  const latestRef = useRef({ latitude, longitude, zoom, minZoom, maxZoom, width: 320, height: size.height });
+  latestRef.current = { latitude, longitude, zoom, minZoom, maxZoom, width: size.width, height: size.height };
 
   const dragStartRef = useRef<{ px: number; py: number } | null>(null);
   const tapStartRef = useRef<{ x: number; y: number } | null>(null);
-  const callbacksRef = useRef({ onChange, onChangeEnd });
-  callbacksRef.current = { onChange, onChangeEnd };
+  const pinchStartDistRef = useRef<number | null>(null);
+  const pinchScaleRef = useRef<number>(1);
+  const callbacksRef = useRef({ onChange, onChangeEnd, onZoomChange });
+  callbacksRef.current = { onChange, onChangeEnd, onZoomChange };
+
+  const finishPinch = () => {
+    const scale = pinchScaleRef.current;
+    pinchStartDistRef.current = null;
+    pinchScaleRef.current = 1;
+    setPinchScale(1);
+
+    if (scale !== 1 && callbacksRef.current.onZoomChange) {
+      const delta = Math.round(Math.log2(scale));
+      if (delta !== 0) {
+        const cur = latestRef.current;
+        const clamped = Math.max(cur.minZoom, Math.min(cur.maxZoom, cur.zoom + delta));
+        if (clamped !== cur.zoom) {
+          callbacksRef.current.onZoomChange(clamped);
+        }
+      }
+    }
+  };
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => interactive && !hasInteractiveOverlays,
-        onMoveShouldSetPanResponder: (_, gs) =>
-          interactive && (Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4),
+        onMoveShouldSetPanResponder: (evt, gs) =>
+          interactive &&
+          ((evt.nativeEvent.touches && evt.nativeEvent.touches.length >= 2) ||
+            Math.abs(gs.dx) > 4 ||
+            Math.abs(gs.dy) > 4),
         onPanResponderGrant: (evt) => {
           const cur = latestRef.current;
+          const dist = getTouchDistance(evt);
+          if (dist !== null) {
+            pinchStartDistRef.current = dist;
+            pinchScaleRef.current = 1;
+            dragStartRef.current = null;
+            return;
+          }
           tapStartRef.current = {
             x: evt.nativeEvent.locationX,
             y: evt.nativeEvent.locationY,
@@ -94,7 +139,24 @@ export function JohorTileMapCanvas({
           const startPixel = latLngToWorldPixel(cur.latitude, cur.longitude, cur.zoom);
           dragStartRef.current = { px: startPixel.x, py: startPixel.y };
         },
-        onPanResponderMove: (_, gestureState) => {
+        onPanResponderMove: (evt, gestureState) => {
+          const dist = getTouchDistance(evt);
+          if (dist !== null) {
+            if (!pinchStartDistRef.current) {
+              pinchStartDistRef.current = dist;
+            }
+            const nextScale = Math.max(0.55, Math.min(2.2, dist / Math.max(10, pinchStartDistRef.current)));
+            pinchScaleRef.current = nextScale;
+            setPinchScale(nextScale);
+            setDragging(false);
+            return;
+          }
+
+          if (pinchStartDistRef.current !== null) {
+            finishPinch();
+            return;
+          }
+
           if (!dragStartRef.current) {
             const cur = latestRef.current;
             const startPixel = latLngToWorldPixel(cur.latitude, cur.longitude, cur.zoom);
@@ -111,6 +173,10 @@ export function JohorTileMapCanvas({
           callbacksRef.current.onChange?.(next);
         },
         onPanResponderRelease: (_, gestureState) => {
+          if (pinchStartDistRef.current !== null) {
+            finishPinch();
+            return;
+          }
           setDragging(false);
           const cur = latestRef.current;
           if (
@@ -140,6 +206,7 @@ export function JohorTileMapCanvas({
           dragStartRef.current = null;
         },
         onPanResponderTerminate: () => {
+          finishPinch();
           setDragging(false);
           dragStartRef.current = null;
         },
@@ -170,8 +237,14 @@ export function JohorTileMapCanvas({
       <View style={[styles.gridV, { left: '33%' }]} pointerEvents="none" />
       <View style={[styles.gridV, { left: '66%' }]} pointerEvents="none" />
 
-      {/* OpenStreetMap Standard Tiles */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {/* Street Map Tiles (with live two-finger pinch scale preview) */}
+      <View
+        style={[
+          StyleSheet.absoluteFill,
+          pinchScale !== 1 ? { transform: [{ scale: pinchScale }] } : undefined,
+        ]}
+        pointerEvents="none"
+      >
         {tiles.map((tile) => (
           <TileImage
             key={tile.key}

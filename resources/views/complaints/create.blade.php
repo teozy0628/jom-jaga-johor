@@ -71,6 +71,8 @@
                                     @foreach($district->touristAttractions as $attraction)
                                         <option value="{{ $attraction->id }}" 
                                             data-location="{{ $attraction->location }}"
+                                            data-lat="{{ $attraction->latitude }}"
+                                            data-lng="{{ $attraction->longitude }}"
                                             {{ (old('attraction_id', $selectedAttraction?->id) == $attraction->id) ? 'selected' : '' }}>
                                             {{ $attraction->attraction_name }}
                                         </option>
@@ -361,10 +363,32 @@
         attractionSelect.addEventListener('change', function () {
             const selectedOption = attractionSelect.options[attractionSelect.selectedIndex];
             const loc = selectedOption.getAttribute('data-location');
+            const attrLat = parseFloat(selectedOption.getAttribute('data-lat') || '');
+            const attrLng = parseFloat(selectedOption.getAttribute('data-lng') || '');
             if (loc && (!locationInput.value || locationInput.value.trim() === '')) {
                 locationInput.value = loc;
             }
+            if (!isNaN(attrLat) && !isNaN(attrLng) && marker && map) {
+                marker.setLatLng([attrLat, attrLng]);
+                map.setView([attrLat, attrLng], 15);
+                updateCoordinates(attrLat, attrLng);
+            }
         });
+
+        if (attractionSelect.value) {
+            const initialOption = attractionSelect.options[attractionSelect.selectedIndex];
+            const initLat = parseFloat(initialOption?.getAttribute('data-lat') || '');
+            const initLng = parseFloat(initialOption?.getAttribute('data-lng') || '');
+            const initLoc = initialOption?.getAttribute('data-location');
+            if (initLoc && (!locationInput.value || locationInput.value.trim() === '')) {
+                locationInput.value = initLoc;
+            }
+            if (!isNaN(initLat) && !isNaN(initLng) && marker && map) {
+                marker.setLatLng([initLat, initLng]);
+                map.setView([initLat, initLng], 15);
+                updateCoordinates(initLat, initLng);
+            }
+        }
 
         // Current Location button
         document.getElementById('btnGeolocate').addEventListener('click', function () {

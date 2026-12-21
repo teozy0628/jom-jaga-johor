@@ -167,10 +167,13 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
           latitude={centerLat}
           longitude={centerLng}
           zoom={zoom}
+          minZoom={8}
+          maxZoom={17}
           showCenterPin={false}
           hasInteractiveOverlays
           style={styles.mapCanvas}
           onViewportChange={setViewport}
+          onZoomChange={setZoom}
           onChange={(c) => {
             setCenterLat(c.latitude);
             setCenterLng(c.longitude);

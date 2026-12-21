@@ -20,9 +20,24 @@ class TouristAttraction extends Model
         'district_id',
         'attraction_name',
         'location',
+        'latitude',
+        'longitude',
         'description',
         'image_url',
     ];
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
 
     /**
      * District where the attraction is located.

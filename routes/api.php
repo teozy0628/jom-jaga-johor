@@ -39,10 +39,12 @@ Route::prefix('v1')->group(function () {
         Route::post('/chatbot/report', [ChatbotApiController::class, 'submitComplaint']);
         Route::get('/complaints/{complaint}', [ComplaintApiController::class, 'show']);
 
-        // In-App Notifications
+        // In-App & System Push Notifications
         Route::get('/notifications', [NotificationApiController::class, 'index']);
         Route::post('/notifications/read-all', [NotificationApiController::class, 'markAllAsRead']);
         Route::post('/notifications/{notification}/read', [NotificationApiController::class, 'markAsRead']);
+        Route::post('/push-tokens', [NotificationApiController::class, 'registerPushToken']);
+        Route::delete('/push-tokens', [NotificationApiController::class, 'unregisterPushToken']);
 
         // Administrative / Officer Mobile API
         Route::middleware('admin')->prefix('admin')->group(function () {

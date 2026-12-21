@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -24,7 +25,7 @@ type PublicTab = 'home' | 'attractions' | 'report' | 'reports' | 'profile';
 type AdminTab = 'admin_dashboard' | 'admin_complaints' | 'admin_manage' | 'attractions' | 'profile';
 
 function MainApp() {
-  const { user, loading, unreadNotifications, liveNotification, dismissLiveNotification } = useAuth();
+  const { user, loading, unreadNotifications, liveNotification, dismissLiveNotification, refreshUser } = useAuth();
   const { locale, setLocale, t } = useLocale();
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [publicTab, setPublicTab] = useState<PublicTab>('home');
@@ -55,6 +56,25 @@ function MainApp() {
       setIsAdminMode(false);
     }
   }, [user?.id, user?.role]);
+
+  // System push notification listeners (lock-screen tap deep-link + instant badge sync)
+  useEffect(() => {
+    const receiveSub = Notifications.addNotificationReceivedListener(() => {
+      refreshUser();
+    });
+    const responseSub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as { complaint_id?: number } | undefined;
+      const cid = data?.complaint_id ? Number(data.complaint_id) : null;
+      if (cid) {
+        setDetailState({ id: cid, asAdmin: user?.role === 'admin' && isAdminMode });
+      }
+    });
+
+    return () => {
+      receiveSub.remove();
+      responseSub.remove();
+    };
+  }, [refreshUser, user?.role, isAdminMode]);
 
   if (loading) {
     return (

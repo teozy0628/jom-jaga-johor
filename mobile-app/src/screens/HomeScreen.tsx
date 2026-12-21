@@ -233,7 +233,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
         </View>
 
         <View style={styles.demoChips}>
-          <Text style={styles.demoLabel}>Quick test:</Text>
+          <Text style={styles.demoLabel}>{t('quick_test')}</Text>
           {['CMP-2026-0001', 'CMP-2026-0002', 'CMP-2026-0004'].map((code) => (
             <TouchableOpacity key={code} onPress={() => handleTrack(code)}>
               <Text style={styles.demoChip}>{code}</Text>
@@ -259,9 +259,9 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
               {trackedComplaint.category?.name} • {trackedComplaint.location}
             </Text>
             <Text style={styles.resultCouncil}>
-              Council: {trackedComplaint.authority?.name || 'Pending Assignment'}
+              {t('council_prefix')}: {trackedComplaint.authority?.name || t('pending_assignment')}
             </Text>
-            <Text style={styles.viewMore}>Tap to view full timeline →</Text>
+            <Text style={styles.viewMore}>{t('tap_view_timeline')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -270,9 +270,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
       <View style={styles.sectionBlock}>
         <Text style={styles.eyebrowBlue}>{t('how_eyebrow')}</Text>
         <Text style={styles.sectionHeading}>{t('how_title')}</Text>
-        <Text style={styles.sectionSub}>
-          Every citizen and visitor acts as an ambassador to preserve the historical charm of Johor.
-        </Text>
+        <Text style={styles.sectionSub}>{t('how_sub')}</Text>
 
         <View style={{ gap: 10, marginTop: 12 }}>
           <View style={styles.stepCard}>
@@ -312,11 +310,11 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
         <View style={styles.sectionBlock}>
           <View style={styles.rowBetween}>
             <View>
-              <Text style={styles.eyebrowRed}>HERITAGE & ECO LANDMARKS</Text>
-              <Text style={styles.sectionHeading}>Featured Johor Attractions</Text>
+              <Text style={styles.eyebrowRed}>{t('featured_eyebrow')}</Text>
+              <Text style={styles.sectionHeading}>{t('featured_title')}</Text>
             </View>
             <TouchableOpacity onPress={() => onNavigateTab('attractions')}>
-              <Text style={styles.viewAllLink}>View all →</Text>
+              <Text style={styles.viewAllLink}>{t('view_all')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -357,14 +355,14 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
 
                   <View style={styles.featuredFooter}>
                     <TouchableOpacity onPress={() => onNavigateTab('attractions')}>
-                      <Text style={styles.detailsText}>Details</Text>
+                      <Text style={styles.detailsText}>{t('details_btn')}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.featuredReportBtn}
                       onPress={() => onReportAttraction(item)}
                     >
                       <Ionicons name="warning" size={12} color={COLORS.johorRed} />
-                      <Text style={styles.featuredReportText}>Report Issue</Text>
+                      <Text style={styles.featuredReportText}>{t('report_issue')}</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -381,17 +379,15 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
         end={{ x: 1, y: 0 }}
         style={styles.ctaBanner}
       >
-        <Text style={styles.ctaEyebrow}>JOHOR TOURISM YEAR 2026</Text>
-        <Text style={styles.ctaTitle}>Help Keep Johor Beautiful & Safe</Text>
-        <Text style={styles.ctaSub}>
-          Every report makes a difference. Upload evidence with GPS pinning in under two minutes.
-        </Text>
+        <Text style={styles.ctaEyebrow}>{t('cta_eyebrow')}</Text>
+        <Text style={styles.ctaTitle}>{t('cta_title')}</Text>
+        <Text style={styles.ctaSub}>{t('cta_sub')}</Text>
         <TouchableOpacity
           style={styles.ctaBtn}
           onPress={() => onNavigateTab(user ? 'report' : 'profile')}
         >
           <Ionicons name="add-circle" size={16} color={COLORS.johorRed} />
-          <Text style={styles.ctaBtnText}>File A Complaint Now</Text>
+          <Text style={styles.ctaBtnText}>{t('cta_btn')}</Text>
         </TouchableOpacity>
       </LinearGradient>
     </ScrollView>

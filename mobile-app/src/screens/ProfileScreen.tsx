@@ -372,9 +372,7 @@ export function ProfileScreen({
             onPress={() => setMode(mode === 'login' ? 'register' : 'login')}
           >
             <Text style={styles.switchText}>
-              {mode === 'login'
-                ? "Don't have an account? Register here"
-                : 'Already have an account? Sign in'}
+              {mode === 'login' ? t('switch_to_register') : t('switch_to_login')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -389,7 +387,7 @@ export function ProfileScreen({
               <Text style={styles.userName}>{user.name}</Text>
               <Text style={styles.userEmail}>{user.email}</Text>
               <Text style={styles.roleTag}>
-                {user.role === 'admin' ? 'Officer / Admin' : 'Tourist / Resident'}
+                {user.role === 'admin' ? t('role_admin') : t('role_user')}
               </Text>
             </View>
             <TouchableOpacity style={styles.editBtn} onPress={() => setEditModal(true)}>
@@ -408,7 +406,7 @@ export function ProfileScreen({
                   {isAdminMode ? t('mode_admin_active') : t('mode_public_active')}
                 </Text>
                 <Text style={styles.modeSub}>
-                  Tap to switch to {isAdminMode ? 'Public Tourist Tabs' : 'Admin Dashboard & Triage Tabs'}
+                  {isAdminMode ? t('tap_switch_public') : t('tap_switch_admin')}
                 </Text>
               </View>
               <Ionicons name="swap-horizontal" size={22} color="#fff" />
@@ -475,7 +473,7 @@ export function ProfileScreen({
         {showServerConfig && (
           <View style={{ marginTop: 12, gap: 8 }}>
             <Text style={styles.serverHint}>
-              Current endpoint: {serverUrl}
+              {t('current_endpoint')}: {serverUrl}
             </Text>
             <TextInput
               style={styles.input}
@@ -486,10 +484,10 @@ export function ProfileScreen({
             />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveServerUrl}>
-                <Text style={styles.saveUrlText}>Save URL</Text>
+                <Text style={styles.saveUrlText}>{t('save_url')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.resetUrlBtn} onPress={handleResetServerUrl}>
-                <Text style={styles.resetUrlText}>Reset</Text>
+                <Text style={styles.resetUrlText}>{t('reset_url')}</Text>
               </TouchableOpacity>
             </View>
           </View>

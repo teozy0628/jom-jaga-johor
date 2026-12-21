@@ -48,4 +48,9 @@ return [
         'auto_assign_authority' => env('AI_AUTO_ASSIGN_AUTHORITY', true),
     ],
 
+    'expo' => [
+        'push_enabled' => env('EXPO_PUSH_ENABLED', true),
+        'push_url' => env('EXPO_PUSH_URL', 'https://exp.host/--/api/v2/push/send'),
+    ],
+
 ];

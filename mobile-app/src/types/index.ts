@@ -30,6 +30,8 @@ export interface Attraction {
   district_id: number;
   attraction_name: string;
   location: string;
+  latitude?: number | null;
+  longitude?: number | null;
   description: string | null;
   image_url: string | null;
   complaints_count?: number;

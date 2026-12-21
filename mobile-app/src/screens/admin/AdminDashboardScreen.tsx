@@ -81,9 +81,9 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
   if (!data) {
     return (
       <View style={styles.center}>
-        <Text style={{ color: COLORS.textSecondary }}>Unable to load admin analytics.</Text>
+        <Text style={{ color: COLORS.textSecondary }}>{t('unable_analytics')}</Text>
         <TouchableOpacity style={styles.retryBtn} onPress={load}>
-          <Text style={styles.retryText}>Retry</Text>
+          <Text style={styles.retryText}>{t('retry')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -114,7 +114,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
             <Text style={styles.bannerTag}>JOHOR TOURISM COMMAND</Text>
             <Text style={styles.bannerTitle}>{t('admin_dash_title')}</Text>
             <Text style={styles.bannerSub}>
-              AI Triaged: {kpis.ai_triaged} / {kpis.total} cases
+              {t('admin_ai_triaged_count', { done: kpis.ai_triaged, total: kpis.total })}
             </Text>
           </View>
           <LinearGradient
@@ -244,7 +244,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         </View>
 
         {data.monthly_trends.length === 0 ? (
-          <Text style={styles.emptyChart}>No monthly data recorded yet.</Text>
+          <Text style={styles.emptyChart}>{t('no_monthly_data')}</Text>
         ) : (
           <View style={styles.trendChartArea}>
             {data.monthly_trends.map((m) => {

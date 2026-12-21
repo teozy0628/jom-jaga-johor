@@ -194,7 +194,10 @@ export function JohorPinPickerModal({ visible, initialLat, initialLng, onConfirm
               latitude={lat}
               longitude={lng}
               zoom={zoom}
+              minZoom={9}
+              maxZoom={17}
               style={styles.mapCanvas}
+              onZoomChange={setZoom}
               onChange={(c) => {
                 setLat(c.latitude);
                 setLng(c.longitude);

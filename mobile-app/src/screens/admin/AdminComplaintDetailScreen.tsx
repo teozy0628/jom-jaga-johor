@@ -20,6 +20,7 @@ import { useLocale } from '../../context/LocaleContext';
 import { api } from '../../services/api';
 import { COLORS } from '../../theme/colors';
 import type { Complaint } from '../../types';
+import { compressEvidenceImage } from '../../utils/imageCompress';
 
 interface Props {
   complaintId: number;
@@ -128,12 +129,11 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         });
 
     if (!res.canceled && res.assets.length > 0) {
-      const picked = res.assets.slice(0, 5 - afterImages.length).map((a, idx) => ({
-        uri: a.uri,
-        name: a.fileName || `after_${Date.now()}_${idx}.jpg`,
-        type: a.mimeType || 'image/jpeg',
-      }));
-      setAfterImages((prev) => [...prev, ...picked]);
+      const slice = res.assets.slice(0, 5 - afterImages.length);
+      const compressed = await Promise.all(
+        slice.map((a, idx) => compressEvidenceImage(a, `after_${idx}`))
+      );
+      setAfterImages((prev) => [...prev, ...compressed]);
     }
   };
 
@@ -321,19 +321,19 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         {/* AI Smart Triage & Routing Card */}
         <View style={styles.aiCard}>
           <View style={styles.rowBetween}>
-            <Text style={styles.aiTitle}>🤖 AI Smart Triage & Routing</Text>
+            <Text style={styles.aiTitle}>{t('admin_ai_card_title')}</Text>
             <Text style={styles.aiConf}>
-              {complaint.ai_triage?.confidence ? `${complaint.ai_triage.confidence}%` : 'Untriaged'}
+              {complaint.ai_triage?.confidence ? `${complaint.ai_triage.confidence}%` : t('untriaged')}
             </Text>
           </View>
 
           {complaint.ai_triage?.triaged_at && (
             <>
               <Text style={styles.aiMeta}>
-                Suggested Category: <Text style={styles.bold}>{complaint.ai_triage.suggested_category || 'N/A'}</Text>
+                {t('suggested_cat')}: <Text style={styles.bold}>{complaint.ai_triage.suggested_category || 'N/A'}</Text>
               </Text>
               <Text style={styles.aiMeta}>
-                Suggested Council: <Text style={styles.bold}>{complaint.ai_triage.suggested_authority || 'N/A'}</Text>
+                {t('suggested_council')}: <Text style={styles.bold}>{complaint.ai_triage.suggested_authority || 'N/A'}</Text>
               </Text>
               {complaint.ai_triage.reasoning && (
                 <Text style={styles.aiReason}>{complaint.ai_triage.reasoning}</Text>
@@ -347,14 +347,14 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
               onPress={() => handleAiTriage(false)}
               disabled={busy}
             >
-              <Text style={styles.aiRefreshText}>Refresh AI</Text>
+              <Text style={styles.aiRefreshText}>{t('refresh_ai')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.aiApplyBtn}
               onPress={() => handleAiTriage(true)}
               disabled={busy}
             >
-              <Text style={styles.aiApplyText}>Apply & Route</Text>
+              <Text style={styles.aiApplyText}>{t('apply_route_ai')}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -363,7 +363,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{t('admin_assign_title')}</Text>
           <Text style={styles.subText}>
-            Current: {complaint.authority?.name || 'Unassigned'}
+            {t('current_label')}: {complaint.authority?.name || t('unassigned')}
           </Text>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, marginTop: 8 }}>
@@ -390,7 +390,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
 
           <TextInput
             style={styles.input}
-            placeholder="Assignment notes (optional)..."
+            placeholder={t('assign_notes_ph')}
             value={assignRemarks}
             onChangeText={setAssignRemarks}
           />
@@ -422,7 +422,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             style={styles.textarea}
             multiline
             numberOfLines={3}
-            placeholder="Official action remarks (min 5 chars, auto-translated for tourist)..."
+            placeholder={t('status_remarks_ph')}
             value={statusRemarks}
             onChangeText={setStatusRemarks}
             textAlignVertical="top"
@@ -436,11 +436,11 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity style={styles.afterPickBtn} onPress={() => pickAfterPhoto(true)}>
                 <Ionicons name="camera" size={14} color="#065F46" />
-                <Text style={styles.afterPickText}>Camera</Text>
+                <Text style={styles.afterPickText}>{t('chat_camera')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.afterPickBtn} onPress={() => pickAfterPhoto(false)}>
                 <Ionicons name="images" size={14} color="#065F46" />
-                <Text style={styles.afterPickText}>Gallery</Text>
+                <Text style={styles.afterPickText}>{t('chat_gallery')}</Text>
               </TouchableOpacity>
             </View>
             {afterImages.length > 0 && (
@@ -460,7 +460,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             )}
             <TextInput
               style={styles.afterCaptionInput}
-              placeholder="Restoration note (e.g. Graffiti cleaned by MBJB)..."
+              placeholder={t('after_caption_ph')}
               value={resolutionCaption}
               onChangeText={setResolutionCaption}
             />

@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { AppState, Platform } from 'react-native';
 import { api, getAuthToken, setAuthToken } from '../services/api';
 import type { MetaBootstrap, NotificationItem, User } from '../types';
+import { registerForPushNotificationsAsync } from '../utils/pushNotifications';
 
 interface AuthContextValue {
   user: User | null;
@@ -32,6 +33,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [liveNotification, setLiveNotification] = useState<NotificationItem | null>(null);
   const [loading, setLoading] = useState(true);
   const prevUnreadRef = useRef<number | null>(null);
+  const registeredPushTokenRef = useRef<string | null>(null);
 
   const refreshMeta = useCallback(async () => {
     try {
@@ -81,6 +83,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [refreshMeta, refreshUser]);
 
+  // Register Expo Push Token when authenticated on a real device / standalone build
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    registerForPushNotificationsAsync().then((expoToken) => {
+      if (!active || !expoToken) return;
+      registeredPushTokenRef.current = expoToken;
+      api.registerPushToken({
+        expo_push_token: expoToken,
+        platform: Platform.OS,
+        device_name: `JJJ-${Platform.OS}`,
+      }).catch(() => {});
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
   // Foreground notification polling & AppState resume sync
   useEffect(() => {
     if (!user) return;
@@ -129,10 +149,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      if (registeredPushTokenRef.current) {
+        await api.unregisterPushToken(registeredPushTokenRef.current);
+      }
       await api.logout();
     } catch {
       // Ignore network errors during logout
     }
+    registeredPushTokenRef.current = null;
     await setAuthToken(null);
     setUser(null);
     setUnreadNotifications(0);

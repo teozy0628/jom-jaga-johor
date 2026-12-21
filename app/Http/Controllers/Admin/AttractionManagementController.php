@@ -45,6 +45,8 @@ class AttractionManagementController extends Controller
             'district_id' => ['required', 'exists:districts,id'],
             'attraction_name' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'description' => ['nullable', 'string', 'max:2000'],
             'image_url' => ['nullable', 'url', 'max:500'],
         ]);
@@ -63,6 +65,8 @@ class AttractionManagementController extends Controller
             'district_id' => ['required', 'exists:districts,id'],
             'attraction_name' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'description' => ['nullable', 'string', 'max:2000'],
             'image_url' => ['nullable', 'url', 'max:500'],
         ]);

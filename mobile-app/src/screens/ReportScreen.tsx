@@ -22,6 +22,7 @@ import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { AiTriagePreview, Attraction, Complaint } from '../types';
+import { compressEvidenceImage } from '../utils/imageCompress';
 import { resolveAttractionCoords } from '../utils/johorGeo';
 
 interface Props {
@@ -68,12 +69,20 @@ export function ReportScreen({
   useEffect(() => {
     if (preselectedAttraction) {
       setLocationText(preselectedAttraction.location);
-      const coords = resolveAttractionCoords(
-        preselectedAttraction.attraction_name,
-        preselectedAttraction.district?.district_name
-      );
-      setLatitude(coords.latitude);
-      setLongitude(coords.longitude);
+      if (
+        typeof preselectedAttraction.latitude === 'number' &&
+        typeof preselectedAttraction.longitude === 'number'
+      ) {
+        setLatitude(preselectedAttraction.latitude);
+        setLongitude(preselectedAttraction.longitude);
+      } else {
+        const coords = resolveAttractionCoords(
+          preselectedAttraction.attraction_name,
+          preselectedAttraction.district?.district_name
+        );
+        setLatitude(coords.latitude);
+        setLongitude(coords.longitude);
+      }
     }
   }, [preselectedAttraction]);
 
@@ -167,28 +176,21 @@ export function ReportScreen({
       quality: 0.75,
     });
 
-    if (!result.canceled && result.assets.length > 0) {
-      const asset = result.assets[0];
-      setImages((prev) => [
-        ...prev,
-        {
-          uri: asset.uri,
-          name: asset.fileName || `camera_${Date.now()}.jpg`,
-          type: asset.mimeType || 'image/jpeg',
-        },
-      ]);
-    }
+    if (result.canceled || result.assets.length === 0) return;
+
+    const compressed = await compressEvidenceImage(result.assets[0], 'camera');
+    setImages((prev) => [...prev, compressed]);
   };
 
   const pickFromGallery = async () => {
     if (images.length >= 5) {
-      Alert.alert('Limit Reached', 'Maximum 5 evidence photos allowed.');
+      Alert.alert(t('alert_error'), t('sec_photos', { count: 5 }));
       return;
     }
 
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Permission Required', 'Gallery permission is needed to select photos.');
+      Alert.alert(t('alert_error'), t('from_gallery'));
       return;
     }
 
@@ -200,12 +202,11 @@ export function ReportScreen({
     });
 
     if (!result.canceled && result.assets.length > 0) {
-      const picked = result.assets.slice(0, 5 - images.length).map((asset, i) => ({
-        uri: asset.uri,
-        name: asset.fileName || `photo_${Date.now()}_${i}.jpg`,
-        type: asset.mimeType || 'image/jpeg',
-      }));
-      setImages((prev) => [...prev, ...picked]);
+      const slice = result.assets.slice(0, 5 - images.length);
+      const compressedList = await Promise.all(
+        slice.map((asset, i) => compressEvidenceImage(asset, `photo_${i}`))
+      );
+      setImages((prev) => [...prev, ...compressedList]);
     }
   };
 
@@ -274,10 +275,10 @@ export function ReportScreen({
       const dupNotice = res.duplicate_master
         ? `\n\n${t('dup_master_banner', { no: res.duplicate_master.complaint_no })}`
         : '';
-      Alert.alert('Report Submitted!', `${res.message}${dupNotice}`);
+      Alert.alert(t('report_submitted'), `${res.message}${dupNotice}`);
       onSubmitted(res.data);
     } catch (err: unknown) {
-      Alert.alert('Submission Failed', err instanceof Error ? err.message : 'Please try again.');
+      Alert.alert(t('alert_error'), err instanceof Error ? err.message : 'Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -472,14 +473,14 @@ export function ReportScreen({
         {aiPreview && (
           <View style={styles.aiBox}>
             <View style={styles.rowBetween}>
-              <Text style={styles.aiBoxTitle}>AI Prediction ({aiPreview.confidence}%)</Text>
+              <Text style={styles.aiBoxTitle}>{t('ai_prediction')} ({aiPreview.confidence}%)</Text>
               <PriorityBadge priority={aiPreview.priority} />
             </View>
             <Text style={styles.aiField}>
-              Category: <Text style={styles.aiVal}>{aiPreview.category_name}</Text>
+              {t('category_label')}: <Text style={styles.aiVal}>{aiPreview.category_name}</Text>
             </Text>
             <Text style={styles.aiField}>
-              Smart Council: <Text style={styles.aiVal}>{aiPreview.authority_name}</Text>
+              {t('smart_council')}: <Text style={styles.aiVal}>{aiPreview.authority_name}</Text>
             </Text>
             <Text style={styles.aiReason}>{aiPreview.reasoning}</Text>
           </View>

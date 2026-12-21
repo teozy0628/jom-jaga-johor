@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 28.2.0",
+    "version": ">= 15.0.0",
     "appVersionSource": "remote"
   },
   "build": {
@@ -13,12 +13,22 @@
       "android": {
         "buildType": "apk"
       },
+      "ios": {
+        "simulator": false
+      },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.0.52:8000/api/v1"
+        "EXPO_PUBLIC_API_URL": "http://192.168.0.52:8000/api/v1",
+        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "true"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "false"
+      }
     }
   },
   "submit": {

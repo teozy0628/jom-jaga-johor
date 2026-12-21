@@ -108,6 +108,16 @@
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Location Address</label>
                     <input type="text" name="location" required placeholder="Full physical address or coordinates description" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Latitude</label>
+                        <input type="number" step="0.0000001" name="latitude" placeholder="1.4571400" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Longitude</label>
+                        <input type="number" step="0.0000001" name="longitude" placeholder="103.7634200" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Image URL (Optional)</label>
                     <input type="url" name="image_url" placeholder="https://..." class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
@@ -146,6 +156,16 @@
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Location Address</label>
                     <input type="text" name="location" x-model="editData.location" required class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Latitude</label>
+                        <input type="number" step="0.0000001" name="latitude" x-model="editData.latitude" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Longitude</label>
+                        <input type="number" step="0.0000001" name="longitude" x-model="editData.longitude" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
+                    </div>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Image URL (Optional)</label>

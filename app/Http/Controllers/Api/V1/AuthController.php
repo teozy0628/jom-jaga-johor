@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PasswordResetCodeMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -10,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -141,12 +143,24 @@ class AuthController extends Controller
                 ]
             );
 
-            Log::info('Password reset code issued for mobile user.', [
-                'email' => $email,
-                'code' => $code,
-            ]);
+            try {
+                Mail::to($user->email)->send(new PasswordResetCodeMail($user, $code, 60));
+            } catch (\Throwable $e) {
+                Log::error('Failed sending password reset email.', [
+                    'email' => $email,
+                    'error' => $e->getMessage(),
+                ]);
 
-            if (app()->environment(['local', 'testing'])) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Failed to dispatch reset email. Please check SMTP configuration.',
+                ], 500);
+            }
+
+            if (
+                app()->environment(['local', 'testing']) &&
+                in_array(config('mail.default'), ['log', 'array'], true)
+            ) {
                 $demoCode = $code;
             }
         }

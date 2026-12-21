@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Complaint;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -185,10 +187,26 @@ class MobileApiTest extends TestCase
         $this->withToken($adminToken)->postJson("/api/v1/admin/complaints/{$complaintId}/ai-triage", ['apply' => true])
             ->assertStatus(200);
 
-        // Resources list
-        $this->withToken($adminToken)->getJson('/api/v1/admin/resources')
+        // Resources list (includes precise attraction latitude/longitude)
+        $resPayload = $this->withToken($adminToken)->getJson('/api/v1/admin/resources')
             ->assertStatus(200)
             ->assertJsonStructure(['districts', 'attractions', 'authorities', 'categories']);
+        $this->assertNotNull($resPayload->json('attractions.0.latitude'));
+        $this->assertNotNull($resPayload->json('attractions.0.longitude'));
+
+        $districtId = $resPayload->json('districts.0.id');
+        $attrRes = $this->withToken($adminToken)->postJson('/api/v1/admin/attractions', [
+            'district_id' => $districtId,
+            'attraction_name' => 'Mobile Coord Test Landmark ' . uniqid(),
+            'location' => 'Jalan Test Johor',
+            'latitude' => 1.5123456,
+            'longitude' => 103.7123456,
+        ]);
+        $attrRes->assertStatus(201)
+            ->assertJsonPath('data.latitude', 1.5123456)
+            ->assertJsonPath('data.longitude', 103.7123456);
+        $this->withToken($adminToken)->deleteJson('/api/v1/admin/attractions/' . $attrRes->json('data.id'))
+            ->assertStatus(200);
 
         // Create & delete a test category via Admin Mobile API
         $catRes = $this->withToken($adminToken)->postJson('/api/v1/admin/categories', [
@@ -283,6 +301,7 @@ class MobileApiTest extends TestCase
 
     public function test_mobile_forgot_and_reset_password_flow(): void
     {
+        Mail::fake();
         $user = User::where('role', 'user')->first();
 
         $forgotRes = $this->postJson('/api/v1/auth/forgot-password', [
@@ -291,6 +310,10 @@ class MobileApiTest extends TestCase
 
         $forgotRes->assertStatus(200)
             ->assertJsonPath('status', 'ok');
+
+        Mail::assertSent(\App\Mail\PasswordResetCodeMail::class, function ($mail) use ($user) {
+            return $mail->hasTo($user->email);
+        });
 
         $code = $forgotRes->json('demo_reset_code');
         $this->assertNotEmpty($code);
@@ -311,5 +334,45 @@ class MobileApiTest extends TestCase
 
         $user->password = \Illuminate\Support\Facades\Hash::make('password');
         $user->save();
+    }
+
+    public function test_mobile_expo_push_token_registration_and_notification_dispatch(): void
+    {
+        Http::fake([
+            'exp.host/*' => Http::response(['data' => [['status' => 'ok', 'id' => 'receipt-1']]], 200),
+        ]);
+
+        $user = User::where('role', 'user')->first();
+        $token = $user->createToken('Push Phone')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/v1/push-tokens', [
+            'expo_push_token' => 'ExponentPushToken[jjjTestToken12345]',
+            'platform' => 'android',
+            'device_name' => 'Pixel Test',
+        ])->assertStatus(200)
+          ->assertJsonPath('data.expo_push_token', 'ExponentPushToken[jjjTestToken12345]');
+
+        // Creating a notification should trigger ExpoPushService via NotificationObserver
+        \App\Models\Notification::create([
+            'user_id' => $user->id,
+            'message' => 'Your complaint has an official update.',
+            'is_read' => false,
+            'created_at' => now(),
+        ]);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+            return str_contains($request->url(), 'exp.host/--/api/v2/push/send')
+                && ($body[0]['to'] ?? null) === 'ExponentPushToken[jjjTestToken12345]';
+        });
+
+        // Unregister token on logout
+        $this->withToken($token)->deleteJson('/api/v1/push-tokens', [
+            'expo_push_token' => 'ExponentPushToken[jjjTestToken12345]',
+        ])->assertStatus(200);
+
+        $this->assertDatabaseMissing('push_tokens', [
+            'expo_push_token' => 'ExponentPushToken[jjjTestToken12345]',
+        ]);
     }
 }

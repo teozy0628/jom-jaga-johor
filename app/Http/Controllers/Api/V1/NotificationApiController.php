@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
+use App\Models\PushToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -60,6 +61,56 @@ class NotificationApiController extends Controller
         return response()->json([
             'status' => 'ok',
             'message' => 'All notifications marked as read.',
+        ]);
+    }
+
+    /**
+     * Register or refresh an Expo Push Token for background lock-screen notifications.
+     */
+    public function registerPushToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'expo_push_token' => ['required', 'string', 'max:191', 'regex:/^(ExponentPushToken|ExpoPushToken)\[.+\]$/'],
+            'platform' => ['nullable', 'string', 'max:30'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $token = PushToken::updateOrCreate(
+            ['expo_push_token' => $validated['expo_push_token']],
+            [
+                'user_id' => $request->user()->id,
+                'platform' => $validated['platform'] ?? null,
+                'device_name' => $validated['device_name'] ?? null,
+                'last_seen_at' => now(),
+            ]
+        );
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Push notification token registered.',
+            'data' => [
+                'id' => $token->id,
+                'expo_push_token' => $token->expo_push_token,
+            ],
+        ]);
+    }
+
+    /**
+     * Remove a push token when logging out from a mobile device.
+     */
+    public function unregisterPushToken(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'expo_push_token' => ['required', 'string', 'max:191'],
+        ]);
+
+        $request->user()->pushTokens()
+            ->where('expo_push_token', $validated['expo_push_token'])
+            ->delete();
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Push notification token removed.',
         ]);
     }
 }

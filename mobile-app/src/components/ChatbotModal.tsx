@@ -22,6 +22,7 @@ import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { Complaint } from '../types';
+import { compressEvidenceImage } from '../utils/imageCompress';
 
 interface ChatDraft {
   description: string;
@@ -168,11 +169,9 @@ export function ChatbotModal({
           });
 
       if (!result.canceled && result.assets.length > 0) {
-        const picked = result.assets.map((a, idx) => ({
-          uri: a.uri,
-          name: a.fileName || `chat_photo_${Date.now()}_${idx}.jpg`,
-          type: a.mimeType || 'image/jpeg',
-        }));
+        const picked = await Promise.all(
+          result.assets.map((a, idx) => compressEvidenceImage(a, `chat_photo_${idx}`))
+        );
         updateDraft(msgIndex, (d) => ({
           ...d,
           files: [...d.files, ...picked].slice(0, 5),
@@ -280,7 +279,7 @@ export function ChatbotModal({
                 )}
                 <View style={msg.role === 'user' ? styles.userBubble : styles.botBubble}>
                   {msg.role === 'bot' && (
-                    <Text style={styles.msgBotLabel}>AI CONCIERGE</Text>
+                    <Text style={styles.msgBotLabel}>{t('chat_ai_badge')}</Text>
                   )}
                   <Text style={msg.role === 'user' ? styles.userText : styles.botText}>{msg.text}</Text>
 
@@ -291,7 +290,9 @@ export function ChatbotModal({
                         <Text style={styles.draftCat}>{msg.draft.category_name}</Text>
                         <Text style={styles.draftPrio}>{msg.draft.priority}</Text>
                       </View>
-                      <Text style={styles.draftCouncil}>Council: {msg.draft.authority_name}</Text>
+                      <Text style={styles.draftCouncil}>
+                        {t('council_prefix')}: {msg.draft.authority_name}
+                      </Text>
 
                       {user ? (
                         <>
@@ -306,7 +307,7 @@ export function ChatbotModal({
 
                           <TextInput
                             style={styles.draftInput}
-                            placeholder="Landmark / street name (optional)"
+                            placeholder={t('chat_loc_ph')}
                             value={msg.draft.location}
                             onChangeText={(txt) => updateDraft(idx, (d) => ({ ...d, location: txt }))}
                           />
@@ -314,12 +315,12 @@ export function ChatbotModal({
                           <View style={{ flexDirection: 'row', gap: 8 }}>
                             <TouchableOpacity style={styles.photoBtn} onPress={() => handlePickPhoto(idx, true)}>
                               <Ionicons name="camera" size={14} color={COLORS.text} />
-                              <Text style={styles.photoBtnText}>Camera</Text>
+                              <Text style={styles.photoBtnText}>{t('chat_camera')}</Text>
                             </TouchableOpacity>
                             <TouchableOpacity style={styles.photoBtn} onPress={() => handlePickPhoto(idx, false)}>
                               <Ionicons name="images" size={14} color={COLORS.text} />
                               <Text style={styles.photoBtnText}>
-                                Gallery ({msg.draft.files.length}/5)
+                                {t('chat_gallery')} ({msg.draft.files.length}/5)
                               </Text>
                             </TouchableOpacity>
                           </View>
@@ -352,7 +353,7 @@ export function ChatbotModal({
                             onGoToLogin();
                           }}
                         >
-                          <Text style={styles.loginPromptText}>Sign In to Attach GPS & Photo →</Text>
+                          <Text style={styles.loginPromptText}>{t('chat_signin_cta')}</Text>
                         </TouchableOpacity>
                       )}
                     </View>
@@ -368,7 +369,7 @@ export function ChatbotModal({
                       }}
                     >
                       <Text style={styles.ticketNo}>{msg.ticket.complaint_no}</Text>
-                      <Text style={styles.ticketLink}>Tap to view case timeline & details →</Text>
+                      <Text style={styles.ticketLink}>{t('chat_ticket_tap')}</Text>
                     </TouchableOpacity>
                   )}
                 </View>

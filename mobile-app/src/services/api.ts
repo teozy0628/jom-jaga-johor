@@ -392,6 +392,22 @@ export const api = {
   markAllNotificationsRead: () =>
     request<{ status: string }>('/notifications/read-all', { method: 'POST' }, true),
 
+  registerPushToken: (payload: {
+    expo_push_token: string;
+    platform?: string;
+    device_name?: string;
+  }) =>
+    request<{ status: string; message: string }>('/push-tokens', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, true),
+
+  unregisterPushToken: (expo_push_token: string) =>
+    request<{ status: string; message: string }>('/push-tokens', {
+      method: 'DELETE',
+      body: JSON.stringify({ expo_push_token }),
+    }, true),
+
   admin: {
     getDashboard: () =>
       request<{ status: string } & AdminDashboardData>('/admin/dashboard', {}, true),
@@ -526,6 +542,8 @@ export const api = {
       district_id: number;
       attraction_name: string;
       location: string;
+      latitude?: number;
+      longitude?: number;
       description?: string;
       image_url?: string;
     }) =>
@@ -541,6 +559,8 @@ export const api = {
         district_id: number;
         attraction_name: string;
         location: string;
+        latitude?: number;
+        longitude?: number;
         description?: string;
         image_url?: string;
       }

@@ -208,7 +208,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={{ color: COLORS.textMuted }}>No complaints match these filters.</Text>
+              <Text style={{ color: COLORS.textMuted }}>{t('no_matching_complaints')}</Text>
             </View>
           }
           renderItem={({ item }) => (

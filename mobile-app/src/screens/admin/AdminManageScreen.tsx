@@ -33,6 +33,8 @@ export function AdminManageScreen() {
   const [districtId, setDistrictId] = useState<number>(1);
   const [nameField, setNameField] = useState('');
   const [locationField, setLocationField] = useState('');
+  const [latField, setLatField] = useState('');
+  const [lngField, setLngField] = useState('');
   const [descOrContact, setDescOrContact] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [saving, setSaving] = useState(false);
@@ -60,6 +62,8 @@ export function AdminManageScreen() {
     setDistrictId(resources?.districts[0]?.id || 1);
     setNameField('');
     setLocationField('');
+    setLatField('');
+    setLngField('');
     setDescOrContact('');
     setImageUrl('');
     setModalVisible(true);
@@ -70,6 +74,8 @@ export function AdminManageScreen() {
     setDistrictId(item.district_id);
     setNameField(item.attraction_name);
     setLocationField(item.location);
+    setLatField(item.latitude !== null && item.latitude !== undefined ? String(item.latitude) : '');
+    setLngField(item.longitude !== null && item.longitude !== undefined ? String(item.longitude) : '');
     setDescOrContact(item.description || '');
     setImageUrl(item.image_url || '');
     setModalVisible(true);
@@ -99,10 +105,14 @@ export function AdminManageScreen() {
     setSaving(true);
     try {
       if (subTab === 'attractions') {
+        const parsedLat = latField.trim() ? Number(latField.trim()) : undefined;
+        const parsedLng = lngField.trim() ? Number(lngField.trim()) : undefined;
         const payload = {
           district_id: districtId,
           attraction_name: nameField.trim(),
           location: locationField.trim() || 'Johor',
+          latitude: parsedLat !== undefined && !Number.isNaN(parsedLat) ? parsedLat : undefined,
+          longitude: parsedLng !== undefined && !Number.isNaN(parsedLng) ? parsedLng : undefined,
           description: descOrContact.trim() || undefined,
           image_url: imageUrl.trim() || undefined,
         };
@@ -135,10 +145,10 @@ export function AdminManageScreen() {
   };
 
   const handleDelete = (id: number, label: string) => {
-    Alert.alert('Confirm Delete', `Delete "${label}"?`, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('confirm_delete'), t('confirm_delete_msg', { name: label }), [
+      { text: t('cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('delete'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -210,7 +220,9 @@ export function AdminManageScreen() {
                       ? item.authority_name
                       : item.category_name}
                 </Text>
-                <Text style={styles.countBadge}>{item.complaints_count ?? 0} cases</Text>
+                <Text style={styles.countBadge}>
+                  {item.complaints_count ?? 0} {t('cases_suffix')}
+                </Text>
               </View>
 
               {subTab !== 'categories' && item.district && (
@@ -269,7 +281,7 @@ export function AdminManageScreen() {
             <ScrollView contentContainerStyle={{ gap: 10 }}>
               {subTab !== 'categories' && (
                 <View>
-                  <Text style={styles.label}>District</Text>
+                  <Text style={styles.label}>{t('form_district')}</Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                     {resources?.districts.map((d) => (
                       <TouchableOpacity
@@ -287,28 +299,50 @@ export function AdminManageScreen() {
               )}
 
               <View>
-                <Text style={styles.label}>Name *</Text>
+                <Text style={styles.label}>{t('form_name')}</Text>
                 <TextInput
                   style={styles.input}
                   value={nameField}
                   onChangeText={setNameField}
-                  placeholder="Enter name..."
+                  placeholder={t('form_name_ph')}
                 />
               </View>
 
               {subTab === 'attractions' && (
                 <>
                   <View>
-                    <Text style={styles.label}>Location Address *</Text>
+                    <Text style={styles.label}>{t('form_location')}</Text>
                     <TextInput
                       style={styles.input}
                       value={locationField}
                       onChangeText={setLocationField}
-                      placeholder="Full address..."
+                      placeholder={t('form_location_ph')}
                     />
                   </View>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.label}>{t('form_lat')}</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={latField}
+                        onChangeText={setLatField}
+                        keyboardType="numeric"
+                        placeholder="1.45714"
+                      />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.label}>{t('form_lng')}</Text>
+                      <TextInput
+                        style={styles.input}
+                        value={lngField}
+                        onChangeText={setLngField}
+                        keyboardType="numeric"
+                        placeholder="103.76342"
+                      />
+                    </View>
+                  </View>
                   <View>
-                    <Text style={styles.label}>Image URL (Optional)</Text>
+                    <Text style={styles.label}>{t('form_image_url')}</Text>
                     <TextInput
                       style={styles.input}
                       value={imageUrl}
@@ -322,7 +356,7 @@ export function AdminManageScreen() {
 
               <View>
                 <Text style={styles.label}>
-                  {subTab === 'authorities' ? 'Contact Info (Hotline / Email)' : 'Description'}
+                  {subTab === 'authorities' ? t('form_contact_info') : t('form_description')}
                 </Text>
                 <TextInput
                   style={[styles.input, { minHeight: 72 }]}
