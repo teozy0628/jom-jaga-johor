@@ -7,9 +7,9 @@
     
     <!-- Breadcrumb -->
     <nav class="flex items-center space-x-2 text-xs font-semibold text-slate-500 mb-6">
-        <a href="{{ route('home') }}" class="hover:text-johor-blue">Home</a>
+        <a href="{{ route('home') }}" class="hover:text-johor-blue">{{ __('jjj.nav.home') }}</a>
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300"></i>
-        <a href="{{ route('attractions.index') }}" class="hover:text-johor-blue">Attractions Directory</a>
+        <a href="{{ route('attractions.index') }}" class="hover:text-johor-blue">{{ __('jjj.nav.attractions_dir') }}</a>
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300"></i>
         <span class="text-slate-800">{{ $attraction->district->district_name }}</span>
     </nav>
@@ -38,7 +38,7 @@
 
                 <div class="p-8 space-y-6">
                     <div>
-                        <h2 class="text-sm font-bold uppercase tracking-wider text-johor-blue mb-2">Historical & Cultural Background</h2>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-johor-blue mb-2">{{ __('jjj.attractions.historical_bg') }}</h2>
                         <p class="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
                             {{ $attraction->description }}
                         </p>
@@ -47,12 +47,12 @@
                     <!-- Action Banner -->
                     <div class="bg-gradient-to-r from-rose-50 to-amber-50 border border-rose-200 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                         <div>
-                            <h3 class="text-sm font-bold text-slate-900">Spotted damage, graffiti, or uncollected trash here?</h3>
-                            <p class="text-xs text-slate-600 mt-0.5">Help local authorities resolve issues before Johor Tourism Year 2026 starts.</p>
+                            <h3 class="text-sm font-bold text-slate-900">{{ __('jjj.attractions.spot_cta_title') }}</h3>
+                            <p class="text-xs text-slate-600 mt-0.5">{{ __('jjj.attractions.spot_cta_desc') }}</p>
                         </div>
                         <a href="{{ route('complaints.create', ['attraction_id' => $attraction->id]) }}" class="inline-flex items-center space-x-2 bg-johor-red hover:bg-red-700 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-md transition transform hover:-translate-y-0.5 flex-shrink-0">
                             <i class="fa-solid fa-triangle-exclamation"></i>
-                            <span>Report An Issue Here</span>
+                            <span>{{ __('jjj.attractions.report_here') }}</span>
                         </a>
                     </div>
                 </div>
@@ -62,8 +62,8 @@
             @if($attraction->complaints->isNotEmpty())
                 <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                     <h3 class="text-sm font-bold text-slate-900 mb-4 flex items-center justify-between">
-                        <span>Recent Maintenance Reports for this Site</span>
-                        <span class="text-xs font-normal text-slate-400">Total: {{ $attraction->complaints->count() }}</span>
+                        <span>{{ __('jjj.attractions.recent_reports') }}</span>
+                        <span class="text-xs font-normal text-slate-400">{{ $attraction->complaints->count() }}</span>
                     </h3>
                     <div class="space-y-3">
                         @foreach($attraction->complaints as $cmp)
@@ -92,9 +92,9 @@
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                 <h3 class="text-sm font-bold text-slate-900 mb-1 flex items-center">
                     <i class="fa-solid fa-building-columns text-johor-blue mr-2"></i>
-                    Governing Authorities
+                    {{ __('jjj.attractions.governing_authorities') }}
                 </h3>
-                <p class="text-xs text-slate-500 mb-4">Local city councils responsible for municipal maintenance & enforcement:</p>
+                <p class="text-xs text-slate-500 mb-4">{{ __('jjj.attractions.governing_desc') }}</p>
 
                 <div class="space-y-4">
                     @forelse($attraction->district->authorities as $authority)
@@ -112,12 +112,12 @@
 
             <!-- Quick Report Widget -->
             <div class="bg-gradient-to-br from-johor-dark to-johor-blue text-white rounded-3xl p-6 shadow-md">
-                <h3 class="font-extrabold text-base mb-2">Notice a Violation?</h3>
+                <h3 class="font-extrabold text-base mb-2">{{ __('jjj.attractions.notice_title') }}</h3>
                 <p class="text-xs text-slate-300 leading-relaxed mb-4">
-                    Vandalism, rubbish dumping, broken footpaths, and safety hazards can be logged on-site with live GPS.
+                    {{ __('jjj.attractions.notice_desc') }}
                 </p>
                 <a href="{{ route('complaints.create', ['attraction_id' => $attraction->id]) }}" class="block w-full text-center bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs py-3 rounded-xl transition shadow">
-                    Lodge Report for This Landmark
+                    {{ __('jjj.attractions.lodge_for_site') }}
                 </a>
             </div>
         </div>

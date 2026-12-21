@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { PriorityBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { AiTriagePreview, Attraction, Complaint } from '../types';
@@ -39,6 +40,7 @@ export function ReportScreen({
   onSubmitted,
 }: Props) {
   const { user, meta, refreshUser } = useAuth();
+  const { t } = useLocale();
 
   const [categoryId, setCategoryId] = useState<number | null>(null); // null => AI Auto-Detect
   const [locationText, setLocationText] = useState('');
@@ -50,6 +52,11 @@ export function ReportScreen({
   const [locating, setLocating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [aiPreview, setAiPreview] = useState<AiTriagePreview | null>(null);
+  const [nearbyDuplicate, setNearbyDuplicate] = useState<{
+    complaint_no: string;
+    distance_meters: number;
+    created_at_human?: string;
+  } | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -57,6 +64,30 @@ export function ReportScreen({
       setLocationText(preselectedAttraction.location);
     }
   }, [preselectedAttraction]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!categoryId && description.trim().length < 5) {
+      setNearbyDuplicate(null);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.checkDuplicates({
+          latitude,
+          longitude,
+          category_id: categoryId,
+          description: description.trim(),
+        });
+        setNearbyDuplicate(res.found && res.master ? res.master : null);
+      } catch {
+        // Non-blocking
+      }
+    }, 450);
+
+    return () => clearTimeout(timer);
+  }, [user, latitude, longitude, categoryId, description]);
 
   if (!user) {
     return (
@@ -183,6 +214,9 @@ export function ReportScreen({
         longitude,
       });
       setAiPreview(res.data);
+      if (!categoryId && res.data.category_id) {
+        setCategoryId(res.data.category_id);
+      }
     } catch (err: unknown) {
       Alert.alert('AI Analysis Error', err instanceof Error ? err.message : 'Unable to analyze.');
     } finally {
@@ -224,9 +258,13 @@ export function ReportScreen({
       setDescription('');
       setImages([]);
       setAiPreview(null);
+      setNearbyDuplicate(null);
       onClearAttraction();
 
-      Alert.alert('Report Submitted!', res.message);
+      const dupNotice = res.duplicate_master
+        ? `\n\n${t('dup_master_banner', { no: res.duplicate_master.complaint_no })}`
+        : '';
+      Alert.alert('Report Submitted!', `${res.message}${dupNotice}`);
       onSubmitted(res.data);
     } catch (err: unknown) {
       Alert.alert('Submission Failed', err instanceof Error ? err.message : 'Please try again.');
@@ -237,9 +275,9 @@ export function ReportScreen({
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.pageTitle}>Report Tourism / Heritage Issue</Text>
+      <Text style={styles.pageTitle}>{t('report_page_title')}</Text>
       <Text style={styles.pageSub}>
-        Capture photos, pin GPS, and let AI automatically classify & route to the right Johor council.
+        {t('report_page_sub')}
       </Text>
 
       {/* Preselected Attraction */}
@@ -257,15 +295,15 @@ export function ReportScreen({
 
       {/* 1. Evidence Photos */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>1. Evidence Photos ({images.length}/5) *</Text>
+        <Text style={styles.sectionTitle}>{t('sec_photos', { count: images.length })}</Text>
         <View style={styles.photoBtnRow}>
           <TouchableOpacity style={styles.photoActionBtn} onPress={pickFromCamera}>
             <Ionicons name="camera" size={18} color={COLORS.johorBlue} />
-            <Text style={styles.photoActionText}>Take Photo</Text>
+            <Text style={styles.photoActionText}>{t('take_photo')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.photoActionBtn} onPress={pickFromGallery}>
             <Ionicons name="images" size={18} color={COLORS.johorBlue} />
-            <Text style={styles.photoActionText}>From Gallery</Text>
+            <Text style={styles.photoActionText}>{t('from_gallery')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -289,14 +327,14 @@ export function ReportScreen({
       {/* 2. GPS Location */}
       <View style={styles.card}>
         <View style={styles.rowBetween}>
-          <Text style={styles.sectionTitle}>2. GPS & Location *</Text>
+          <Text style={styles.sectionTitle}>{t('sec_gps')}</Text>
           <TouchableOpacity style={styles.gpsBtn} onPress={handleGetGps} disabled={locating}>
             {locating ? (
               <ActivityIndicator size="small" color={COLORS.johorBlue} />
             ) : (
               <>
                 <Ionicons name="locate" size={15} color={COLORS.johorBlue} />
-                <Text style={styles.gpsBtnText}>Use My GPS</Text>
+                <Text style={styles.gpsBtnText}>{t('use_my_gps')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -305,6 +343,23 @@ export function ReportScreen({
         <Text style={styles.coordLabel}>
           📍 Pinned GPS: {latitude.toFixed(6)}, {longitude.toFixed(6)}
         </Text>
+
+        {nearbyDuplicate && (
+          <View style={styles.dupBox}>
+            <Ionicons name="layers" size={18} color="#B45309" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.dupTitle}>
+                {t('dup_nearby_title', { no: nearbyDuplicate.complaint_no })}
+              </Text>
+              <Text style={styles.dupDesc}>
+                {t('dup_nearby_desc', {
+                  distance: nearbyDuplicate.distance_meters,
+                  time: nearbyDuplicate.created_at_human || '',
+                })}
+              </Text>
+            </View>
+          </View>
+        )}
 
         <TextInput
           style={styles.input}
@@ -316,7 +371,7 @@ export function ReportScreen({
 
       {/* 3. Issue Category (Optional - AI Auto-Detect) */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>3. Category (AI Auto-Detect Supported)</Text>
+        <Text style={styles.sectionTitle}>{t('sec_cat')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           <TouchableOpacity
             style={[styles.catPill, categoryId === null && styles.catPillAiActive]}
@@ -328,7 +383,7 @@ export function ReportScreen({
               color={categoryId === null ? '#fff' : COLORS.indigo}
             />
             <Text style={[styles.catText, categoryId === null && { color: '#fff' }]}>
-              AI Auto-Detect
+              {t('ai_auto_detect')}
             </Text>
           </TouchableOpacity>
 
@@ -348,7 +403,7 @@ export function ReportScreen({
 
       {/* 4. Description & AI Preview */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>4. Incident Description *</Text>
+        <Text style={styles.sectionTitle}>{t('sec_desc')}</Text>
         <TextInput
           style={styles.textarea}
           multiline
@@ -369,7 +424,7 @@ export function ReportScreen({
           ) : (
             <>
               <Ionicons name="sparkles" size={16} color="#fff" />
-              <Text style={styles.aiPreviewBtnText}>Preview AI Classification & Routing</Text>
+              <Text style={styles.aiPreviewBtnText}>{t('ai_preview_btn')}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -402,7 +457,7 @@ export function ReportScreen({
         ) : (
           <>
             <Ionicons name="paper-plane" size={18} color="#fff" />
-            <Text style={styles.submitBtnText}>Submit Complaint Now</Text>
+            <Text style={styles.submitBtnText}>{t('submit_complaint_btn')}</Text>
           </>
         )}
       </TouchableOpacity>
@@ -566,4 +621,17 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   submitBtnText: { color: '#fff', fontSize: 15, fontWeight: '900' },
+  dupBox: {
+    marginTop: 10,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1.5,
+    borderColor: '#FCD34D',
+    borderRadius: 14,
+    padding: 11,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 9,
+  },
+  dupTitle: { fontSize: 12, fontWeight: '900', color: '#78350F' },
+  dupDesc: { fontSize: 11, color: '#92400E', marginTop: 2, lineHeight: 16 },
 });

@@ -11,7 +11,7 @@
             <div class="flex items-center space-x-2 text-xs text-slate-500 mb-1">
                 <a href="{{ route('admin.complaints.index') }}" class="hover:text-johor-blue font-bold flex items-center space-x-1">
                     <i class="fa-solid fa-arrow-left text-[10px]"></i>
-                    <span>All Complaints</span>
+                    <span>{{ __('jjj.admin.all_complaints_back') }}</span>
                 </a>
                 <span>•</span>
                 <span>Lodged {{ $complaint->created_at->format('M d, Y @ h:i A') }}</span>
@@ -96,7 +96,7 @@
             <!-- Citizen & Incident Details Card -->
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-2 flex items-center justify-between">
-                    <span>Incident & Submitter Particulars</span>
+                    <span>{{ __('jjj.admin.incident_particulars') }}</span>
                     <span class="text-slate-400 font-normal">ID: #{{ $complaint->id }}</span>
                 </h3>
 
@@ -250,7 +250,7 @@
                             <i class="fa-solid fa-robot"></i>
                         </div>
                         <div>
-                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">AI Smart Triage & Routing</h3>
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">{{ __('jjj.admin.ai_panel_title') }}</h3>
                             <p class="text-[11px] text-slate-500">
                                 @if($complaint->ai_triaged_at)
                                     Engine: <span class="font-mono font-bold text-indigo-700">{{ $complaint->ai_provider }}</span> • {{ $complaint->ai_triaged_at->diffForHumans() }}
@@ -342,8 +342,8 @@
                         <i class="fa-solid fa-building-shield"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">1. Assign Council Jurisdiction</h3>
-                        <p class="text-[11px] text-slate-400">Route complaint to district municipal enforcement</p>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">{{ __('jjj.admin.assign_step_title') }}</h3>
+                        <p class="text-[11px] text-slate-400">{{ __('jjj.admin.assign_step_sub') }}</p>
                     </div>
                 </div>
 
@@ -391,7 +391,7 @@
                     </div>
 
                     <button type="submit" class="w-full bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs py-2.5 rounded-xl shadow transition">
-                        Confirm Assignment
+                        {{ __('jjj.admin.confirm_assignment') }}
                     </button>
                 </form>
             </div>
@@ -403,8 +403,8 @@
                         <i class="fa-solid fa-arrows-rotate"></i>
                     </div>
                     <div>
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">2. Update Case Status & Remarks</h3>
-                        <p class="text-[11px] text-slate-400">Notifies citizen and logs timestamped audit</p>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900">{{ __('jjj.admin.status_step_title') }}</h3>
+                        <p class="text-[11px] text-slate-400">{{ __('jjj.admin.status_step_sub') }}</p>
                     </div>
                 </div>
 
@@ -462,7 +462,7 @@
                     </div>
 
                     <button type="submit" class="w-full bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-extrabold text-xs py-2.5 rounded-xl shadow transition">
-                        Update Status & Notify User
+                        {{ __('jjj.admin.update_status_btn') }}
                     </button>
                 </form>
             </div>
@@ -470,7 +470,7 @@
             <!-- Action 3: Historical Audit Trail Log -->
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-3 mb-4">
-                    Historical Audit Trail
+                    {{ __('jjj.admin.audit_trail') }}
                 </h3>
 
                 <ol class="relative border-l border-slate-200 ml-3 space-y-4">

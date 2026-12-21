@@ -11,19 +11,22 @@ import {
   View,
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
+import { JohorHotspotMapCard } from '../../components/JohorHotspotMapCard';
+import { useLocale } from '../../context/LocaleContext';
 import { api } from '../../services/api';
 import { COLORS } from '../../theme/colors';
 import type { AdminDashboardData, Complaint } from '../../types';
 
 interface Props {
   onOpenComplaint: (complaint: Complaint) => void;
-  onGoToQueue: (filterPriority?: string) => void;
+  onGoToQueue: (filterPriority?: string, slaOverdue?: boolean) => void;
   onGoToManage: () => void;
 }
 
 const CHART_PALETTE = ['#DA291C', '#002B7F', '#F59E0B', '#10B981', '#8B5CF6', '#6B7280'];
 
 export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManage }: Props) {
+  const { t } = useLocale();
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,7 +94,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         <View style={styles.rowBetween}>
           <View style={{ flex: 1 }}>
             <Text style={styles.bannerTag}>JOHOR TOURISM COMMAND</Text>
-            <Text style={styles.bannerTitle}>Analytics Dashboard</Text>
+            <Text style={styles.bannerTitle}>{t('admin_dash_title')}</Text>
             <Text style={styles.bannerSub}>
               AI Triaged: {kpis.ai_triaged} / {kpis.total} cases
             </Text>
@@ -113,6 +116,18 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
             <Ionicons name="flame" size={16} color="#FECDD3" />
             <Text style={styles.urgentText}>
               {kpis.urgent} Urgent / High-Priority Cases Active — Tap to Triage
+            </Text>
+          </TouchableOpacity>
+        )}
+
+        {(kpis.sla_overdue ?? 0) > 0 && (
+          <TouchableOpacity
+            style={[styles.urgentBanner, { backgroundColor: '#DC2626', marginTop: 8 }]}
+            onPress={() => onGoToQueue(undefined, true)}
+          >
+            <Ionicons name="time" size={16} color="#FEF08A" />
+            <Text style={styles.urgentText}>
+              {kpis.sla_overdue} {t('sla_overdue')} — Tap to View Overdue Cases
             </Text>
           </TouchableOpacity>
         )}
@@ -164,11 +179,24 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         </TouchableOpacity>
       </View>
 
+      {/* Johor-Wide GIS Hotspot Map */}
+      {data.map_complaints && data.map_complaints.length > 0 && (
+        <JohorHotspotMapCard
+          points={data.map_complaints}
+          onSelectComplaintId={(id) => {
+            const found = data.recent_complaints.find((r) => r.id === id);
+            onOpenComplaint(
+              found ?? ({ id, complaint_no: `Case #${id}`, status: 'Pending', status_label: 'Pending', description: '', location: '', latitude: 0, longitude: 0, created_at: '', updated_at: '' } as Complaint)
+            );
+          }}
+        />
+      )}
+
       {/* Monthly Inflow vs Resolution Trend Bar Chart (Matches Web Line/Trend Chart) */}
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <View>
-            <Text style={styles.sectionTitle}>Monthly Inflow vs Resolution</Text>
+            <Text style={styles.sectionTitle}>{t('admin_trend_title')}</Text>
             <Text style={styles.chartSub}>Received cases vs resolved issues</Text>
           </View>
           <View style={styles.legendRow}>
@@ -224,7 +252,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
 
       {/* Category Distribution Breakdown (Matches Web Chart.js Palette) */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Issue Category Distribution</Text>
+        <Text style={styles.sectionTitle}>{t('admin_cat_title')}</Text>
         <View style={{ gap: 10 }}>
           {data.category_breakdown.map((cat, idx) => {
             const color = CHART_PALETTE[idx % CHART_PALETTE.length];
@@ -257,7 +285,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
 
       {/* District Volume Breakdown */}
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>District Jurisdiction Volume (10 Districts)</Text>
+        <Text style={styles.sectionTitle}>{t('admin_dist_title')}</Text>
         <View style={{ gap: 8 }}>
           {data.district_breakdown.map((dist) => (
             <View key={dist.id}>
@@ -284,7 +312,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
       {/* Recent Complaints Queue */}
       <View style={styles.card}>
         <View style={[styles.rowBetween, { marginBottom: 10 }]}>
-          <Text style={styles.sectionTitle}>Recent Complaints Queue</Text>
+          <Text style={styles.sectionTitle}>{t('admin_recent_title')}</Text>
           <TouchableOpacity onPress={() => onGoToQueue()}>
             <Text style={styles.seeAll}>See all →</Text>
           </TouchableOpacity>

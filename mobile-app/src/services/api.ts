@@ -208,6 +208,106 @@ export const api = {
       true
     ),
 
+  checkDuplicates: (payload: {
+    latitude: number;
+    longitude: number;
+    category_id?: number | null;
+    description?: string;
+  }) =>
+    request<{
+      status: string;
+      found: boolean;
+      master: {
+        id: number;
+        complaint_no: string;
+        status: string;
+        location: string;
+        category_name?: string;
+        authority_name?: string;
+        distance_meters: number;
+        created_at_human?: string;
+      } | null;
+    }>(
+      '/complaints/check-duplicates',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true
+    ),
+
+  chatbotMessage: (payload: {
+    message: string;
+    locale?: string;
+    latitude?: number;
+    longitude?: number;
+  }) =>
+    request<{
+      status: string;
+      intent: 'report_intake' | 'attraction_info' | 'general_help';
+      language: string;
+      reply: string;
+      draft?: {
+        description: string;
+        category_id: number;
+        category_name: string;
+        authority_name: string;
+        priority: string;
+        attraction_id?: number | null;
+        location: string;
+        latitude: number;
+        longitude: number;
+      } | null;
+    }>('/chatbot/message', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  chatbotSubmitReport: async (payload: {
+    description: string;
+    location?: string;
+    category_id?: number | null;
+    attraction_id?: number | null;
+    latitude: number;
+    longitude: number;
+    images: Array<{ uri: string; name: string; type: string; file?: Blob }>;
+  }) => {
+    const formData = new FormData();
+    formData.append('description', payload.description);
+    if (payload.location) formData.append('location', payload.location);
+    if (payload.category_id) formData.append('category_id', String(payload.category_id));
+    if (payload.attraction_id) formData.append('attraction_id', String(payload.attraction_id));
+    formData.append('latitude', String(payload.latitude));
+    formData.append('longitude', String(payload.longitude));
+
+    for (const img of payload.images) {
+      if (Platform.OS === 'web' && img.file) {
+        formData.append('images[]', img.file, img.name);
+      } else if (Platform.OS === 'web') {
+        const blobRes = await fetch(img.uri);
+        const blob = await blobRes.blob();
+        formData.append('images[]', blob, img.name);
+      } else {
+        formData.append('images[]', {
+          uri: img.uri,
+          name: img.name,
+          type: img.type,
+        } as unknown as Blob);
+      }
+    }
+
+    return request<{
+      status: string;
+      message: string;
+      duplicate_master?: { id: number; complaint_no: string; distance_meters: number } | null;
+      data: Complaint;
+    }>(
+      '/chatbot/report',
+      { method: 'POST', body: formData },
+      true
+    );
+  },
+
   submitComplaint: async (payload: {
     category_id?: number | null;
     auto_classify: boolean;
@@ -247,7 +347,12 @@ export const api = {
       }
     }
 
-    return request<{ status: string; message: string; data: Complaint }>(
+    return request<{
+      status: string;
+      message: string;
+      duplicate_master?: { id: number; complaint_no: string; distance_meters: number } | null;
+      data: Complaint;
+    }>(
       '/complaints',
       {
         method: 'POST',
@@ -279,6 +384,7 @@ export const api = {
         search?: string;
         status?: string;
         priority?: string;
+        sla_overdue?: boolean;
         district_id?: number | null;
         authority_id?: number | null;
         page?: number;
@@ -288,12 +394,14 @@ export const api = {
       if (params.search) qs.set('search', params.search);
       if (params.status) qs.set('status', params.status);
       if (params.priority) qs.set('priority', params.priority);
+      if (params.sla_overdue) qs.set('sla_overdue', '1');
       if (params.district_id) qs.set('district_id', String(params.district_id));
       if (params.authority_id) qs.set('authority_id', String(params.authority_id));
       if (params.page) qs.set('page', String(params.page));
       const q = qs.toString();
       return request<{
         status: string;
+        sla_overdue_count?: number;
         data: Complaint[];
         meta: { current_page: number; last_page: number; total: number };
       }>(`/admin/complaints${q ? `?${q}` : ''}`, {}, true);
@@ -309,12 +417,57 @@ export const api = {
         true
       ),
 
-    updateStatus: (id: number, payload: { status: string; remarks: string }) =>
-      request<{ status: string; message: string; data: Complaint }>(
+    updateStatus: async (
+      id: number,
+      payload: {
+        status: string;
+        remarks: string;
+        resolution_caption?: string;
+        after_images?: Array<{ uri: string; name: string; type: string; file?: Blob }>;
+      }
+    ) => {
+      if (payload.after_images && payload.after_images.length > 0) {
+        const formData = new FormData();
+        formData.append('status', payload.status);
+        formData.append('remarks', payload.remarks);
+        if (payload.resolution_caption) {
+          formData.append('resolution_caption', payload.resolution_caption);
+        }
+        for (const img of payload.after_images) {
+          if (Platform.OS === 'web' && img.file) {
+            formData.append('after_images[]', img.file, img.name);
+          } else if (Platform.OS === 'web') {
+            const blobRes = await fetch(img.uri);
+            const blob = await blobRes.blob();
+            formData.append('after_images[]', blob, img.name);
+          } else {
+            formData.append('after_images[]', {
+              uri: img.uri,
+              name: img.name,
+              type: img.type,
+            } as unknown as Blob);
+          }
+        }
+        return request<{ status: string; message: string; data: Complaint }>(
+          `/admin/complaints/${id}/status`,
+          { method: 'POST', body: formData },
+          true
+        );
+      }
+
+      return request<{ status: string; message: string; data: Complaint }>(
         `/admin/complaints/${id}/status`,
-        { method: 'POST', body: JSON.stringify(payload) },
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            status: payload.status,
+            remarks: payload.remarks,
+            resolution_caption: payload.resolution_caption,
+          }),
+        },
         true
-      ),
+      );
+    },
 
     runAiTriage: (id: number, apply = false) =>
       request<{ status: string; message: string; data: Complaint }>(

@@ -26,10 +26,11 @@ class AdminComplaintApiController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint',
             'aiSuggestedCategory',
             'aiSuggestedAuthority',
-            'evidence',
-        ]);
+            'evidence.uploader',
+        ])->withCount('duplicates');
 
         if ($request->filled('search')) {
             $search = $request->string('search');
@@ -47,6 +48,10 @@ class AdminComplaintApiController extends Controller
 
         if ($request->filled('priority') && in_array($request->priority, Complaint::PRIORITIES, true)) {
             $query->where('ai_priority', $request->priority);
+        }
+
+        if ($request->boolean('sla_overdue')) {
+            $query->slaOverdue();
         }
 
         if ($request->filled('category_id')) {
@@ -69,6 +74,7 @@ class AdminComplaintApiController extends Controller
 
         return response()->json([
             'status' => 'ok',
+            'sla_overdue_count' => Complaint::slaOverdue()->count(),
             'data' => ComplaintResource::collection($complaints->items()),
             'meta' => [
                 'current_page' => $complaints->currentPage(),
@@ -88,9 +94,11 @@ class AdminComplaintApiController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint.afterEvidence.uploader',
+            'duplicates.user',
             'aiSuggestedCategory',
             'aiSuggestedAuthority.district',
-            'evidence',
+            'evidence.uploader',
             'statusHistories.updater',
         ]);
 
@@ -137,20 +145,25 @@ class AdminComplaintApiController extends Controller
     }
 
     /**
-     * Update complaint status with mandatory official remarks.
+     * Update complaint status with mandatory official remarks and optional after-restoration photos.
      */
     public function updateStatus(Request $request, Complaint $complaint): JsonResponse
     {
         $validated = $request->validate([
             'status' => ['required', 'in:Pending,Under Review,In Progress,Resolved'],
             'remarks' => ['required', 'string', 'min:5', 'max:1000'],
+            'resolution_caption' => ['nullable', 'string', 'max:255'],
+            'after_images' => ['nullable', 'array', 'max:5'],
+            'after_images.*' => ['file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
         ]);
 
         $updated = $this->workflowService->updateStatus(
             $complaint,
             $validated['status'],
             $request->user(),
-            $validated['remarks']
+            $validated['remarks'],
+            $request->file('after_images', []),
+            $validated['resolution_caption'] ?? null
         );
 
         $updated->load([
@@ -158,9 +171,11 @@ class AdminComplaintApiController extends Controller
             'category',
             'attraction.district',
             'authority.district',
+            'parentComplaint.afterEvidence.uploader',
+            'duplicates.user',
             'aiSuggestedCategory',
             'aiSuggestedAuthority',
-            'evidence',
+            'evidence.uploader',
             'statusHistories.updater',
         ]);
 

@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { Attraction } from '../types';
@@ -23,6 +24,7 @@ interface Props {
 
 export function AttractionsScreen({ onReportAttraction }: Props) {
   const { meta } = useAuth();
+  const { t } = useLocale();
   const [districtId, setDistrictId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [attractions, setAttractions] = useState<Attraction[]>([]);
@@ -66,7 +68,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
           <Ionicons name="search" size={16} color={COLORS.textMuted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search landmark (e.g. Tanjung Piai, Sultan Ibrahim)..."
+            placeholder={t('sites_search_ph')}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -83,7 +85,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
             style={[styles.pill, districtId === null && styles.pillActive]}
             onPress={() => setDistrictId(null)}
           >
-            <Text style={[styles.pillText, districtId === null && styles.pillTextActive]}>All Districts</Text>
+            <Text style={[styles.pillText, districtId === null && styles.pillTextActive]}>{t('all_districts')}</Text>
           </TouchableOpacity>
           {meta?.districts.map((d) => (
             <TouchableOpacity
@@ -138,14 +140,14 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
 
                 <View style={styles.cardFooter}>
                   <Text style={styles.reportsCount}>
-                    {item.complaints_count ?? 0} reports lodged
+                    {t('reports_lodged', { count: item.complaints_count ?? 0 })}
                   </Text>
                   <TouchableOpacity
                     style={styles.reportBtn}
                     onPress={() => onReportAttraction(item)}
                   >
                     <Ionicons name="warning" size={14} color={COLORS.johorRed} />
-                    <Text style={styles.reportBtnText}>Report Issue</Text>
+                    <Text style={styles.reportBtnText}>{t('report_issue')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -181,7 +183,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
 
                 {selected.district?.authorities && selected.district.authorities.length > 0 && (
                   <View style={styles.authorityBox}>
-                    <Text style={styles.authHeader}>Governing Local Councils</Text>
+                    <Text style={styles.authHeader}>{t('governing_councils')}</Text>
                     {selected.district.authorities.map((a) => (
                       <View key={a.id} style={styles.authItem}>
                         <Text style={styles.authName}>{a.authority_name}</Text>

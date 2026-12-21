@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminComplaintApiController;
 use App\Http\Controllers\Api\V1\Admin\AdminDashboardApiController;
 use App\Http\Controllers\Api\V1\Admin\AdminResourceApiController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChatbotApiController;
 use App\Http\Controllers\Api\V1\ComplaintApiController;
 use App\Http\Controllers\Api\V1\DirectoryController;
 use App\Http\Controllers\Api\V1\NotificationApiController;
@@ -16,6 +17,7 @@ Route::prefix('v1')->group(function () {
     Route::get('/attractions', [DirectoryController::class, 'attractions']);
     Route::get('/attractions/{attraction}', [DirectoryController::class, 'showAttraction']);
     Route::get('/track/{complaintNo}', [ComplaintApiController::class, 'track']);
+    Route::post('/chatbot/message', [ChatbotApiController::class, 'message']);
 
     // Public Authentication
     Route::post('/auth/register', [AuthController::class, 'register']);
@@ -30,7 +32,9 @@ Route::prefix('v1')->group(function () {
         // Complaints + AI Auto-Classify & Smart Routing
         Route::get('/complaints', [ComplaintApiController::class, 'index']);
         Route::post('/complaints/ai-analyze', [ComplaintApiController::class, 'analyzeWithAi']);
+        Route::post('/complaints/check-duplicates', [ComplaintApiController::class, 'checkDuplicates']);
         Route::post('/complaints', [ComplaintApiController::class, 'store']);
+        Route::post('/chatbot/report', [ChatbotApiController::class, 'submitComplaint']);
         Route::get('/complaints/{complaint}', [ComplaintApiController::class, 'show']);
 
         // In-App Notifications

@@ -40,7 +40,7 @@
 
             <!-- Quick helper chips -->
             <div class="flex items-center space-x-2 text-xs text-slate-400 pt-1">
-                <span>Try demo cases:</span>
+                <span>{{ __('jjj.track.try_demo') }}</span>
                 <a href="{{ route('complaints.track', ['reference' => 'CMP-2026-0001']) }}" class="font-mono text-johor-blue hover:underline">CMP-2026-0001</a>
                 <span>•</span>
                 <a href="{{ route('complaints.track', ['reference' => 'CMP-2026-0002']) }}" class="font-mono text-johor-blue hover:underline">CMP-2026-0002</a>
@@ -56,9 +56,9 @@
             
             <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-100 gap-4">
                 <div>
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Report Found</span>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">{{ __('jjj.track.report_found') }}</span>
                     <h2 class="text-2xl font-extrabold text-slate-900 font-mono mt-0.5">{{ $complaint->complaint_no }}</h2>
-                    <p class="text-xs text-slate-500 mt-1">Submitted on {{ $complaint->created_at->format('d M Y, h:i A') }}</p>
+                    <p class="text-xs text-slate-500 mt-1">{{ $complaint->created_at->format('d M Y, h:i A') }}</p>
                 </div>
 
                 <div>
@@ -71,9 +71,14 @@
 
             <!-- Stepper -->
             <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Stage Progression</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">{{ __('jjj.track.stage_progression') }}</h3>
                 @php
-                    $stages = ['Pending' => 'Received', 'Under Review' => 'Review', 'In Progress' => 'Remediation', 'Resolved' => 'Resolved'];
+                    $stages = [
+                        'Pending' => __('jjj.statuses.Pending'),
+                        'Under Review' => __('jjj.statuses.Under Review'),
+                        'In Progress' => __('jjj.statuses.In Progress'),
+                        'Resolved' => __('jjj.statuses.Resolved'),
+                    ];
                     $ranks = ['Pending' => 1, 'Under Review' => 2, 'In Progress' => 3, 'Resolved' => 4];
                     $cur = $ranks[$complaint->status] ?? 1;
                 @endphp
@@ -98,19 +103,19 @@
             <!-- Incident Particulars -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div>
-                    <span class="text-slate-400 uppercase font-bold text-[10px]">Category</span>
+                    <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.common.category') }}</span>
                     <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->category->category_name }}</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 uppercase font-bold text-[10px]">Landmark / Location</span>
+                    <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.registered_landmark') }}</span>
                     <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->attraction ? $complaint->attraction->attraction_name : $complaint->location }}</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 uppercase font-bold text-[10px]">Assigned Council</span>
+                    <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.assigned_council') }}</span>
                     <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->authority ? $complaint->authority->authority_name : 'Tourism Johor Triage' }}</p>
                 </div>
                 <div>
-                    <span class="text-slate-400 uppercase font-bold text-[10px]">GPS Coordinates</span>
+                    <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.gps_coordinates') }}</span>
                     <p class="font-mono text-slate-800 text-xs mt-0.5">{{ $complaint->latitude }}, {{ $complaint->longitude }}</p>
                 </div>
             </div>
@@ -219,8 +224,8 @@
     @elseif($complaintNo)
         <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm">
             <i class="fa-solid fa-file-circle-question text-4xl text-slate-300 mb-3"></i>
-            <h3 class="text-base font-bold text-slate-800">No report found for "{{ $complaintNo }}"</h3>
-            <p class="text-xs text-slate-500 mt-1">Please double check your reference number or contact Tourism Johor support.</p>
+            <h3 class="text-base font-bold text-slate-800">{{ __('jjj.track.not_found_title', ['ref' => $complaintNo]) }}</h3>
+            <p class="text-xs text-slate-500 mt-1">{{ __('jjj.track.not_found_desc') }}</p>
         </div>
     @endif
 

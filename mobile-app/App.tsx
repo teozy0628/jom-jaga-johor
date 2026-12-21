@@ -5,6 +5,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { LocaleProvider, useLocale, type AppLocale } from './src/context/LocaleContext';
+import { ChatbotModal } from './src/components/ChatbotModal';
 import { AttractionsScreen } from './src/screens/AttractionsScreen';
 import { ComplaintDetailScreen } from './src/screens/ComplaintDetailScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -23,10 +25,19 @@ type AdminTab = 'admin_dashboard' | 'admin_complaints' | 'admin_manage' | 'attra
 
 function MainApp() {
   const { user, loading, unreadNotifications } = useAuth();
+  const { locale, setLocale, t } = useLocale();
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [publicTab, setPublicTab] = useState<PublicTab>('home');
   const [adminTab, setAdminTab] = useState<AdminTab>('admin_dashboard');
   const [adminPriorityFilter, setAdminPriorityFilter] = useState<string | null>(null);
+  const [adminSlaOverdueFilter, setAdminSlaOverdueFilter] = useState<boolean>(false);
+  const [chatVisible, setChatVisible] = useState(false);
+  const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
+
+  const openChatbot = (prompt?: string) => {
+    setChatInitialPrompt(prompt ?? null);
+    setChatVisible(true);
+  };
 
   const [selectedAttraction, setSelectedAttraction] = useState<Attraction | null>(null);
   const [detailState, setDetailState] = useState<{
@@ -90,7 +101,7 @@ function MainApp() {
         style={styles.topRibbon}
       >
         <Text style={styles.topRibbonText} numberOfLines={1}>
-          ✨ Johor Tourism Year 2026 — Preserve Heritage Together!
+          ✨ {t('ribbon')}
         </Text>
       </LinearGradient>
 
@@ -113,13 +124,28 @@ function MainApp() {
             <Text style={styles.brandTitle}>
               JOM JAGA <Text style={{ color: COLORS.johorRed }}>JOHOR</Text>
             </Text>
-            <Text style={styles.brandSub}>
-              {showOfficerUi ? 'OFFICER COMMAND • ADMIN PORTAL' : 'TOURISM COMPLAINT & HERITAGE SYSTEM'}
+            <Text style={styles.brandSub} numberOfLines={1}>
+              {showOfficerUi ? t('brand_sub_admin') : t('brand_sub_public')}
             </Text>
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          {/* EN / BM / 中文 Trilingual Switcher */}
+          <View style={styles.langPill}>
+            {(['en', 'ms', 'zh'] as AppLocale[]).map((code) => (
+              <TouchableOpacity
+                key={code}
+                onPress={() => setLocale(code)}
+                style={[styles.langBtn, locale === code && styles.langBtnActive]}
+              >
+                <Text style={[styles.langBtnText, locale === code && { color: '#fff' }]}>
+                  {code === 'en' ? 'EN' : code === 'ms' ? 'BM' : '中'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           {user?.role === 'admin' && (
             <TouchableOpacity
               style={styles.modeChip}
@@ -156,8 +182,9 @@ function MainApp() {
                 onOpenComplaint={(c) =>
                   setDetailState({ id: c.id, preloaded: c, asAdmin: true })
                 }
-                onGoToQueue={(prio) => {
+                onGoToQueue={(prio, slaOverdue) => {
                   setAdminPriorityFilter(prio || null);
+                  setAdminSlaOverdueFilter(Boolean(slaOverdue));
                   setAdminTab('admin_complaints');
                 }}
                 onGoToManage={() => setAdminTab('admin_manage')}
@@ -167,6 +194,7 @@ function MainApp() {
             {adminTab === 'admin_complaints' && (
               <AdminComplaintsScreen
                 initialPriorityFilter={adminPriorityFilter}
+                initialSlaOverdue={adminSlaOverdueFilter}
                 onOpenComplaint={(c) =>
                   setDetailState({ id: c.id, preloaded: c, asAdmin: true })
                 }
@@ -207,6 +235,7 @@ function MainApp() {
                   setSelectedAttraction(attraction);
                   setPublicTab('report');
                 }}
+                onOpenChatbot={openChatbot}
               />
             )}
 
@@ -257,34 +286,35 @@ function MainApp() {
         <View style={styles.tabBar}>
           <TabButton
             icon="stats-chart"
-            label="Dashboard"
+            label={t('tab_overview')}
             active={adminTab === 'admin_dashboard'}
             onPress={() => setAdminTab('admin_dashboard')}
           />
           <TabButton
             icon="file-tray-full"
-            label="Triage"
+            label={t('tab_queue')}
             active={adminTab === 'admin_complaints'}
             onPress={() => {
               setAdminPriorityFilter(null);
+              setAdminSlaOverdueFilter(false);
               setAdminTab('admin_complaints');
             }}
           />
           <TabButton
             icon="construct"
-            label="Manage"
+            label={t('tab_manage')}
             active={adminTab === 'admin_manage'}
             onPress={() => setAdminTab('admin_manage')}
           />
           <TabButton
             icon="map"
-            label="Sites"
+            label={t('tab_sites')}
             active={adminTab === 'attractions'}
             onPress={() => setAdminTab('attractions')}
           />
           <TabButton
             icon="person"
-            label="Account"
+            label={t('tab_account')}
             active={adminTab === 'profile'}
             badge={unreadNotifications}
             onPress={() => setAdminTab('profile')}
@@ -294,38 +324,56 @@ function MainApp() {
         <View style={styles.tabBar}>
           <TabButton
             icon="home"
-            label="Home"
+            label={t('tab_home')}
             active={publicTab === 'home'}
             onPress={() => setPublicTab('home')}
           />
           <TabButton
             icon="map"
-            label="Sites"
+            label={t('tab_sites')}
             active={publicTab === 'attractions'}
             onPress={() => setPublicTab('attractions')}
           />
           <TabButton
             icon="add-circle"
-            label="Report"
+            label={t('tab_report')}
             active={publicTab === 'report'}
             accent
             onPress={() => setPublicTab('report')}
           />
           <TabButton
             icon="list"
-            label="Reports"
+            label={t('tab_reports')}
             active={publicTab === 'reports'}
             onPress={() => setPublicTab('reports')}
           />
+          <TouchableOpacity style={styles.tabBtn} onPress={() => openChatbot()}>
+            <LinearGradient colors={['#4F46E5', '#002B7F']} style={styles.aiTabBadge}>
+              <Ionicons name="sparkles" size={14} color="#FDE68A" />
+              <Text style={styles.aiTabBadgeCode}>AI</Text>
+            </LinearGradient>
+            <Text style={[styles.tabLabel, { color: '#4338CA', fontWeight: '800' }]} numberOfLines={1}>
+              {t('tab_ai')}
+            </Text>
+          </TouchableOpacity>
           <TabButton
             icon="person"
-            label="Account"
+            label={t('tab_account')}
             active={publicTab === 'profile'}
             badge={unreadNotifications}
             onPress={() => setPublicTab('profile')}
           />
         </View>
       )}
+
+      <ChatbotModal
+        visible={chatVisible}
+        initialPrompt={chatInitialPrompt}
+        onClearInitialPrompt={() => setChatInitialPrompt(null)}
+        onClose={() => setChatVisible(false)}
+        onGoToLogin={() => setPublicTab('profile')}
+        onOpenComplaint={(c) => setDetailState({ id: c.id, preloaded: c, isPublic: false })}
+      />
     </SafeAreaView>
   );
 }
@@ -367,9 +415,11 @@ function TabButton({
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <MainApp />
-      </AuthProvider>
+      <LocaleProvider>
+        <AuthProvider>
+          <MainApp />
+        </AuthProvider>
+      </LocaleProvider>
     </SafeAreaProvider>
   );
 }
@@ -443,4 +493,24 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: COLORS.johorRed,
   },
+  langPill: {
+    flexDirection: 'row',
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    padding: 2,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  langBtn: { paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7 },
+  langBtnActive: { backgroundColor: COLORS.johorBlue },
+  langBtnText: { fontSize: 10, fontWeight: '800', color: COLORS.textSecondary },
+  aiTabBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  aiTabBadgeCode: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.3 },
 });

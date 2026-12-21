@@ -7,15 +7,15 @@
 
     <div class="flex items-center justify-between pb-6 border-b border-slate-200 mb-8">
         <div>
-            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Notifications & Activity</h1>
-            <p class="text-xs text-slate-500 mt-1">Status changes, council assignments, and resolution alerts for your reports.</p>
+            <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">{{ __('jjj.notifications.title') }}</h1>
+            <p class="text-xs text-slate-500 mt-1">{{ __('jjj.notifications.subtitle') }}</p>
         </div>
 
         @if($notifications->where('is_read', false)->count() > 0)
             <form action="{{ route('notifications.read_all') }}" method="POST">
                 @csrf
                 <button type="submit" class="text-xs font-bold text-johor-blue hover:text-johor-dark bg-blue-50 hover:bg-blue-100 px-4 py-2 rounded-xl transition">
-                    Mark All as Read
+                    {{ __('jjj.notifications.mark_all') }}
                 </button>
             </form>
         @endif
@@ -35,7 +35,7 @@
                         @if($item->complaint_id)
                             <span>•</span>
                             <a href="{{ route('complaints.show', $item->complaint_id) }}" class="text-johor-blue font-bold hover:underline">
-                                View Complaint Details &rarr;
+                                {{ __('jjj.notifications.view_complaint') }} &rarr;
                             </a>
                         @endif
                     </div>
@@ -53,8 +53,8 @@
         @empty
             <div class="bg-white rounded-3xl p-12 text-center border border-slate-200">
                 <i class="fa-regular fa-bell-slash text-4xl text-slate-300 mb-3"></i>
-                <h3 class="text-base font-bold text-slate-700">No notifications yet</h3>
-                <p class="text-xs text-slate-400 mt-1">You will receive notifications here whenever the status of your complaints changes.</p>
+                <h3 class="text-base font-bold text-slate-700">{{ __('jjj.notifications.empty_title') }}</h3>
+                <p class="text-xs text-slate-400 mt-1">{{ __('jjj.notifications.empty_desc') }}</p>
             </div>
         @endforelse
     </div>

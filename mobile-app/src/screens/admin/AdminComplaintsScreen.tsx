@@ -13,22 +13,27 @@ import {
   View,
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
+import { useLocale } from '../../context/LocaleContext';
 import { api } from '../../services/api';
 import { COLORS } from '../../theme/colors';
 import type { Complaint } from '../../types';
 
 interface Props {
   initialPriorityFilter?: string | null;
+  initialSlaOverdue?: boolean;
   onOpenComplaint: (complaint: Complaint) => void;
 }
 
 const STATUSES = ['All', 'Pending', 'Under Review', 'In Progress', 'Resolved'] as const;
 const PRIORITIES = ['All', 'Critical', 'High', 'Medium', 'Low'] as const;
 
-export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }: Props) {
+export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue = false, onOpenComplaint }: Props) {
+  const { t } = useLocale();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<string>('All');
   const [priority, setPriority] = useState<string>(initialPriorityFilter || 'All');
+  const [slaOverdueOnly, setSlaOverdueOnly] = useState<boolean>(initialSlaOverdue);
+  const [slaOverdueCount, setSlaOverdueCount] = useState<number>(0);
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -41,21 +46,27 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
     }
   }, [initialPriorityFilter]);
 
+  useEffect(() => {
+    setSlaOverdueOnly(Boolean(initialSlaOverdue));
+  }, [initialSlaOverdue]);
+
   const load = useCallback(async () => {
     try {
       const res = await api.admin.getComplaints({
         search: search.trim() || undefined,
         status: status === 'All' ? undefined : status,
         priority: priority === 'All' ? undefined : priority,
+        sla_overdue: slaOverdueOnly || undefined,
       });
       setComplaints(res.data);
       setTotal(res.meta.total);
+      setSlaOverdueCount(res.sla_overdue_count ?? 0);
     } catch {
       setComplaints([]);
     } finally {
       setLoading(false);
     }
-  }, [search, status, priority]);
+  }, [search, status, priority, slaOverdueOnly]);
 
   useEffect(() => {
     setLoading(true);
@@ -87,7 +98,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
       <View style={styles.toolbar}>
         <View style={styles.topRow}>
           <View>
-            <Text style={styles.heading}>Intake & Triage Queue</Text>
+            <Text style={styles.heading}>{t('admin_queue_title')}</Text>
             <Text style={styles.sub}>{total} matching complaint(s)</Text>
           </View>
           <TouchableOpacity
@@ -100,7 +111,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
             ) : (
               <>
                 <Ionicons name="sparkles" size={14} color="#fff" />
-                <Text style={styles.batchBtnText}>AI Batch Route</Text>
+                <Text style={styles.batchBtnText}>{t('admin_ai_batch')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -128,12 +139,22 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
               style={[styles.pill, status === s && styles.pillActive]}
               onPress={() => setStatus(s)}
             >
-              <Text style={[styles.pillText, status === s && styles.pillTextActive]}>{s}</Text>
+              <Text style={[styles.pillText, status === s && styles.pillTextActive]}>
+                {s === 'All' ? t('all') : t(`status_${s}`)}
+              </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          <TouchableOpacity
+            style={[styles.pill, slaOverdueOnly ? { backgroundColor: '#DC2626' } : { backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3' }]}
+            onPress={() => setSlaOverdueOnly((v) => !v)}
+          >
+            <Text style={[styles.pillText, slaOverdueOnly ? { color: '#fff' } : { color: '#BE123C' }]}>
+              ⏰ {t('sla_overdue')} ({slaOverdueCount})
+            </Text>
+          </TouchableOpacity>
           {PRIORITIES.map((p) => (
             <TouchableOpacity
               key={p}
@@ -164,7 +185,13 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
             </View>
           }
           renderItem={({ item }) => (
-            <TouchableOpacity style={styles.card} onPress={() => onOpenComplaint(item)}>
+            <TouchableOpacity
+              style={[
+                styles.card,
+                item.sla?.is_overdue && { backgroundColor: '#FFF1F2', borderColor: '#FDA4AF' },
+              ]}
+              onPress={() => onOpenComplaint(item)}
+            >
               <View style={styles.topRow}>
                 <Text style={styles.refNo}>{item.complaint_no}</Text>
                 <StatusBadge status={item.status} label={item.status_label} />
@@ -172,6 +199,22 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
 
               <View style={styles.badges}>
                 <PriorityBadge priority={item.ai_triage?.priority} />
+                {item.sla?.is_overdue && (
+                  <View style={styles.slaOverdueChip}>
+                    <Text style={styles.slaOverdueText}>
+                      {t('sla_overdue')} (+{item.sla.overdue_hours}h)
+                    </Text>
+                  </View>
+                )}
+                {item.parent_complaint ? (
+                  <View style={styles.linkedChip}>
+                    <Text style={styles.linkedChipText}>🔗 {item.parent_complaint.complaint_no}</Text>
+                  </View>
+                ) : (item.duplicates_count ?? 0) > 0 ? (
+                  <View style={styles.linkedChip}>
+                    <Text style={styles.linkedChipText}>+{item.duplicates_count} linked</Text>
+                  </View>
+                ) : null}
                 {item.category && (
                   <View style={styles.catChip}>
                     <Text style={styles.catText}>{item.category.name}</Text>
@@ -190,7 +233,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, onOpenComplaint }
                 <Text style={styles.council}>
                   🏛️ {item.authority?.name || 'Unassigned'}
                 </Text>
-                <Text style={styles.triageAction}>Triage & Assign →</Text>
+                <Text style={styles.triageAction}>{t('admin_triage_assign')}</Text>
               </View>
             </TouchableOpacity>
           )}
@@ -255,4 +298,18 @@ const styles = StyleSheet.create({
   },
   council: { fontSize: 11, fontWeight: '700', color: COLORS.text, flex: 1, marginRight: 8 },
   triageAction: { fontSize: 11, fontWeight: '800', color: COLORS.johorBlue },
+  slaOverdueChip: {
+    backgroundColor: '#DC2626',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  slaOverdueText: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  linkedChip: {
+    backgroundColor: '#EDE9FE',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  linkedChipText: { color: '#6D28D9', fontSize: 10, fontWeight: '800' },
 });

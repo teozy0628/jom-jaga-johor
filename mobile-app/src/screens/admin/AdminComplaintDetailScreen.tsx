@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../../components/StatusBadge';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 import { api } from '../../services/api';
 import { COLORS } from '../../theme/colors';
 import type { Complaint } from '../../types';
@@ -28,6 +30,7 @@ const STATUSES = ['Pending', 'Under Review', 'In Progress', 'Resolved'] as const
 
 export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBack }: Props) {
   const { meta } = useAuth();
+  const { t } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
   const [loading, setLoading] = useState(true);
 
@@ -40,6 +43,8 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
     initialComplaint?.status ?? 'Pending'
   );
   const [statusRemarks, setStatusRemarks] = useState('');
+  const [resolutionCaption, setResolutionCaption] = useState('');
+  const [afterImages, setAfterImages] = useState<Array<{ uri: string; name: string; type: string }>>([]);
 
   const [busy, setBusy] = useState(false);
 
@@ -98,6 +103,38 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
     }
   };
 
+  const pickAfterPhoto = async (useCamera: boolean) => {
+    if (afterImages.length >= 5) {
+      Alert.alert('Limit Reached', 'Maximum 5 restoration photos allowed.');
+      return;
+    }
+    const perm = useCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!perm.granted) {
+      Alert.alert('Permission Required', 'Allow camera/gallery access.');
+      return;
+    }
+    const res = useCamera
+      ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.75 })
+      : await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsMultipleSelection: true,
+          selectionLimit: 5 - afterImages.length,
+          quality: 0.75,
+        });
+
+    if (!res.canceled && res.assets.length > 0) {
+      const picked = res.assets.slice(0, 5 - afterImages.length).map((a, idx) => ({
+        uri: a.uri,
+        name: a.fileName || `after_${Date.now()}_${idx}.jpg`,
+        type: a.mimeType || 'image/jpeg',
+      }));
+      setAfterImages((prev) => [...prev, ...picked]);
+    }
+  };
+
   const handleUpdateStatus = async () => {
     if (statusRemarks.trim().length < 5) {
       Alert.alert('Remarks Required', 'Please enter official remarks (at least 5 characters).');
@@ -108,9 +145,13 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
       const res = await api.admin.updateStatus(complaintId, {
         status: selectedStatus,
         remarks: statusRemarks.trim(),
+        resolution_caption: resolutionCaption.trim() || undefined,
+        after_images: afterImages.length > 0 ? afterImages : undefined,
       });
       setComplaint(res.data);
       setStatusRemarks('');
+      setResolutionCaption('');
+      setAfterImages([]);
       Alert.alert('Status Updated', res.message);
     } catch (err: unknown) {
       Alert.alert('Update Failed', err instanceof Error ? err.message : 'Error updating status.');
@@ -155,12 +196,55 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
           <View style={styles.badgeRow}>
             <StatusBadge status={complaint.status} label={complaint.status_label} />
             <PriorityBadge priority={complaint.ai_triage?.priority} />
+            {complaint.sla?.is_overdue ? (
+              <View style={styles.slaBreachPill}>
+                <Text style={styles.slaBreachText}>
+                  {t('sla_breached_msg', {
+                    hours: complaint.sla.overdue_hours,
+                    target: complaint.sla.target_hours ?? 24,
+                  })}
+                </Text>
+              </View>
+            ) : complaint.sla?.target_hours && complaint.status !== 'Resolved' ? (
+              <View style={styles.slaOkPill}>
+                <Text style={styles.slaOkText}>
+                  {t('sla_within_msg', {
+                    hours: Math.max(0, complaint.sla.remaining_hours ?? 0),
+                    target: complaint.sla.target_hours,
+                  })}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.catTitle}>{complaint.category?.name}</Text>
           <Text style={styles.subText}>
             Submitted by: {complaint.user?.name || 'Citizen'} ({complaint.user?.email || ''})
           </Text>
           <Text style={styles.descText}>{complaint.description}</Text>
+
+          {complaint.translated_description_ms && complaint.source_language !== 'ms' && (
+            <View style={styles.msTranslationBox}>
+              <Text style={styles.msTranslationLabel}>🌐 {t('ai_ms_translation')}</Text>
+              <Text style={styles.msTranslationText}>{complaint.translated_description_ms}</Text>
+            </View>
+          )}
+
+          {complaint.parent_complaint && (
+            <View style={styles.clusterBox}>
+              <Text style={styles.clusterText}>
+                🔗 {t('dup_master_banner', { no: complaint.parent_complaint.complaint_no })}
+              </Text>
+            </View>
+          )}
+
+          {complaint.duplicates && complaint.duplicates.length > 0 && (
+            <View style={styles.clusterBox}>
+              <Text style={styles.clusterText}>
+                🧩 Clustered Duplicate Reports ({complaint.duplicates.length}):{' '}
+                {complaint.duplicates.map((d) => d.complaint_no).join(', ')}
+              </Text>
+            </View>
+          )}
 
           <TouchableOpacity
             style={styles.mapBtn}
@@ -177,17 +261,45 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
           </TouchableOpacity>
         </View>
 
-        {/* Evidence Photos */}
-        {complaint.evidence && complaint.evidence.length > 0 && (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Evidence Photos ({complaint.evidence.length})</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {complaint.evidence.map((ev) => (
-                <Image key={ev.id} source={{ uri: ev.url }} style={styles.evidenceImg} />
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        {/* Before & After Evidence Photos */}
+        {(() => {
+          const allEv = complaint.evidence ?? [];
+          const beforeEv = allEv.filter((e) => (e.stage ?? 'before') === 'before');
+          const afterEv = allEv.filter((e) => e.stage === 'after');
+          return (
+            <View style={styles.card}>
+              <Text style={styles.sectionTitle}>{t('before_after_title')}</Text>
+              <Text style={styles.stageRoseLabel}>{t('before_label')} ({beforeEv.length})</Text>
+              {beforeEv.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginBottom: 12 }}>
+                  {beforeEv.map((ev) => (
+                    <Image key={ev.id} source={{ uri: ev.url }} style={[styles.evidenceImg, { borderWidth: 1.5, borderColor: '#FECDD3' }]} />
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={[styles.subText, { marginBottom: 10 }]}>No citizen photos.</Text>
+              )}
+
+              <Text style={styles.stageEmeraldLabel}>{t('after_label')} ({afterEv.length})</Text>
+              {afterEv.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                  {afterEv.map((ev) => (
+                    <View key={ev.id} style={{ width: 118 }}>
+                      <Image source={{ uri: ev.url }} style={[styles.evidenceImg, { width: 118, borderWidth: 2, borderColor: '#6EE7B7' }]} />
+                      {ev.caption && (
+                        <Text style={{ fontSize: 10, color: '#065F46', fontWeight: '700', marginTop: 3 }} numberOfLines={2}>
+                          {ev.caption}
+                        </Text>
+                      )}
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={styles.subText}>{t('no_after')}</Text>
+              )}
+            </View>
+          );
+        })()}
 
         {/* AI Smart Triage & Routing Card */}
         <View style={styles.aiCard}>
@@ -232,7 +344,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
 
         {/* 1. Assign Municipal Council */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>1. Assign Council Jurisdiction (PBT)</Text>
+          <Text style={styles.sectionTitle}>{t('admin_assign_title')}</Text>
           <Text style={styles.subText}>
             Current: {complaint.authority?.name || 'Unassigned'}
           </Text>
@@ -267,13 +379,13 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
           />
 
           <TouchableOpacity style={styles.blueBtn} onPress={handleAssign} disabled={busy}>
-            <Text style={styles.btnText}>Confirm Assignment</Text>
+            <Text style={styles.btnText}>{t('admin_assign_btn')}</Text>
           </TouchableOpacity>
         </View>
 
         {/* 2. Update Status & Remarks */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>2. Update Status & Notify Citizen</Text>
+          <Text style={styles.sectionTitle}>{t('admin_status_title')}</Text>
 
           <View style={styles.statusRow}>
             {STATUSES.map((st) => (
@@ -283,7 +395,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
                 onPress={() => setSelectedStatus(st)}
               >
                 <Text style={[styles.statusText, selectedStatus === st && styles.optionTextActive]}>
-                  {st}
+                  {t(`status_${st}`)}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -293,14 +405,52 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             style={styles.textarea}
             multiline
             numberOfLines={3}
-            placeholder="Official action remarks (min 5 chars, sent to citizen)..."
+            placeholder="Official action remarks (min 5 chars, auto-translated for tourist)..."
             value={statusRemarks}
             onChangeText={setStatusRemarks}
             textAlignVertical="top"
           />
 
+          {/* After-Restoration Proof Upload */}
+          <View style={styles.afterUploadBox}>
+            <Text style={styles.afterUploadTitle}>
+              📸 {t('after_label')} ({afterImages.length}/5)
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <TouchableOpacity style={styles.afterPickBtn} onPress={() => pickAfterPhoto(true)}>
+                <Ionicons name="camera" size={14} color="#065F46" />
+                <Text style={styles.afterPickText}>Camera</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.afterPickBtn} onPress={() => pickAfterPhoto(false)}>
+                <Ionicons name="images" size={14} color="#065F46" />
+                <Text style={styles.afterPickText}>Gallery</Text>
+              </TouchableOpacity>
+            </View>
+            {afterImages.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {afterImages.map((img, i) => (
+                  <View key={i} style={{ position: 'relative' }}>
+                    <Image source={{ uri: img.uri }} style={{ width: 64, height: 64, borderRadius: 10 }} />
+                    <TouchableOpacity
+                      style={styles.removeAfterBtn}
+                      onPress={() => setAfterImages((prev) => prev.filter((_, idx) => idx !== i))}
+                    >
+                      <Ionicons name="close" size={11} color="#fff" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+            <TextInput
+              style={styles.afterCaptionInput}
+              placeholder="Restoration note (e.g. Graffiti cleaned by MBJB)..."
+              value={resolutionCaption}
+              onChangeText={setResolutionCaption}
+            />
+          </View>
+
           <TouchableOpacity style={styles.redBtn} onPress={handleUpdateStatus} disabled={busy}>
-            <Text style={styles.btnText}>Update Status & Notify User</Text>
+            <Text style={styles.btnText}>{t('admin_status_btn')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -391,4 +541,72 @@ const styles = StyleSheet.create({
   historyBox: { backgroundColor: '#F8FAFC', padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0' },
   historyRemarks: { fontSize: 12, color: '#334155', marginTop: 4 },
   smallDate: { fontSize: 10, color: COLORS.textMuted },
+  slaBreachPill: { backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  slaBreachText: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  slaOkPill: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  slaOkText: { color: '#047857', fontSize: 10, fontWeight: '800' },
+  msTranslationBox: {
+    marginTop: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 12,
+    padding: 10,
+  },
+  msTranslationLabel: { fontSize: 10, fontWeight: '900', color: '#065F46', marginBottom: 3 },
+  msTranslationText: { fontSize: 12, color: '#064E3B', lineHeight: 17 },
+  clusterBox: {
+    marginTop: 8,
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+    borderRadius: 10,
+    padding: 9,
+  },
+  clusterText: { fontSize: 11, fontWeight: '700', color: '#5B21B6' },
+  stageRoseLabel: { fontSize: 11, fontWeight: '800', color: '#BE123C', marginBottom: 6 },
+  stageEmeraldLabel: { fontSize: 11, fontWeight: '800', color: '#047857', marginBottom: 6 },
+  afterUploadBox: {
+    marginTop: 10,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 14,
+    padding: 11,
+    gap: 8,
+  },
+  afterUploadTitle: { fontSize: 11, fontWeight: '900', color: '#065F46' },
+  afterPickBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#6EE7B7',
+    borderRadius: 10,
+    paddingVertical: 8,
+  },
+  afterPickText: { fontSize: 11, fontWeight: '800', color: '#065F46' },
+  removeAfterBtn: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    backgroundColor: COLORS.johorRed,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  afterCaptionInput: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    fontSize: 11.5,
+  },
 });

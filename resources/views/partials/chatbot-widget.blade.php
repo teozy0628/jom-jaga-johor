@@ -46,16 +46,20 @@
     };
 @endphp
 
-<div id="jjjChatbotRoot" class="fixed bottom-5 right-5 z-50" x-data="jjjChatbot()">
-    <!-- Floating Trigger Button -->
+<div id="jjjChatbotRoot" class="fixed bottom-4 right-4 z-50" x-data="jjjChatbot()">
+    <!-- Floating Trigger Pill (Clear AI Chatbot Identity) -->
     <button @click="open = !open" type="button"
-        class="flex items-center space-x-2.5 bg-gradient-to-r from-johor-blue via-johor-dark to-johor-red text-white px-4 py-3 rounded-full shadow-2xl hover:scale-105 transition transform border border-white/20">
-        <span class="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+        class="flex items-center space-x-2 bg-gradient-to-r from-indigo-600 via-johor-blue to-johor-red text-white px-3.5 py-2.5 rounded-full shadow-2xl hover:scale-105 transition transform border border-white/25">
+        <span class="relative w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
             <i class="fa-solid" :class="open ? 'fa-xmark' : 'fa-robot'"></i>
+            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-indigo-700 animate-pulse"></span>
         </span>
-        <div class="text-left hidden sm:block pr-1">
-            <span class="text-xs font-extrabold block leading-tight">{{ $chatLabels['title'] }}</span>
-            <span class="text-[10px] text-amber-300 font-semibold block leading-tight">AI Concierge • 24/7</span>
+        <div class="text-left pr-1">
+            <div class="flex items-center space-x-1.5">
+                <span class="bg-amber-400 text-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase leading-none">AI</span>
+                <span class="text-xs font-extrabold block leading-tight">{{ $chatLabels['title'] }}</span>
+            </div>
+            <span class="text-[10px] text-emerald-300 font-semibold hidden sm:block leading-tight">AI Chatbot • 24/7 Online</span>
         </div>
     </button>
 
@@ -94,10 +98,18 @@
         <!-- Scrollable Messages Stream -->
         <div id="jjjChatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/40 text-xs min-h-[240px] max-h-[420px]">
             <template x-for="(msg, idx) in messages" :key="idx">
-                <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start items-start space-x-2'">
+                    <template x-if="msg.role === 'bot'">
+                        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-600 to-johor-blue text-white flex items-center justify-center text-[10px] flex-shrink-0 mt-0.5 shadow-sm">
+                            <i class="fa-solid fa-robot"></i>
+                        </span>
+                    </template>
                     <div :class="msg.role === 'user'
                         ? 'bg-johor-blue text-white rounded-2xl rounded-br-sm px-3.5 py-2.5 max-w-[85%] shadow-sm'
-                        : 'bg-white text-slate-700 border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[90%] shadow-sm space-y-2'">
+                        : 'bg-white text-slate-700 border border-slate-200 rounded-2xl rounded-bl-sm px-3.5 py-2.5 max-w-[88%] shadow-sm space-y-2'">
+                        <template x-if="msg.role === 'bot'">
+                            <span class="block text-[9px] font-extrabold uppercase tracking-wider text-indigo-600">AI Tourism Bot</span>
+                        </template>
                         <p class="whitespace-pre-line leading-relaxed" x-text="msg.text"></p>
 
                         <!-- Guided Report Submission Card -->

@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { api, getApiBaseUrl, resetApiBaseUrl, setApiBaseUrl } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { NotificationItem } from '../types';
@@ -28,6 +29,7 @@ export function ProfileScreen({
   onToggleAdminMode,
 }: Props) {
   const { user, unreadNotifications, login, register, logout, refreshUser, refreshMeta } = useAuth();
+  const { t } = useLocale();
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
   // Auth form fields
@@ -186,7 +188,7 @@ export function ProfileScreen({
       {!user ? (
         <View style={styles.authCard}>
           <Text style={styles.authTitle}>
-            {mode === 'login' ? 'Sign In to JJJ App' : 'Create Tourist Account'}
+            {mode === 'login' ? t('auth_sign_in_title') : t('auth_register_title')}
           </Text>
           <Text style={styles.authSub}>
             {mode === 'login'
@@ -196,7 +198,7 @@ export function ProfileScreen({
 
           {mode === 'login' && (
             <View style={styles.demoBox}>
-              <Text style={styles.demoTitle}>⚡ 1-Tap Demo Accounts</Text>
+              <Text style={styles.demoTitle}>{t('auth_demo_title')}</Text>
               <View style={styles.demoRow}>
                 <TouchableOpacity
                   style={styles.demoBtn}
@@ -287,7 +289,7 @@ export function ProfileScreen({
               <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.primaryBtnText}>
-                {mode === 'login' ? 'Sign In' : 'Create Account'}
+                {mode === 'login' ? t('auth_sign_in_btn') : t('auth_create_btn')}
               </Text>
             )}
           </TouchableOpacity>
@@ -330,7 +332,7 @@ export function ProfileScreen({
             <TouchableOpacity style={styles.modeCard} onPress={onToggleAdminMode}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.modeTitle}>
-                  {isAdminMode ? 'Officer Command Mode Active' : 'Public Tourist Mode Active'}
+                  {isAdminMode ? t('mode_admin_active') : t('mode_public_active')}
                 </Text>
                 <Text style={styles.modeSub}>
                   Tap to switch to {isAdminMode ? 'Public Tourist Tabs' : 'Admin Dashboard & Triage Tabs'}
@@ -344,11 +346,11 @@ export function ProfileScreen({
           <View style={styles.notifCard}>
             <View style={styles.notifHeader}>
               <Text style={styles.sectionTitle}>
-                Notifications {unreadNotifications > 0 ? `(${unreadNotifications} new)` : ''}
+                {t('notifications_title')} {unreadNotifications > 0 ? `(${unreadNotifications})` : ''}
               </Text>
               {unreadNotifications > 0 && (
                 <TouchableOpacity onPress={handleMarkAllRead}>
-                  <Text style={styles.markAllText}>Mark all read</Text>
+                  <Text style={styles.markAllText}>{t('mark_all_read')}</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -356,7 +358,7 @@ export function ProfileScreen({
             {loadingNotifs ? (
               <ActivityIndicator color={COLORS.johorBlue} style={{ padding: 16 }} />
             ) : notifications.length === 0 ? (
-              <Text style={styles.emptyNotif}>No notifications yet.</Text>
+              <Text style={styles.emptyNotif}>{t('no_notifications')}</Text>
             ) : (
               <View style={{ gap: 10 }}>
                 {notifications.map((item) => (

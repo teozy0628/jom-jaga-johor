@@ -23,12 +23,12 @@
                 @csrf
                 <button type="submit" class="inline-flex items-center space-x-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
                     <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>AI Batch Triage & Route</span>
+                    <span>{{ __('jjj.admin.batch_triage') }}</span>
                 </button>
             </form>
             <a href="{{ route('admin.complaints.export.csv', request()->query()) }}" class="inline-flex items-center space-x-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow transition">
                 <i class="fa-solid fa-file-csv"></i>
-                <span>Export Filtered CSV</span>
+                <span>{{ __('jjj.admin.export_filtered_csv') }}</span>
             </a>
         </div>
     </div>
@@ -41,24 +41,24 @@
                 
                 <!-- Search Keyword -->
                 <div class="sm:col-span-2">
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Search Keywords</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.admin.search_keywords') }}</label>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                             <i class="fa-solid fa-magnifying-glass text-xs"></i>
                         </div>
-                        <input type="text" name="search" value="{{ request('search') }}" placeholder="Case no, description, citizen name..."
+                        <input type="text" name="search" value="{{ request('search') }}" placeholder="CMP-2026-..., location..."
                             class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
                     </div>
                 </div>
 
                 <!-- Status Filter -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Status</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.common.status') }}</label>
                     <select name="status" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
-                        <option value="">All Statuses</option>
+                        <option value="">{{ __('jjj.admin.all_statuses') }}</option>
                         @foreach(\App\Models\Complaint::STATUSES as $status)
                             <option value="{{ $status }}" {{ request('status') === $status ? 'selected' : '' }}>
-                                {{ $status }}
+                                {{ __('jjj.statuses.' . $status) }}
                             </option>
                         @endforeach
                     </select>
@@ -66,12 +66,12 @@
 
                 <!-- AI Priority Filter -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">AI Priority</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.admin.ai_priority') }}</label>
                     <select name="priority" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
-                        <option value="">All Priorities</option>
+                        <option value="">{{ __('jjj.admin.all_priorities') }}</option>
                         @foreach(\App\Models\Complaint::PRIORITIES as $priority)
                             <option value="{{ $priority }}" {{ request('priority') === $priority ? 'selected' : '' }}>
-                                {{ $priority }}
+                                {{ __('jjj.priorities.' . $priority) }}
                             </option>
                         @endforeach
                     </select>
@@ -79,9 +79,9 @@
 
                 <!-- Category Filter -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Category</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.common.category') }}</label>
                     <select name="category_id" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
-                        <option value="">All Categories</option>
+                        <option value="">{{ __('jjj.admin.all_categories') }}</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}" {{ request('category_id') == $category->id ? 'selected' : '' }}>
                                 {{ $category->category_name }}
@@ -92,9 +92,9 @@
 
                 <!-- District Filter -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">District</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.common.district') }}</label>
                     <select name="district_id" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
-                        <option value="">All Districts</option>
+                        <option value="">{{ __('jjj.admin.all_districts') }}</option>
                         @foreach($districts as $district)
                             <option value="{{ $district->id }}" {{ request('district_id') == $district->id ? 'selected' : '' }}>
                                 {{ $district->district_name }}
@@ -105,9 +105,9 @@
 
                 <!-- Council Authority Filter -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Authority Council</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.admin.authority_council') }}</label>
                     <select name="authority_id" class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2 focus:ring-2 focus:ring-johor-blue">
-                        <option value="">All Councils</option>
+                        <option value="">{{ __('jjj.admin.all_councils') }}</option>
                         @foreach($authorities as $authority)
                             <option value="{{ $authority->id }}" {{ request('authority_id') == $authority->id ? 'selected' : '' }}>
                                 {{ $authority->authority_name }}
@@ -118,14 +118,14 @@
 
                 <!-- Date Range From -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date From</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.admin.date_from') }}</label>
                     <input type="date" name="date_from" value="{{ request('date_from') }}"
                         class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
                 </div>
 
                 <!-- Date Range To -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Date To</label>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.admin.date_to') }}</label>
                     <input type="date" name="date_to" value="{{ request('date_to') }}"
                         class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
                 </div>
@@ -141,10 +141,10 @@
                 <!-- Action Buttons -->
                 <div class="flex items-end space-x-2">
                     <button type="submit" class="bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs px-5 py-2 rounded-xl transition">
-                        Apply Filters
+                        {{ __('jjj.common.apply_filters') }}
                     </button>
                     <a href="{{ route('admin.complaints.index') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs px-3 py-2 rounded-xl transition">
-                        Reset
+                        {{ __('jjj.common.reset') }}
                     </a>
                 </div>
 

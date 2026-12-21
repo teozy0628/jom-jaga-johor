@@ -83,15 +83,15 @@
                                 <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50">
                                     <div class="flex items-center space-x-2">
                                         <i class="fa-solid fa-bell text-johor-blue"></i>
-                                        <span class="font-bold text-sm text-slate-800">Notifications</span>
+                                        <span class="font-bold text-sm text-slate-800">{{ __('jjj.nav.notifications') }}</span>
                                         @if($unreadCount > 0)
-                                            <span class="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-full">{{ $unreadCount }} new</span>
+                                            <span class="bg-red-100 text-red-700 text-xs font-semibold px-2 py-0.5 rounded-full">{{ $unreadCount }}</span>
                                         @endif
                                     </div>
                                     @if($unreadCount > 0)
                                         <form action="{{ route('notifications.read_all') }}" method="POST" class="inline">
                                             @csrf
-                                            <button type="submit" class="text-xs text-johor-blue hover:underline font-medium">Mark all read</button>
+                                            <button type="submit" class="text-xs text-johor-blue hover:underline font-medium">{{ __('jjj.nav.mark_all_read') }}</button>
                                         </form>
                                     @endif
                                 </div>
@@ -110,12 +110,12 @@
                                     @empty
                                         <div class="p-6 text-center text-xs text-slate-400">
                                             <i class="fa-regular fa-bell-slash text-2xl mb-2 text-slate-300"></i>
-                                            <p>No notifications yet</p>
+                                            <p>{{ __('jjj.nav.no_notifications') }}</p>
                                         </div>
                                     @endforelse
                                 </div>
                                 <div class="p-2 border-t border-slate-100 bg-slate-50 text-center">
-                                    <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-johor-blue hover:text-johor-dark">View all notifications &rarr;</a>
+                                    <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-johor-blue hover:text-johor-dark">{{ __('jjj.nav.view_all_notifications') }} &rarr;</a>
                                 </div>
                             </div>
                         </div>
@@ -131,10 +131,10 @@
 
                             <div x-show="userOpen" x-transition.origin.top.right class="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50" style="display: none;">
                                 <div class="px-4 py-2 border-b border-slate-100">
-                                    <p class="text-xs font-semibold text-slate-500">Signed in as</p>
+                                    <p class="text-xs font-semibold text-slate-500">{{ __('jjj.nav.signed_in_as') }}</p>
                                     <p class="text-xs font-bold text-slate-800 truncate">{{ Auth::user()->email }}</p>
                                     <span class="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full {{ Auth::user()->isAdmin() ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700' }}">
-                                        {{ Auth::user()->isAdmin() ? 'Administrator' : 'Tourist / Resident' }}
+                                        {{ Auth::user()->isAdmin() ? __('jjj.nav.role_admin') : __('jjj.nav.role_user') }}
                                     </span>
                                 </div>
 
@@ -257,25 +257,25 @@
                         <span class="text-lg font-bold text-white tracking-tight">JJJ Apps</span>
                     </div>
                     <p class="text-xs text-slate-400 leading-relaxed">
-                        Jom Jaga Johor — Integrated Tourism Complaint & Historical Vandalism Management System for Johor Tourism Year 2026.
+                        {{ __('jjj.footer.desc') }}
                     </p>
                     <p class="text-[11px] text-amber-400 font-semibold">
-                        <i class="fa-solid fa-shield-halved mr-1"></i> Under Tourism Johor & Local Councils
+                        <i class="fa-solid fa-shield-halved mr-1"></i> {{ __('jjj.footer.jurisdiction') }}
                     </p>
                 </div>
 
                 <div>
-                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Quick Links</h4>
+                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">{{ __('jjj.footer.quick_links') }}</h4>
                     <ul class="space-y-2 text-xs">
-                        <li><a href="{{ route('home') }}" class="hover:text-white transition">Home Portal</a></li>
-                        <li><a href="{{ route('attractions.index') }}" class="hover:text-white transition">Johor Attractions Directory</a></li>
-                        <li><a href="{{ route('complaints.create') }}" class="hover:text-white transition">Lodge a Tourism Complaint</a></li>
-                        <li><a href="{{ route('complaints.track') }}" class="hover:text-white transition">Track Status by Reference No</a></li>
+                        <li><a href="{{ route('home') }}" class="hover:text-white transition">{{ __('jjj.footer.link_home') }}</a></li>
+                        <li><a href="{{ route('attractions.index') }}" class="hover:text-white transition">{{ __('jjj.footer.link_attractions') }}</a></li>
+                        <li><a href="{{ route('complaints.create') }}" class="hover:text-white transition">{{ __('jjj.footer.link_lodge') }}</a></li>
+                        <li><a href="{{ route('complaints.track') }}" class="hover:text-white transition">{{ __('jjj.footer.link_track') }}</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Participating Districts</h4>
+                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">{{ __('jjj.footer.districts_title') }}</h4>
                     <ul class="grid grid-cols-2 gap-1 text-[11px]">
                         <li>• Johor Bahru</li>
                         <li>• Batu Pahat</li>
@@ -291,18 +291,18 @@
                 </div>
 
                 <div>
-                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">Emergency Tourism Contact</h4>
+                    <h4 class="text-xs font-bold text-white uppercase tracking-wider mb-3">{{ __('jjj.footer.contact_title') }}</h4>
                     <div class="space-y-2 text-xs">
                         <p><i class="fa-solid fa-phone mr-2 text-amber-400"></i> Tourism Johor: <span class="text-slate-200">07-223 4935</span></p>
                         <p><i class="fa-solid fa-envelope mr-2 text-amber-400"></i> <span class="text-slate-200">aduan@johortourism.gov.my</span></p>
-                        <p><i class="fa-solid fa-clock mr-2 text-amber-400"></i> Operating: <span class="text-slate-200">24/7 Digital Intake</span></p>
+                        <p><i class="fa-solid fa-clock mr-2 text-amber-400"></i> {{ __('jjj.footer.operating') }} <span class="text-slate-200">{{ __('jjj.footer.operating_hours') }}</span></p>
                     </div>
                 </div>
             </div>
 
             <div class="border-t border-slate-800 pt-6 flex flex-col md:flex-row justify-between items-center text-xs text-slate-500">
-                <p>&copy; {{ date('Y') }} Tourism Johor & Majlis Pihak Berkuasa Tempatan (PBT). All Rights Reserved.</p>
-                <p class="mt-2 md:mt-0">Majestic Johor — Permata Selatan Tanah Air</p>
+                <p>&copy; {{ date('Y') }} {{ __('jjj.portal.all_rights') }}</p>
+                <p class="mt-2 md:mt-0">{{ __('jjj.portal.motto') }}</p>
             </div>
         </div>
     </footer>

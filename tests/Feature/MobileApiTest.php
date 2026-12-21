@@ -201,4 +201,76 @@ class MobileApiTest extends TestCase
         $this->withToken($adminToken)->deleteJson("/api/v1/admin/categories/{$catId}")
             ->assertStatus(200);
     }
+
+    public function test_mobile_api_synced_chatbot_translation_duplicates_before_after_and_gis(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::where('role', 'admin')->first();
+        $tourist = User::where('role', 'user')->first();
+        $category = \App\Models\ComplaintCategory::first();
+
+        $touristToken = $tourist->createToken('Mobile Tourist')->plainTextToken;
+        $adminToken = $admin->createToken('Mobile Officer')->plainTextToken;
+
+        // 1. Mobile AI Chatbot Q&A + Conversational Report
+        $this->postJson('/api/v1/chatbot/message', [
+            'message' => '陈旭年文化街几点关门？',
+            'locale' => 'zh',
+        ])->assertStatus(200)
+          ->assertJsonPath('intent', 'attraction_info')
+          ->assertJsonPath('language', 'zh');
+
+        $chatCreate = $this->withToken($touristToken)->post('/api/v1/chatbot/report', [
+            'description' => '陈旭年文化街路灯坏了，需要维修。',
+            'location' => 'Jalan Tan Hiok Nee',
+            'category_id' => $category->id,
+            'latitude' => 1.4571,
+            'longitude' => 103.7634,
+            'images' => [UploadedFile::fake()->image('mobile_lamp.jpg', 400, 400)],
+        ]);
+        $chatCreate->assertStatus(201)
+            ->assertJsonPath('data.source_language', 'zh');
+
+        $complaintId = $chatCreate->json('data.id');
+        $this->assertNotEmpty($chatCreate->json('data.translated_description_ms'));
+
+        // 2. Live 48h/100m duplicate check via Mobile API
+        $this->withToken($touristToken)->postJson('/api/v1/complaints/check-duplicates', [
+            'latitude' => 1.4572,
+            'longitude' => 103.7635,
+            'category_id' => $category->id,
+        ])->assertStatus(200)
+          ->assertJsonPath('found', true);
+
+        // 3. Admin Mobile API uploads After restoration photo & resolves complaint
+        app('auth')->forgetGuards();
+        $afterFile = UploadedFile::fake()->image('mobile_after.jpg', 400, 400);
+        $resolveRes = $this->withToken($adminToken)->post("/api/v1/admin/complaints/{$complaintId}/status", [
+            'status' => \App\Models\Complaint::STATUS_RESOLVED,
+            'remarks' => 'Pasukan MBJB telah membaiki lampu jalan.',
+            'resolution_caption' => 'Fixed via Mobile Officer App',
+            'after_images' => [$afterFile],
+        ]);
+        $resolveRes->assertStatus(200)
+            ->assertJsonPath('data.status', \App\Models\Complaint::STATUS_RESOLVED);
+
+        $evidences = $resolveRes->json('data.evidence');
+        $this->assertCount(2, $evidences);
+        $this->assertEquals('after', $evidences[1]['stage']);
+        $this->assertEquals('Fixed via Mobile Officer App', $evidences[1]['caption']);
+
+        $histories = $resolveRes->json('data.status_histories');
+        $lastHistory = end($histories);
+        $this->assertEquals('zh', $lastHistory['target_language']);
+        $this->assertNotEmpty($lastHistory['translated_remarks']);
+
+        // 4. Admin Mobile Dashboard returns GIS map_complaints & sla_overdue KPI
+        $this->withToken($adminToken)->getJson('/api/v1/admin/dashboard')
+            ->assertStatus(200)
+            ->assertJsonStructure([
+                'kpis' => ['sla_overdue'],
+                'map_complaints',
+            ]);
+    }
 }

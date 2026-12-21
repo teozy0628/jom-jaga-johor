@@ -33,7 +33,7 @@
         <!-- Navigation Links -->
         <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto">
             <div class="text-[10px] font-extrabold uppercase text-slate-500 px-3 pb-2 tracking-wider">
-                Operations & Analytics
+                {{ __('jjj.admin.ops_section') }}
             </div>
 
             <a href="{{ route('admin.dashboard') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.dashboard') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
@@ -47,7 +47,7 @@
             </a>
 
             <div class="text-[10px] font-extrabold uppercase text-slate-500 px-3 pt-6 pb-2 tracking-wider">
-                Jurisdiction & Directory
+                {{ __('jjj.admin.jurisdiction_section') }}
             </div>
 
             <a href="{{ route('admin.attractions.index') }}" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold transition {{ request()->routeIs('admin.attractions.*') ? 'bg-johor-blue text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800/60' }}">
@@ -66,7 +66,7 @@
             </a>
 
             <div class="text-[10px] font-extrabold uppercase text-slate-500 px-3 pt-6 pb-2 tracking-wider">
-                Portal Switching
+                {{ __('jjj.admin.switching_section') }}
             </div>
 
             <a href="{{ route('home') }}" target="_blank" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-amber-400 hover:bg-slate-800/60 transition">
@@ -123,7 +123,7 @@
 
                 <div class="flex items-center space-x-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="text-xs font-bold text-slate-600">Database Live</span>
+                    <span class="text-xs font-bold text-slate-600">{{ __('jjj.admin.db_live') }}</span>
                 </div>
             </div>
         </header>

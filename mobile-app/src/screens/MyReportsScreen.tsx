@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { Complaint, ComplaintStats } from '../types';
@@ -26,6 +27,7 @@ const STATUS_FILTERS = ['All', 'Pending', 'Under Review', 'In Progress', 'Resolv
 
 export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: Props) {
   const { user } = useAuth();
+  const { t } = useLocale();
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [stats, setStats] = useState<ComplaintStats | null>(null);
@@ -81,12 +83,12 @@ export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: 
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <View>
-            <Text style={styles.title}>My Reports</Text>
-            <Text style={styles.subtitle}>Total submitted: {stats?.total ?? 0}</Text>
+            <Text style={styles.title}>{t('my_reports_title')}</Text>
+            <Text style={styles.subtitle}>{t('total_submitted', { count: stats?.total ?? 0 })}</Text>
           </View>
           <TouchableOpacity style={styles.newBtn} onPress={onGoToReport}>
             <Ionicons name="add" size={16} color="#fff" />
-            <Text style={styles.newBtnText}>New</Text>
+            <Text style={styles.newBtnText}>{t('new_btn')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -97,7 +99,9 @@ export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: 
               style={[styles.pill, statusFilter === s && styles.pillActive]}
               onPress={() => setStatusFilter(s)}
             >
-              <Text style={[styles.pillText, statusFilter === s && styles.pillTextActive]}>{s}</Text>
+              <Text style={[styles.pillText, statusFilter === s && styles.pillTextActive]}>
+                {s === 'All' ? t('all') : t(`status_${s}`)}
+              </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>

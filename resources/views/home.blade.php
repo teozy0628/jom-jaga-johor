@@ -73,28 +73,28 @@
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
                             <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.total_cases') }}</p>
                             <p class="text-3xl font-extrabold text-amber-300 mt-1">{{ number_format($stats['total_complaints']) }}</p>
-                            <span class="text-[10px] text-slate-400">Public feedback received</span>
+                            <span class="text-[10px] text-slate-400">{{ __('jjj.home.total_cases_sub') }}</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
                             <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.resolved_cases') }}</p>
                             <p class="text-3xl font-extrabold text-emerald-400 mt-1">{{ number_format($stats['resolved_complaints']) }}</p>
-                            <span class="text-[10px] text-emerald-300">Council actions verified</span>
+                            <span class="text-[10px] text-emerald-300">{{ __('jjj.home.resolved_cases_sub') }}</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
                             <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.monitored_sites') }}</p>
                             <p class="text-3xl font-extrabold text-sky-300 mt-1">{{ number_format($stats['attractions_count']) }}</p>
-                            <span class="text-[10px] text-slate-400">Heritage & eco sites</span>
+                            <span class="text-[10px] text-slate-400">{{ __('jjj.home.monitored_sites_sub') }}</span>
                         </div>
                         <div class="bg-white/5 border border-white/10 rounded-2xl p-4">
                             <p class="text-xs text-slate-300 font-medium">{{ __('jjj.home.active_enforcements') }}</p>
                             <p class="text-3xl font-extrabold text-rose-300 mt-1">{{ number_format($stats['in_progress']) }}</p>
-                            <span class="text-[10px] text-slate-400">In remediation phase</span>
+                            <span class="text-[10px] text-slate-400">{{ __('jjj.home.active_enforcements_sub') }}</span>
                         </div>
                     </div>
 
                     <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
-                        <span><i class="fa-solid fa-clock text-amber-400 mr-1"></i> Average Response: <strong class="text-white">24 - 48 Hours</strong></span>
-                        <a href="{{ route('complaints.create') }}" class="text-amber-300 hover:underline font-bold">Report now &rarr;</a>
+                        <span><i class="fa-solid fa-clock text-amber-400 mr-1"></i> {{ __('jjj.home.avg_response') }} <strong class="text-white">{{ __('jjj.home.avg_response_val') }}</strong></span>
+                        <a href="{{ route('complaints.create') }}" class="text-amber-300 hover:underline font-bold">{{ __('jjj.home.report_now') }} &rarr;</a>
                     </div>
                 </div>
             </div>
@@ -106,9 +106,9 @@
 <!-- How It Works Section -->
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="text-center max-w-3xl mx-auto mb-12">
-        <h2 class="text-xs font-extrabold text-johor-blue uppercase tracking-widest">Simple 3-Step Process</h2>
-        <p class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">How Jom Jaga Johor Works</p>
-        <p class="text-sm text-slate-500 mt-2">Every citizen and visitor acts as an ambassador to preserve the historical charm of Johor.</p>
+        <h2 class="text-xs font-extrabold text-johor-blue uppercase tracking-widest">{{ __('jjj.home.how_eyebrow') }}</h2>
+        <p class="text-3xl font-extrabold text-slate-900 tracking-tight mt-1">{{ __('jjj.home.how_title') }}</p>
+        <p class="text-sm text-slate-500 mt-2">{{ __('jjj.home.how_sub') }}</p>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -116,9 +116,9 @@
             <div class="w-16 h-16 rounded-2xl bg-blue-50 text-johor-blue flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
                 <i class="fa-solid fa-camera-retro"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900 mt-5">1. Snap & Pin GPS</h3>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">{{ __('jjj.home.step1_title') }}</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-                Take clear photos of the defaced monument, damaged walkway, or litter. Our interactive map pinpoints the exact latitude and longitude.
+                {{ __('jjj.home.step1_desc') }}
             </p>
         </div>
 
@@ -126,9 +126,9 @@
             <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
                 <i class="fa-solid fa-arrows-split-up-and-left"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900 mt-5">2. Council Triage</h3>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">{{ __('jjj.home.step2_title') }}</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-                The complaint is routed directly to the relevant local municipal council (MBJB, MPBP, MPK, PTNJ, etc.) based on district jurisdiction.
+                {{ __('jjj.home.step2_desc') }}
             </p>
         </div>
 
@@ -136,9 +136,9 @@
             <div class="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto text-2xl group-hover:scale-110 transition">
                 <i class="fa-solid fa-square-check"></i>
             </div>
-            <h3 class="text-lg font-bold text-slate-900 mt-5">3. Live Status & Fix</h3>
+            <h3 class="text-lg font-bold text-slate-900 mt-5">{{ __('jjj.home.step3_title') }}</h3>
             <p class="text-xs text-slate-500 mt-2 leading-relaxed">
-                Track status transitions from Pending to Resolved with timestamped official audit remarks and notifications delivered in real-time.
+                {{ __('jjj.home.step3_desc') }}
             </p>
         </div>
     </div>
@@ -150,12 +150,12 @@
         
         <div class="flex flex-col md:flex-row md:items-end justify-between mb-10">
             <div>
-                <h2 class="text-xs font-extrabold text-johor-red uppercase tracking-widest">Heritage & Eco Landmarks</h2>
-                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">Featured Johor Attractions</p>
-                <p class="text-xs text-slate-500 mt-1">Discover key landmarks across Johor and keep them well-maintained.</p>
+                <h2 class="text-xs font-extrabold text-johor-red uppercase tracking-widest">{{ __('jjj.home.featured_eyebrow') }}</h2>
+                <p class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-1">{{ __('jjj.home.featured_title') }}</p>
+                <p class="text-xs text-slate-500 mt-1">{{ __('jjj.home.featured_sub') }}</p>
             </div>
             <a href="{{ route('attractions.index') }}" class="mt-4 md:mt-0 text-xs font-bold text-johor-blue hover:text-johor-dark flex items-center space-x-1">
-                <span>View all {{ $stats['attractions_count'] }} attractions</span>
+                <span>{{ __('jjj.home.view_all_attractions', ['count' => $stats['attractions_count']]) }}</span>
                 <i class="fa-solid fa-arrow-right"></i>
             </a>
         </div>
@@ -188,11 +188,11 @@
 
                     <div class="p-6 pt-0 border-t border-slate-100 flex items-center justify-between mt-2">
                         <a href="{{ route('attractions.show', $attraction) }}" class="text-xs font-bold text-slate-600 hover:text-johor-blue">
-                            Details
+                            {{ __('jjj.common.details') }}
                         </a>
                         <a href="{{ route('complaints.create', ['attraction_id' => $attraction->id]) }}" class="inline-flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-johor-red text-xs font-bold px-3 py-1.5 rounded-xl transition">
                             <i class="fa-solid fa-triangle-exclamation"></i>
-                            <span>Report Issue</span>
+                            <span>{{ __('jjj.nav.report_issue') }}</span>
                         </a>
                     </div>
                 </div>
@@ -206,14 +206,14 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <div class="bg-gradient-to-r from-johor-blue to-johor-red rounded-3xl p-8 md:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
         <div class="space-y-3 text-center md:text-left z-10">
-            <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">Johor Tourism Year 2026</span>
-            <h3 class="text-2xl sm:text-4xl font-extrabold tracking-tight">Help Keep Johor Beautiful & Safe</h3>
-            <p class="text-sm text-slate-100 max-w-xl">Every report makes a difference. Upload evidence with GPS pinning in under two minutes.</p>
+            <span class="text-xs font-extrabold uppercase tracking-widest text-amber-300">{{ __('jjj.home.initiative') }}</span>
+            <h3 class="text-2xl sm:text-4xl font-extrabold tracking-tight">{{ __('jjj.home.cta_banner_title') }}</h3>
+            <p class="text-sm text-slate-100 max-w-xl">{{ __('jjj.home.cta_banner_desc') }}</p>
         </div>
         <div class="z-10">
             <a href="{{ route('complaints.create') }}" class="inline-flex items-center space-x-2 bg-white text-slate-900 hover:bg-amber-300 font-extrabold text-sm px-8 py-4 rounded-2xl shadow-xl transition transform hover:scale-105">
                 <i class="fa-solid fa-plus-circle text-johor-red"></i>
-                <span>File A Complaint Now</span>
+                <span>{{ __('jjj.home.cta_banner_btn') }}</span>
             </a>
         </div>
     </div>

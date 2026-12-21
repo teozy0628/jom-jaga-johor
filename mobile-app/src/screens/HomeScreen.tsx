@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { Attraction, Complaint } from '../types';
@@ -22,10 +23,12 @@ interface Props {
   onNavigateTab: (tab: 'home' | 'attractions' | 'report' | 'reports' | 'profile') => void;
   onOpenComplaint: (complaintId: number, preloaded?: Complaint) => void;
   onReportAttraction: (attraction: Attraction) => void;
+  onOpenChatbot?: (initialPrompt?: string) => void;
 }
 
-export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction }: Props) {
+export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction, onOpenChatbot }: Props) {
   const { user, meta, refreshMeta } = useAuth();
+  const { t } = useLocale();
   const [refCode, setRefCode] = useState('');
   const [tracking, setTracking] = useState(false);
   const [trackedComplaint, setTrackedComplaint] = useState<Complaint | null>(null);
@@ -75,16 +78,14 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
       >
         <View style={styles.ribbon}>
           <Ionicons name="diamond" size={11} color="#FDE68A" />
-          <Text style={styles.ribbonText}>Johor Tourism Year 2026 Initiative</Text>
+          <Text style={styles.ribbonText}>{t('hero_badge')}</Text>
         </View>
 
         <Text style={styles.heroTitle}>
-          Preserve Our Heritage.{'\n'}
-          <Text style={styles.heroHighlight}>Jom Jaga Johor!</Text>
+          {t('hero_title_1')}{'\n'}
+          <Text style={styles.heroHighlight}>{t('hero_title_2')}</Text>
         </Text>
-        <Text style={styles.heroSubtitle}>
-          Spotted vandalism, broken heritage monuments, or dirty tourist facilities? Snap a photo, pin GPS, and notify local city councils instantly.
-        </Text>
+        <Text style={styles.heroSubtitle}>{t('hero_desc')}</Text>
 
         {/* Primary & Secondary Actions */}
         <View style={styles.heroActions}>
@@ -100,7 +101,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
             >
               <Ionicons name="camera" size={17} color="#fff" />
               <Text style={styles.primaryBtnText}>
-                {user ? 'Lodge a Complaint' : 'Sign In to Report'}
+                {t('cta_lodge')}
               </Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -110,7 +111,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
             onPress={() => onNavigateTab('attractions')}
           >
             <Ionicons name="map" size={17} color="#fff" />
-            <Text style={styles.secondaryBtnText}>Attractions</Text>
+            <Text style={styles.secondaryBtnText}>{t('cta_explore')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -118,33 +119,85 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
         <View style={styles.watchWidget}>
           <View style={styles.watchHeader}>
             <View>
-              <Text style={styles.watchTitle}>State Tourism Watch</Text>
-              <Text style={styles.watchSub}>10 Districts & 15 Local Councils Connected</Text>
+              <Text style={styles.watchTitle}>{t('watch_title')}</Text>
+              <Text style={styles.watchSub}>{t('watch_sub')}</Text>
             </View>
             <View style={styles.livePill}>
               <View style={styles.liveDot} />
-              <Text style={styles.liveText}>Live</Text>
+              <Text style={styles.liveText}>{t('watch_live')}</Text>
             </View>
           </View>
 
           <View style={styles.watchGrid}>
             <View style={styles.watchCell}>
-              <Text style={styles.watchLabel}>Total Cases</Text>
+              <Text style={styles.watchLabel}>{t('watch_total')}</Text>
               <Text style={[styles.watchVal, { color: '#FCD34D' }]}>{stats?.total_complaints ?? '—'}</Text>
             </View>
             <View style={styles.watchCell}>
-              <Text style={styles.watchLabel}>Resolved</Text>
+              <Text style={styles.watchLabel}>{t('watch_resolved')}</Text>
               <Text style={[styles.watchVal, { color: '#34D399' }]}>{stats?.resolved_complaints ?? '—'}</Text>
             </View>
             <View style={styles.watchCell}>
-              <Text style={styles.watchLabel}>Attractions</Text>
+              <Text style={styles.watchLabel}>{t('watch_sites')}</Text>
               <Text style={[styles.watchVal, { color: '#7DD3FC' }]}>{stats?.attractions_count ?? '—'}</Text>
             </View>
             <View style={styles.watchCell}>
-              <Text style={styles.watchLabel}>In Progress</Text>
+              <Text style={styles.watchLabel}>{t('watch_progress')}</Text>
               <Text style={[styles.watchVal, { color: '#FDA4AF' }]}>{stats?.in_progress ?? '—'}</Text>
             </View>
           </View>
+        </View>
+      </LinearGradient>
+
+      {/* Dedicated Non-Overlapping AI Chatbot Entry Card */}
+      <LinearGradient
+        colors={['#312E81', '#4338CA', '#1E3A8A']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.aiChatCard}
+      >
+        <View style={styles.aiChatTop}>
+          <View style={styles.aiAvatar}>
+            <Ionicons name="sparkles" size={18} color="#FDE68A" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <View style={styles.aiOnlineRow}>
+              <View style={styles.aiOnlineDot} />
+              <Text style={styles.aiCardBadge}>{t('ai_card_badge')}</Text>
+            </View>
+            <Text style={styles.aiCardTitle}>{t('ai_card_title')}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.aiOpenBtn}
+            activeOpacity={0.85}
+            onPress={() => onOpenChatbot?.()}
+          >
+            <Ionicons name="chatbubbles" size={14} color="#1E1B4B" />
+            <Text style={styles.aiOpenBtnText}>{t('ai_open_btn')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <Text style={styles.aiCardDesc}>{t('ai_card_desc')}</Text>
+
+        <View style={styles.aiChipsRow}>
+          <TouchableOpacity
+            style={styles.aiPromptChip}
+            onPress={() => onOpenChatbot?.(t('chat_q1'))}
+          >
+            <Ionicons name="help-circle-outline" size={13} color="#FDE68A" />
+            <Text style={styles.aiPromptText} numberOfLines={1}>
+              {t('chat_q1')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.aiPromptChip}
+            onPress={() => onOpenChatbot?.(t('chat_q2'))}
+          >
+            <Ionicons name="construct-outline" size={13} color="#93C5FD" />
+            <Text style={styles.aiPromptText} numberOfLines={1}>
+              {t('chat_q2')}
+            </Text>
+          </TouchableOpacity>
         </View>
       </LinearGradient>
 
@@ -152,16 +205,16 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
       <View style={styles.card}>
         <View style={styles.cardHeader}>
           <Ionicons name="receipt-outline" size={20} color={COLORS.johorBlue} />
-          <Text style={styles.cardTitle}>Public Case Tracker</Text>
+          <Text style={styles.cardTitle}>{t('track_title')}</Text>
         </View>
         <Text style={styles.cardHint}>
-          Already have a Complaint Reference ID? Track live municipal council progress without signing in.
+          {t('track_hint')}
         </Text>
 
         <View style={styles.searchRow}>
           <TextInput
             style={styles.searchInput}
-            placeholder="e.g. CMP-2026-0001"
+            placeholder={t('track_placeholder')}
             autoCapitalize="characters"
             value={refCode}
             onChangeText={setRefCode}
@@ -174,7 +227,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
             {tracking ? (
               <ActivityIndicator size="small" color="#0F172A" />
             ) : (
-              <Text style={styles.trackBtnText}>Track</Text>
+              <Text style={styles.trackBtnText}>{t('track_btn')}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -215,8 +268,8 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
 
       {/* Web-Matched: Simple 3-Step Process */}
       <View style={styles.sectionBlock}>
-        <Text style={styles.eyebrowBlue}>SIMPLE 3-STEP PROCESS</Text>
-        <Text style={styles.sectionHeading}>How Jom Jaga Johor Works</Text>
+        <Text style={styles.eyebrowBlue}>{t('how_eyebrow')}</Text>
+        <Text style={styles.sectionHeading}>{t('how_title')}</Text>
         <Text style={styles.sectionSub}>
           Every citizen and visitor acts as an ambassador to preserve the historical charm of Johor.
         </Text>
@@ -227,10 +280,8 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
               <Ionicons name="camera" size={22} color={COLORS.johorBlue} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.stepTitle}>1. Snap & Pin GPS</Text>
-              <Text style={styles.stepDesc}>
-                Take clear photos of the defaced monument or damaged facility. GPS pinpoints the exact coordinates.
-              </Text>
+              <Text style={styles.stepTitle}>{t('step1_title')}</Text>
+              <Text style={styles.stepDesc}>{t('step1_desc')}</Text>
             </View>
           </View>
 
@@ -239,10 +290,8 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
               <Ionicons name="sparkles" size={22} color="#D97706" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.stepTitle}>2. AI & Council Triage</Text>
-              <Text style={styles.stepDesc}>
-                AI auto-classifies the issue and routes directly to the relevant municipal council (MBJB, MPBP, MPK, etc.).
-              </Text>
+              <Text style={styles.stepTitle}>{t('step2_title')}</Text>
+              <Text style={styles.stepDesc}>{t('step2_desc')}</Text>
             </View>
           </View>
 
@@ -251,10 +300,8 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction 
               <Ionicons name="checkmark-done-circle" size={22} color={COLORS.success} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.stepTitle}>3. Live Status & Fix</Text>
-              <Text style={styles.stepDesc}>
-                Track status transitions from Pending to Resolved with timestamped audit remarks and live notifications.
-              </Text>
+              <Text style={styles.stepTitle}>{t('step3_title')}</Text>
+              <Text style={styles.stepDesc}>{t('step3_desc')}</Text>
             </View>
           </View>
         </View>
@@ -583,4 +630,58 @@ const styles = StyleSheet.create({
     borderRadius: 13,
   },
   ctaBtnText: { fontSize: 12, fontWeight: '900', color: '#0F172A' },
+  aiChatCard: {
+    borderRadius: 20,
+    padding: 15,
+    gap: 10,
+    shadowColor: '#312E81',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  aiChatTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  aiAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(253,230,138,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiOnlineRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  aiOnlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
+  aiCardBadge: { fontSize: 9.5, fontWeight: '900', color: '#FDE68A', letterSpacing: 0.6 },
+  aiCardTitle: { fontSize: 14.5, fontWeight: '900', color: '#fff', marginTop: 1 },
+  aiOpenBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FDE68A',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 11,
+  },
+  aiOpenBtnText: { fontSize: 11, fontWeight: '900', color: '#1E1B4B' },
+  aiCardDesc: { fontSize: 11.5, color: '#E0E7FF', lineHeight: 16 },
+  aiChipsRow: { flexDirection: 'row', gap: 8 },
+  aiPromptChip: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 7,
+  },
+  aiPromptText: { flex: 1, fontSize: 10.5, fontWeight: '700', color: '#F8FAFC' },
 });

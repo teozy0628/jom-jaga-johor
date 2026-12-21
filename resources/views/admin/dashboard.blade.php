@@ -34,61 +34,61 @@
         <!-- Total -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between text-slate-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Total Reports</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.admin.total_reports') }}</span>
                 <i class="fa-solid fa-folder-open text-slate-400"></i>
             </div>
             <p class="text-2xl font-extrabold text-slate-900">{{ number_format($kpis['total']) }}</p>
-            <span class="text-[10px] text-slate-400">All registered cases</span>
+            <span class="text-[10px] text-slate-400">{{ __('jjj.admin.all_registered') }}</span>
         </div>
 
         <!-- Pending -->
         <div class="bg-amber-50/60 rounded-2xl p-4 border border-amber-200 shadow-sm">
             <div class="flex items-center justify-between text-amber-600 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Pending</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.statuses.Pending') }}</span>
                 <i class="fa-solid fa-clock-rotate-left"></i>
             </div>
             <p class="text-2xl font-extrabold text-amber-900">{{ number_format($kpis['pending']) }}</p>
-            <span class="text-[10px] text-amber-700">Requires triage</span>
+            <span class="text-[10px] text-amber-700">{{ __('jjj.admin.requires_triage') }}</span>
         </div>
 
         <!-- Under Review -->
         <div class="bg-sky-50/60 rounded-2xl p-4 border border-sky-200 shadow-sm">
             <div class="flex items-center justify-between text-sky-600 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Under Review</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.statuses.Under Review') }}</span>
                 <i class="fa-solid fa-magnifying-glass"></i>
             </div>
             <p class="text-2xl font-extrabold text-sky-900">{{ number_format($kpis['under_review']) }}</p>
-            <span class="text-[10px] text-sky-700">In verification</span>
+            <span class="text-[10px] text-sky-700">{{ __('jjj.admin.in_verification') }}</span>
         </div>
 
         <!-- In Progress -->
         <div class="bg-indigo-50/60 rounded-2xl p-4 border border-indigo-200 shadow-sm">
             <div class="flex items-center justify-between text-indigo-600 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">In Progress</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.statuses.In Progress') }}</span>
                 <i class="fa-solid fa-person-digging"></i>
             </div>
             <p class="text-2xl font-extrabold text-indigo-900">{{ number_format($kpis['in_progress']) }}</p>
-            <span class="text-[10px] text-indigo-700">Council dispatched</span>
+            <span class="text-[10px] text-indigo-700">{{ __('jjj.admin.council_dispatched') }}</span>
         </div>
 
         <!-- Resolved -->
         <div class="bg-emerald-50/60 rounded-2xl p-4 border border-emerald-200 shadow-sm">
             <div class="flex items-center justify-between text-emerald-600 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Resolved</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.statuses.Resolved') }}</span>
                 <i class="fa-solid fa-circle-check"></i>
             </div>
             <p class="text-2xl font-extrabold text-emerald-900">{{ number_format($kpis['resolved']) }}</p>
-            <span class="text-[10px] text-emerald-700">Restored & closed</span>
+            <span class="text-[10px] text-emerald-700">{{ __('jjj.admin.restored_closed') }}</span>
         </div>
 
         <!-- Resolution Rate -->
         <div class="bg-gradient-to-br from-johor-blue to-johor-dark text-white rounded-2xl p-4 shadow-sm">
             <div class="flex items-center justify-between text-amber-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider">Clearance</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider">{{ __('jjj.admin.clearance') }}</span>
                 <i class="fa-solid fa-percent"></i>
             </div>
             <p class="text-2xl font-extrabold text-white">{{ $kpis['resolution_rate'] }}%</p>
-            <span class="text-[10px] text-slate-300">Resolution efficiency</span>
+            <span class="text-[10px] text-slate-300">{{ __('jjj.admin.resolution_efficiency') }}</span>
         </div>
 
     </div>
@@ -162,8 +162,8 @@
         <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-sm font-extrabold text-slate-900">Monthly Inflow vs Resolution Trend</h2>
-                    <p class="text-xs text-slate-400">Total complaints lodged against issues successfully rectified</p>
+                    <h2 class="text-sm font-extrabold text-slate-900">{{ __('jjj.admin.trend_title') }}</h2>
+                    <p class="text-xs text-slate-400">{{ __('jjj.admin.trend_sub') }}</p>
                 </div>
                 <span class="text-xs font-bold text-slate-400"><i class="fa-solid fa-calendar-days mr-1"></i> Past 6 Months</span>
             </div>
@@ -176,10 +176,10 @@
         <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-sm font-extrabold text-slate-900">Issue Category Distribution</h2>
-                    <p class="text-xs text-slate-400">Classification breakdown of vandalism & defects</p>
+                    <h2 class="text-sm font-extrabold text-slate-900">{{ __('jjj.admin.category_chart_title') }}</h2>
+                    <p class="text-xs text-slate-400">{{ __('jjj.admin.category_chart_sub') }}</p>
                 </div>
-                <span class="text-xs font-bold text-slate-400"><i class="fa-solid fa-chart-pie mr-1"></i> Share</span>
+                <span class="text-xs font-bold text-slate-400"><i class="fa-solid fa-chart-pie mr-1"></i> %</span>
             </div>
             <div class="h-72 flex items-center justify-center">
                 <canvas id="categoryDoughnutChart"></canvas>
@@ -190,8 +190,8 @@
         <div class="lg:col-span-12 bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
             <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
                 <div>
-                    <h2 class="text-sm font-extrabold text-slate-900">Complaints Volume by District Jurisdiction</h2>
-                    <p class="text-xs text-slate-400">Comparison across the 10 administrative districts of Johor</p>
+                    <h2 class="text-sm font-extrabold text-slate-900">{{ __('jjj.admin.district_chart_title') }}</h2>
+                    <p class="text-xs text-slate-400">{{ __('jjj.admin.district_chart_sub') }}</p>
                 </div>
             </div>
             <div class="h-64">
@@ -205,11 +205,11 @@
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-6 border-b border-slate-100 flex items-center justify-between">
             <div>
-                <h2 class="text-base font-extrabold text-slate-900">Recent Complaints Queue</h2>
-                <p class="text-xs text-slate-400">Latest incident submissions awaiting review or in active remediation</p>
+                <h2 class="text-base font-extrabold text-slate-900">{{ __('jjj.admin.recent_queue_title') }}</h2>
+                <p class="text-xs text-slate-400">{{ __('jjj.admin.recent_queue_sub') }}</p>
             </div>
             <a href="{{ route('admin.complaints.index') }}" class="text-xs font-bold text-johor-blue hover:text-johor-dark flex items-center space-x-1">
-                <span>View Full Intake Queue</span>
+                <span>{{ __('jjj.admin.view_full_queue') }}</span>
                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
             </a>
         </div>
@@ -263,7 +263,7 @@
                             </td>
                             <td class="py-4 px-6 text-right">
                                 <a href="{{ route('admin.complaints.show', $c) }}" class="inline-flex items-center space-x-1 bg-slate-100 hover:bg-johor-blue hover:text-white text-slate-700 font-bold px-3 py-1.5 rounded-lg transition text-[11px]">
-                                    <span>Review</span>
+                                    <span>{{ __('jjj.admin.review') }}</span>
                                     <i class="fa-solid fa-chevron-right text-[9px]"></i>
                                 </a>
                             </td>

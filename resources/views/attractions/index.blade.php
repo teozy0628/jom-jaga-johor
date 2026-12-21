@@ -5,8 +5,8 @@
 @section('content')
 <div class="bg-slate-900 text-white py-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 class="text-3xl font-extrabold tracking-tight">Johor Tourist Attractions Directory</h1>
-        <p class="text-sm text-slate-300 mt-2">Explore historical landmarks, cultural districts, and eco-parks across all 10 districts of Johor.</p>
+        <h1 class="text-3xl font-extrabold tracking-tight">{{ __('jjj.attractions.title') }}</h1>
+        <p class="text-sm text-slate-300 mt-2">{{ __('jjj.attractions.subtitle') }}</p>
     </div>
 </div>
 
@@ -18,9 +18,9 @@
             
             <!-- District Filter -->
             <div class="w-full md:w-64">
-                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Filter by District</label>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.attractions.filter_district') }}</label>
                 <select name="district" onchange="this.form.submit()" class="w-full text-xs font-semibold px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
-                    <option value="">All Johor Districts (10)</option>
+                    <option value="">{{ __('jjj.attractions.all_districts') }}</option>
                     @foreach($districts as $district)
                         <option value="{{ $district->id }}" {{ request('district') == $district->id ? 'selected' : '' }}>
                             {{ $district->district_name }}
@@ -31,12 +31,12 @@
 
             <!-- Keyword Search -->
             <div class="flex-1">
-                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Search Attraction or Location</label>
+                <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.attractions.search_label') }}</label>
                 <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                         <i class="fa-solid fa-magnifying-glass text-xs"></i>
                     </div>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="e.g. Sultan Ibrahim, Tanjung Piai, Gunung Ledang..."
+                    <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('jjj.attractions.search_placeholder') }}"
                         class="w-full pl-9 pr-3 py-2.5 text-xs rounded-xl border border-slate-300 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
                 </div>
             </div>
@@ -44,11 +44,11 @@
             <!-- Submit Button -->
             <div class="flex items-end space-x-2">
                 <button type="submit" class="bg-johor-blue hover:bg-johor-dark text-white font-bold text-xs px-5 py-2.5 rounded-xl transition">
-                    Filter
+                    {{ __('jjj.common.filter') }}
                 </button>
                 @if(request()->hasAny(['district', 'search']))
                     <a href="{{ route('attractions.index') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs px-3 py-2.5 rounded-xl transition">
-                        Reset
+                        {{ __('jjj.common.reset') }}
                     </a>
                 @endif
             </div>
@@ -91,21 +91,21 @@
 
                 <div class="p-6 pt-0 border-t border-slate-100 flex items-center justify-between mt-3">
                     <a href="{{ route('attractions.show', $attraction) }}" class="text-xs font-bold text-slate-600 hover:text-johor-blue flex items-center space-x-1">
-                        <span>Attraction Info</span>
+                        <span>{{ __('jjj.attractions.attraction_info') }}</span>
                         <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </a>
                     <a href="{{ route('complaints.create', ['attraction_id' => $attraction->id]) }}" class="inline-flex items-center space-x-1.5 bg-rose-50 hover:bg-rose-100 text-johor-red text-xs font-bold px-3 py-1.5 rounded-xl transition">
                         <i class="fa-solid fa-triangle-exclamation"></i>
-                        <span>Report Issue</span>
+                        <span>{{ __('jjj.nav.report_issue') }}</span>
                     </a>
                 </div>
             </div>
         @empty
             <div class="col-span-3 bg-white rounded-3xl p-12 text-center border border-slate-200">
                 <i class="fa-solid fa-compass text-4xl text-slate-300 mb-3"></i>
-                <h3 class="text-base font-bold text-slate-700">No attractions found</h3>
-                <p class="text-xs text-slate-400 mt-1">Try adjusting your district filter or search keywords.</p>
-                <a href="{{ route('attractions.index') }}" class="inline-block mt-4 text-xs font-bold text-johor-blue hover:underline">Clear all filters</a>
+                <h3 class="text-base font-bold text-slate-700">{{ __('jjj.attractions.empty_title') }}</h3>
+                <p class="text-xs text-slate-400 mt-1">{{ __('jjj.attractions.empty_desc') }}</p>
+                <a href="{{ route('attractions.index') }}" class="inline-block mt-4 text-xs font-bold text-johor-blue hover:underline">{{ __('jjj.attractions.clear_filters') }}</a>
             </div>
         @endforelse
     </div>

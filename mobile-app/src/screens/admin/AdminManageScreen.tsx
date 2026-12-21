@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 import { api } from '../../services/api';
 import { COLORS } from '../../theme/colors';
 import type { AdminResourcesData, Attraction, Authority, Category } from '../../types';
@@ -21,6 +22,7 @@ type SubTab = 'attractions' | 'authorities' | 'categories';
 
 export function AdminManageScreen() {
   const { refreshMeta } = useAuth();
+  const { t } = useLocale();
   const [subTab, setSubTab] = useState<SubTab>('attractions');
   const [resources, setResources] = useState<AdminResourcesData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -157,10 +159,10 @@ export function AdminManageScreen() {
       {/* Header & Segmented Switcher */}
       <View style={styles.header}>
         <View style={styles.rowBetween}>
-          <Text style={styles.heading}>Directory Management</Text>
+          <Text style={styles.heading}>{t('admin_manage_title')}</Text>
           <TouchableOpacity style={styles.addBtn} onPress={openCreate}>
             <Ionicons name="add" size={16} color="#fff" />
-            <Text style={styles.addBtnText}>Add New</Text>
+            <Text style={styles.addBtnText}>{t('admin_add_new')}</Text>
           </TouchableOpacity>
         </View>
 

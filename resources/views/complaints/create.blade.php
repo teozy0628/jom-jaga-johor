@@ -25,7 +25,7 @@
             <div>
                 <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center mb-4 text-johor-blue">
                     <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">1</span>
-                    Issue Classification & Landmark
+                    {{ __('jjj.create.step1') }}
                 </h2>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -34,18 +34,18 @@
                     <div>
                         <div class="flex items-center justify-between mb-1.5">
                             <label for="category_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                                Complaint Category
+                                {{ __('jjj.create.category_label') }}
                             </label>
                             <span class="inline-flex items-center space-x-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
                                 <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                <span>AI Auto-Classify Ready</span>
+                                <span>{{ __('jjj.create.ai_ready') }}</span>
                             </span>
                         </div>
                         <input type="hidden" id="auto_classify" name="auto_classify" value="{{ old('category_id') ? '0' : '1' }}">
                         <select id="category_id" name="category_id"
                             onchange="document.getElementById('auto_classify').value = this.value ? '0' : '1';"
                             class="w-full text-sm rounded-xl border @error('category_id') border-red-500 @else border-slate-300 @enderror px-3 py-2.5 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
-                            <option value="">✨ Let AI Auto-Detect Category (Recommended)</option>
+                            <option value="">{{ __('jjj.create.auto_detect_option') }}</option>
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
                                     {{ $category->category_name }}
@@ -61,11 +61,11 @@
                     <!-- Tourist Attraction (Optional) -->
                     <div>
                         <label for="attraction_id" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            Associated Tourist Attraction (Optional)
+                            {{ __('jjj.create.attraction_label') }}
                         </label>
                         <select id="attraction_id" name="attraction_id"
                             class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
-                            <option value="">-- General / Other Attraction in Johor --</option>
+                            <option value="">{{ __('jjj.create.attraction_none') }}</option>
                             @foreach($districts as $district)
                                 <optgroup label="District: {{ $district->district_name }}">
                                     @foreach($district->touristAttractions as $attraction)
@@ -89,11 +89,11 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-3 gap-2">
                     <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center text-johor-blue">
                         <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">2</span>
-                        GPS Location & Map Pinning
+                        {{ __('jjj.create.step2') }}
                     </h2>
                     <button type="button" id="btnGeolocate" class="inline-flex items-center space-x-1.5 text-xs font-bold text-johor-blue hover:text-johor-dark bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition self-start sm:self-auto">
                         <i class="fa-solid fa-location-crosshairs text-blue-600"></i>
-                        <span>Use My Current Location</span>
+                        <span>{{ __('jjj.create.use_location') }}</span>
                     </button>
                 </div>
                 
@@ -111,20 +111,20 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                     <div class="md:col-span-1">
-                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Pinned Latitude</label>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.create.lat_label') }}</label>
                         <input type="text" id="latitude" name="latitude" value="{{ old('latitude', '1.4927000') }}" required readonly
                             class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-700">
                         @error('latitude') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="md:col-span-1">
-                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Pinned Longitude</label>
+                        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">{{ __('jjj.create.lng_label') }}</label>
                         <input type="text" id="longitude" name="longitude" value="{{ old('longitude', '103.7414000') }}" required readonly
                             class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl text-slate-700">
                         @error('longitude') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div class="md:col-span-1">
                         <label for="location" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">
-                            Address / Landmark Name <span class="text-red-500">*</span>
+                            {{ __('jjj.create.addr_label') }} <span class="text-red-500">*</span>
                         </label>
                         <input type="text" id="location" name="location" value="{{ old('location', $selectedAttraction?->location) }}" required
                             placeholder="e.g. Jalan Tan Hiok Nee, Johor Bahru"
@@ -155,16 +155,16 @@
             <div class="border-t border-slate-100 pt-6">
                 <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center mb-1 text-johor-blue">
                     <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">3</span>
-                    Evidence Photo Uploads (Max 5 Images) <span class="text-red-500 ml-1">*</span>
+                    {{ __('jjj.create.step3') }} <span class="text-red-500 ml-1">*</span>
                 </h2>
-                <p class="text-xs text-slate-500 mb-3">Upload clear photos showing the damage, context, and immediate surroundings (JPEG, PNG, WEBP — up to 5MB each).</p>
+                <p class="text-xs text-slate-500 mb-3">{{ __('jjj.create.dropzone_sub') }}</p>
 
                 <div class="border-2 border-dashed border-slate-300 hover:border-johor-blue rounded-2xl p-6 text-center transition bg-slate-50/50 cursor-pointer" onclick="document.getElementById('evidenceInput').click()">
                     <input type="file" id="evidenceInput" name="images[]" multiple accept="image/jpeg,image/png,image/jpg,image/webp" required class="hidden" onchange="handleFilePreview(this)">
                     <div class="space-y-2">
                         <i class="fa-solid fa-cloud-arrow-up text-3xl text-johor-blue"></i>
-                        <p class="text-xs font-bold text-slate-700">Click to select photos or drag & drop files here</p>
-                        <p class="text-[11px] text-slate-400">At least 1 photo required. Up to 5 photos allowed.</p>
+                        <p class="text-xs font-bold text-slate-700">{{ __('jjj.create.dropzone_title') }}</p>
+                        <p class="text-[11px] text-slate-400">{{ __('jjj.create.dropzone_sub') }}</p>
                     </div>
                 </div>
 
@@ -180,15 +180,15 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-1 gap-2">
                     <h2 class="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center text-johor-blue">
                         <span class="w-6 h-6 rounded-full bg-blue-100 text-johor-blue flex items-center justify-center mr-2 text-xs font-bold">4</span>
-                        Detailed Description & Observations <span class="text-red-500 ml-1">*</span>
+                        {{ __('jjj.create.step4') }} <span class="text-red-500 ml-1">*</span>
                     </h2>
                     <button type="button" id="btnAiAnalyze"
                         class="inline-flex items-center space-x-1.5 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 px-3.5 py-1.5 rounded-xl shadow-sm transition self-start sm:self-auto">
                         <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>Preview AI Classification & Routing</span>
+                        <span>{{ __('jjj.create.ai_preview_btn') }}</span>
                     </button>
                 </div>
-                <p class="text-xs text-slate-500 mb-3">Provide full context in English, Bahasa Melayu, or Chinese (e.g. paint type, structural hazard, observation time).</p>
+                <p class="text-xs text-slate-500 mb-3">{{ __('jjj.create.desc_hint') }}</p>
 
                 <textarea id="description" name="description" rows="4" required minlength="10"
                     placeholder="Describe the historical defacement or maintenance defect in detail..."
@@ -228,11 +228,11 @@
             <!-- Submit Button Bar -->
             <div class="border-t border-slate-200 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <a href="{{ route('home') }}" class="text-xs font-bold text-slate-500 hover:text-slate-800">
-                    &larr; Cancel and return home
+                    &larr; {{ __('jjj.create.cancel_home') }}
                 </a>
                 <button type="submit" id="btnSubmitComplaint" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-gradient-to-r from-johor-red to-red-600 hover:from-red-600 hover:to-red-700 text-white font-extrabold px-8 py-3.5 rounded-xl shadow-lg hover:shadow-xl transition transform hover:-translate-y-0.5 text-sm">
                     <i class="fa-solid fa-paper-plane"></i>
-                    <span>Submit Tourism Complaint</span>
+                    <span>{{ __('jjj.create.submit_btn') }}</span>
                 </button>
             </div>
 

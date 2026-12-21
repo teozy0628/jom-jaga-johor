@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
+import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { Complaint } from '../types';
@@ -30,6 +31,7 @@ export function ComplaintDetailScreen({
   isPublicTrack = false,
   onBack,
 }: Props) {
+  const { t } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
   const [loading, setLoading] = useState(!initialComplaint?.status_histories);
 
@@ -92,6 +94,12 @@ export function ComplaintDetailScreen({
           <View style={styles.badgeRow}>
             <StatusBadge status={complaint.status} label={complaint.status_label} />
             <PriorityBadge priority={complaint.ai_triage?.priority} />
+            {complaint.sla?.is_overdue && (
+              <View style={styles.slaChip}>
+                <Ionicons name="time" size={11} color="#fff" />
+                <Text style={styles.slaChipText}>{t('sla_overdue')}</Text>
+              </View>
+            )}
           </View>
           <Text style={styles.categoryTitle}>{complaint.category?.name || 'Tourism Issue'}</Text>
           <Text style={styles.dateText}>
@@ -128,6 +136,16 @@ export function ComplaintDetailScreen({
             })}
           </View>
         </View>
+
+        {/* Linked Master Duplicate Banner */}
+        {complaint.parent_complaint && (
+          <View style={styles.dupMasterCard}>
+            <Ionicons name="link" size={16} color="#6D28D9" />
+            <Text style={styles.dupMasterText}>
+              {t('dup_master_banner', { no: complaint.parent_complaint.complaint_no })}
+            </Text>
+          </View>
+        )}
 
         {/* AI Triage Insights */}
         {complaint.ai_triage?.reasoning && (
@@ -192,19 +210,55 @@ export function ComplaintDetailScreen({
           )}
         </View>
 
-        {/* Evidence Photos */}
-        {complaint.evidence && complaint.evidence.length > 0 && (
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>
-              Evidence Photos ({complaint.evidence.length})
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {complaint.evidence.map((ev) => (
-                <Image key={ev.id} source={{ uri: ev.url }} style={styles.evidenceImg} />
-              ))}
-            </ScrollView>
-          </View>
-        )}
+        {/* Before & After Restoration Photos */}
+        {(() => {
+          const allEv = complaint.evidence ?? [];
+          const beforeEv = allEv.filter((e) => (e.stage ?? 'before') === 'before');
+          const ownAfterEv = allEv.filter((e) => e.stage === 'after');
+          const afterEv = ownAfterEv.length > 0 ? ownAfterEv : (complaint.parent_complaint?.after_evidence ?? []);
+          return (
+            <View style={styles.card}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>{t('before_after_title')}</Text>
+                {afterEv.length > 0 && (
+                  <View style={styles.verifiedBadge}>
+                    <Ionicons name="checkmark-circle" size={12} color="#065F46" />
+                    <Text style={styles.verifiedText}>{t('verified_badge')}</Text>
+                  </View>
+                )}
+              </View>
+
+              <Text style={styles.stageLabelRose}>{t('before_label')} ({beforeEv.length})</Text>
+              {beforeEv.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginBottom: 12 }}>
+                  {beforeEv.map((ev) => (
+                    <Image key={ev.id} source={{ uri: ev.url }} style={[styles.evidenceImg, { borderWidth: 1.5, borderColor: '#FECDD3' }]} />
+                  ))}
+                </ScrollView>
+              ) : (
+                <Text style={[styles.councilDistrict, { marginBottom: 10 }]}>—</Text>
+              )}
+
+              <Text style={styles.stageLabelEmerald}>{t('after_label')} ({afterEv.length})</Text>
+              {afterEv.length > 0 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                  {afterEv.map((ev) => (
+                    <View key={ev.id} style={{ width: 128 }}>
+                      <Image source={{ uri: ev.url }} style={[styles.evidenceImg, { width: 128, borderWidth: 2, borderColor: '#6EE7B7' }]} />
+                      {ev.caption && (
+                        <Text style={styles.captionText} numberOfLines={2}>{ev.caption}</Text>
+                      )}
+                    </View>
+                  ))}
+                </ScrollView>
+              ) : (
+                <View style={styles.noAfterBox}>
+                  <Text style={styles.noAfterText}>{t('no_after')}</Text>
+                </View>
+              )}
+            </View>
+          );
+        })()}
 
         {/* Audit Timeline */}
         {complaint.status_histories && complaint.status_histories.length > 0 && (
@@ -220,6 +274,12 @@ export function ComplaintDetailScreen({
                     </Text>
                   </View>
                   {h.remarks && <Text style={styles.historyRemarks}>{h.remarks}</Text>}
+                  {h.translated_remarks && h.translated_remarks !== h.remarks && (
+                    <View style={styles.translatedBox}>
+                      <Text style={styles.translatedTag}>🌐 {t('ai_native_reply')}</Text>
+                      <Text style={styles.translatedText}>{h.translated_remarks}</Text>
+                    </View>
+                  )}
                   {h.updated_by && (
                     <Text style={styles.historyUser}>Updated by {h.updated_by}</Text>
                   )}
@@ -321,4 +381,60 @@ const styles = StyleSheet.create({
   historyDate: { fontSize: 10, color: COLORS.textMuted },
   historyRemarks: { fontSize: 12, color: '#475569', marginTop: 4, lineHeight: 17 },
   historyUser: { fontSize: 10, color: COLORS.textMuted, marginTop: 4 },
+  slaChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#DC2626',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  slaChipText: { color: '#fff', fontSize: 10, fontWeight: '900' },
+  dupMasterCard: {
+    backgroundColor: '#F5F3FF',
+    borderWidth: 1,
+    borderColor: '#DDD6FE',
+    borderRadius: 16,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dupMasterText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#4C1D95', lineHeight: 17 },
+  verifiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  verifiedText: { fontSize: 10, fontWeight: '800', color: '#065F46' },
+  stageLabelRose: { fontSize: 11, fontWeight: '800', color: '#BE123C', marginBottom: 6 },
+  stageLabelEmerald: { fontSize: 11, fontWeight: '800', color: '#047857', marginBottom: 6 },
+  captionText: { fontSize: 10, color: '#065F46', fontWeight: '700', marginTop: 4 },
+  noAfterBox: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+  },
+  noAfterText: { fontSize: 11, color: COLORS.textMuted, textAlign: 'center' },
+  translatedBox: {
+    marginTop: 8,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: 10,
+    padding: 9,
+  },
+  translatedTag: { fontSize: 10, fontWeight: '800', color: COLORS.indigo, marginBottom: 2 },
+  translatedText: { fontSize: 12, color: '#1E1B4B', lineHeight: 17 },
 });

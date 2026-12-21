@@ -11,7 +11,7 @@
             <div class="flex items-center space-x-2">
                 <a href="{{ route('complaints.index') }}" class="text-xs font-bold text-slate-500 hover:text-johor-blue flex items-center space-x-1">
                     <i class="fa-solid fa-arrow-left text-[10px]"></i>
-                    <span>Back to Reports</span>
+                    <span>{{ __('jjj.complaints.back_to_reports') }}</span>
                 </a>
                 <span class="text-slate-300">•</span>
                 <span class="text-xs text-slate-400">Lodged on {{ $complaint->created_at->format('M d, Y') }}</span>
@@ -35,26 +35,26 @@
             <button onclick="navigator.clipboard.writeText('{{ $complaint->complaint_no }}'); alert('Reference number copied!');"
                 class="inline-flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl transition">
                 <i class="fa-regular fa-copy"></i>
-                <span>Copy Ref No</span>
+                <span>{{ __('jjj.complaints.copy_ref') }}</span>
             </button>
             <a href="{{ route('complaints.track', ['reference' => $complaint->complaint_no]) }}" target="_blank"
                 class="inline-flex items-center space-x-1.5 bg-blue-50 hover:bg-blue-100 text-johor-blue text-xs font-bold px-4 py-2.5 rounded-xl transition">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                <span>Public Tracker Link</span>
+                <span>{{ __('jjj.complaints.public_tracker_link') }}</span>
             </a>
         </div>
     </div>
 
     <!-- Real-Time Status Timeline Stepper -->
     <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm mb-8">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-6">Real-Time Status Progression</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-6">{{ __('jjj.complaints.progression_title') }}</h2>
 
         @php
             $stages = [
-                'Pending' => ['label' => 'Received', 'desc' => 'Lodged via portal'],
-                'Under Review' => ['label' => 'Under Review', 'desc' => 'Triage & verification'],
-                'In Progress' => ['label' => 'In Progress', 'desc' => 'Remediation dispatched'],
-                'Resolved' => ['label' => 'Resolved', 'desc' => 'Heritage restored'],
+                'Pending' => ['label' => __('jjj.statuses.Pending'), 'desc' => ''],
+                'Under Review' => ['label' => __('jjj.statuses.Under Review'), 'desc' => ''],
+                'In Progress' => ['label' => __('jjj.statuses.In Progress'), 'desc' => ''],
+                'Resolved' => ['label' => __('jjj.statuses.Resolved'), 'desc' => ''],
             ];
 
             $statusRank = [
@@ -124,22 +124,22 @@
             <!-- Complaint Details Card -->
             <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-3">
-                    Incident Particulars
+                    {{ __('jjj.complaints.incident_particulars') }}
                 </h3>
 
                 <div class="grid grid-cols-2 gap-4 text-xs">
                     <div>
-                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">Category</span>
+                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">{{ __('jjj.common.category') }}</span>
                         <span class="font-bold text-slate-800 text-sm mt-0.5 block">{{ $complaint->category->category_name }}</span>
                     </div>
                     <div>
-                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">Registered Landmark</span>
+                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">{{ __('jjj.complaints.registered_landmark') }}</span>
                         <span class="font-bold text-slate-800 text-sm mt-0.5 block">
                             {{ $complaint->attraction ? $complaint->attraction->attraction_name : 'General Public Location' }}
                         </span>
                     </div>
                     <div class="col-span-2">
-                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">Location Address</span>
+                        <span class="block text-slate-400 font-semibold uppercase text-[10px]">{{ __('jjj.complaints.location_address') }}</span>
                         <span class="font-bold text-slate-800 text-xs mt-0.5 flex items-center">
                             <i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>
                             {{ $complaint->location }}
@@ -148,7 +148,7 @@
                 </div>
 
                 <div class="border-t border-slate-100 pt-4">
-                    <span class="block text-slate-400 font-semibold uppercase text-[10px] mb-1">Citizen / Tourist Observations</span>
+                    <span class="block text-slate-400 font-semibold uppercase text-[10px] mb-1">{{ __('jjj.complaints.citizen_observations') }}</span>
                     <p class="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-4 rounded-2xl border border-slate-100">
                         {{ $complaint->description }}
                     </p>
@@ -237,7 +237,7 @@
             <!-- Historical Status Audit Trail -->
             <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue border-b border-slate-100 pb-3 mb-6">
-                    Official Audit Log & Resolution Remarks
+                    {{ __('jjj.complaints.audit_log_title') }}
                 </h3>
 
                 <ol class="relative border-l border-slate-200 ml-4 space-y-6">

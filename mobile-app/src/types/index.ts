@@ -54,6 +54,9 @@ export interface ComplaintEvidence {
   id: number;
   url: string;
   file_type: string | null;
+  stage?: 'before' | 'after';
+  caption?: string | null;
+  uploaded_by?: string | null;
   uploaded_at: string | null;
 }
 
@@ -61,6 +64,8 @@ export interface StatusHistory {
   id: number;
   status: string;
   remarks: string | null;
+  translated_remarks?: string | null;
+  target_language?: string | null;
   updated_by: string | null;
   updater_role: string | null;
   created_at: string | null;
@@ -84,6 +89,9 @@ export interface Complaint {
   status: 'Pending' | 'Under Review' | 'In Progress' | 'Resolved';
   status_label: string;
   description: string;
+  source_language?: string;
+  source_language_label?: string;
+  translated_description_ms?: string | null;
   location: string;
   latitude: number;
   longitude: number;
@@ -106,6 +114,27 @@ export interface Complaint {
     suggested_authority?: string | null;
   };
   evidence?: ComplaintEvidence[];
+  parent_complaint?: {
+    id: number;
+    complaint_no: string;
+    status: string;
+    after_evidence?: ComplaintEvidence[];
+  } | null;
+  duplicates_count?: number;
+  duplicates?: Array<{
+    id: number;
+    complaint_no: string;
+    status: string;
+    user_name?: string | null;
+    created_at?: string | null;
+  }>;
+  sla?: {
+    target_hours: number | null;
+    deadline_at: string | null;
+    is_overdue: boolean;
+    overdue_hours: number;
+    remaining_hours: number | null;
+  };
   status_histories?: StatusHistory[];
   created_at: string;
   updated_at: string;
@@ -141,6 +170,7 @@ export interface AdminDashboardData {
     in_progress: number;
     resolved: number;
     urgent: number;
+    sla_overdue?: number;
     ai_triaged: number;
     resolution_rate: number;
     attractions: number;
@@ -163,6 +193,23 @@ export interface AdminDashboardData {
     label: string;
     received: number;
     resolved: number;
+  }>;
+  map_complaints?: Array<{
+    id: number;
+    complaint_no: string;
+    status: string;
+    ai_priority: string;
+    is_sla_overdue: boolean;
+    overdue_hours: number;
+    category: string;
+    attraction?: string | null;
+    district: string;
+    authority: string;
+    location: string;
+    latitude: number;
+    longitude: number;
+    is_duplicate: boolean;
+    created_at?: string | null;
   }>;
   recent_complaints: Complaint[];
 }

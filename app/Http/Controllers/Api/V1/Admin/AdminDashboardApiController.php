@@ -31,6 +31,7 @@ class AdminDashboardApiController extends Controller
             'urgent' => Complaint::whereIn('ai_priority', [Complaint::PRIORITY_CRITICAL, Complaint::PRIORITY_HIGH])
                 ->where('status', '!=', Complaint::STATUS_RESOLVED)
                 ->count(),
+            'sla_overdue' => Complaint::slaOverdue()->count(),
             'ai_triaged' => Complaint::whereNotNull('ai_triaged_at')->count(),
             'resolution_rate' => $total > 0 ? round(($resolved / $total) * 100, 1) : 0,
             'attractions' => TouristAttraction::count(),
@@ -64,7 +65,31 @@ class AdminDashboardApiController extends Controller
             ->orderBy('month_key', 'asc')
             ->get();
 
-        $recent = Complaint::with(['user', 'category', 'attraction.district', 'authority.district', 'evidence'])
+        $mapComplaints = Complaint::with(['category', 'attraction.district', 'authority'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (Complaint $c) => [
+                'id' => $c->id,
+                'complaint_no' => $c->complaint_no,
+                'status' => $c->status,
+                'ai_priority' => $c->ai_priority ?? 'Medium',
+                'is_sla_overdue' => $c->isSlaBreached(),
+                'overdue_hours' => $c->sla_overdue_hours,
+                'category' => $c->category?->category_name ?? 'General',
+                'attraction' => $c->attraction?->attraction_name,
+                'district' => $c->attraction?->district?->district_name ?? $c->authority?->district?->district_name ?? 'Johor',
+                'authority' => $c->authority?->authority_name ?? 'Unassigned',
+                'location' => $c->location,
+                'latitude' => (float) $c->latitude,
+                'longitude' => (float) $c->longitude,
+                'is_duplicate' => $c->isDuplicate(),
+                'created_at' => $c->created_at?->format('d M Y, H:i'),
+            ])
+            ->values();
+
+        $recent = Complaint::with(['user', 'category', 'attraction.district', 'authority.district', 'parentComplaint', 'evidence.uploader'])
             ->latest('created_at')
             ->take(8)
             ->get();
@@ -75,6 +100,7 @@ class AdminDashboardApiController extends Controller
             'category_breakdown' => $categoryBreakdown,
             'district_breakdown' => $districtBreakdown,
             'monthly_trends' => $monthlyTrends,
+            'map_complaints' => $mapComplaints,
             'recent_complaints' => ComplaintResource::collection($recent),
         ]);
     }

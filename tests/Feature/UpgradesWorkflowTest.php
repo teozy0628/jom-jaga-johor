@@ -55,13 +55,27 @@ class UpgradesWorkflowTest extends TestCase
         $this->get(route('home'))
             ->assertStatus(200)
             ->assertSee('Tahun Melawat Johor 2026', false)
-            ->assertSee('Utama', false);
+            ->assertSee('Utama', false)
+            ->assertSee('Cara Jom Jaga Johor Berfungsi', false);
+        $this->get(route('attractions.index'))
+            ->assertStatus(200)
+            ->assertSee('Direktori Tarikan Pelancong Johor', false);
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Papan Pemuka Aduan', false);
 
         $this->get(route('locale.switch', 'zh'))->assertRedirect();
         $this->get(route('home'))
             ->assertStatus(200)
             ->assertSee('2026 柔佛旅游年', false)
-            ->assertSee('首页', false);
+            ->assertSee('首页', false)
+            ->assertSee('Jom Jaga Johor 如何运作', false);
+        $this->get(route('attractions.index'))
+            ->assertStatus(200)
+            ->assertSee('柔佛旅游景点与古迹名录', false);
+        $this->actingAs($this->admin)->get(route('admin.dashboard'))
+            ->assertStatus(200)
+            ->assertSee('旅游投诉与全州态势分析看板', false);
 
         $this->get(route('locale.switch', 'en'))->assertRedirect();
         $this->get(route('home'))
