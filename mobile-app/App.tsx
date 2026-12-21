@@ -24,7 +24,7 @@ type PublicTab = 'home' | 'attractions' | 'report' | 'reports' | 'profile';
 type AdminTab = 'admin_dashboard' | 'admin_complaints' | 'admin_manage' | 'attractions' | 'profile';
 
 function MainApp() {
-  const { user, loading, unreadNotifications } = useAuth();
+  const { user, loading, unreadNotifications, liveNotification, dismissLiveNotification } = useAuth();
   const { locale, setLocale, t } = useLocale();
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [publicTab, setPublicTab] = useState<PublicTab>('home');
@@ -60,7 +60,7 @@ function MainApp() {
     return (
       <View style={styles.splash}>
         <ActivityIndicator size="large" color={COLORS.johorBlue} />
-        <Text style={styles.splashText}>Loading Jom Jaga Johor...</Text>
+        <Text style={styles.splashText}>{t('loading_app')}</Text>
       </View>
     );
   }
@@ -152,7 +152,7 @@ function MainApp() {
               onPress={() => setIsAdminMode((v) => !v)}
             >
               <Text style={styles.modeChipText}>
-                {showOfficerUi ? 'Admin' : 'Public'}
+                {showOfficerUi ? t('mode_admin') : t('mode_public')}
               </Text>
             </TouchableOpacity>
           )}
@@ -172,6 +172,35 @@ function MainApp() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Live Foreground Notification Toast */}
+      {liveNotification && (
+        <View style={styles.liveToast}>
+          <TouchableOpacity
+            style={styles.liveToastBody}
+            onPress={() => {
+              const cid = liveNotification.complaint_id;
+              dismissLiveNotification();
+              if (cid) {
+                setDetailState({ id: cid, asAdmin: showOfficerUi });
+              } else {
+                showOfficerUi ? setAdminTab('profile') : setPublicTab('profile');
+              }
+            }}
+          >
+            <Ionicons name="notifications" size={17} color="#FDE68A" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.liveToastTitle}>{t('live_notif_title')}</Text>
+              <Text style={styles.liveToastMsg} numberOfLines={2}>
+                {liveNotification.message}
+              </Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={dismissLiveNotification} style={{ padding: 4 }}>
+            <Ionicons name="close" size={17} color="#CBD5E1" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       {/* Active Screen */}
       <View style={styles.body}>
@@ -513,4 +542,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   aiTabBadgeCode: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.3 },
+  liveToast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0F172A',
+    marginHorizontal: 12,
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 14,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#334155',
+    elevation: 6,
+  },
+  liveToastBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
+  liveToastTitle: { color: '#FDE68A', fontSize: 10.5, fontWeight: '900', textTransform: 'uppercase' },
+  liveToastMsg: { color: '#F8FAFC', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
 });

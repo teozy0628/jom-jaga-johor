@@ -66,12 +66,10 @@ export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: 
     return (
       <View style={styles.center}>
         <Ionicons name="document-text-outline" size={48} color={COLORS.textMuted} />
-        <Text style={styles.gateTitle}>Sign In to View Your Reports</Text>
-        <Text style={styles.gateSub}>
-          Track live resolution updates and receive notifications from Johor city councils.
-        </Text>
+        <Text style={styles.gateTitle}>{t('my_reports_gate_title')}</Text>
+        <Text style={styles.gateSub}>{t('my_reports_gate_sub')}</Text>
         <TouchableOpacity style={styles.primaryBtn} onPress={onGoToLogin}>
-          <Text style={styles.primaryBtnText}>Sign In / Register</Text>
+          <Text style={styles.primaryBtnText}>{t('go_to_login')}</Text>
         </TouchableOpacity>
       </View>
     );

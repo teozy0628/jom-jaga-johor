@@ -1,12 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 import { api, getAuthToken, setAuthToken } from '../services/api';
-import type { MetaBootstrap, User } from '../types';
+import type { MetaBootstrap, NotificationItem, User } from '../types';
 
 interface AuthContextValue {
   user: User | null;
   meta: MetaBootstrap | null;
   unreadNotifications: number;
+  liveNotification: NotificationItem | null;
+  dismissLiveNotification: () => void;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (payload: {
@@ -27,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [meta, setMeta] = useState<MetaBootstrap | null>(null);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [liveNotification, setLiveNotification] = useState<NotificationItem | null>(null);
   const [loading, setLoading] = useState(true);
+  const prevUnreadRef = useRef<number | null>(null);
 
   const refreshMeta = useCallback(async () => {
     try {
@@ -48,11 +52,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.me();
       setUser(res.user);
-      setUnreadNotifications(res.unread_notifications);
+      const nextUnread = res.unread_notifications;
+      const prevUnread = prevUnreadRef.current;
+      setUnreadNotifications(nextUnread);
+      prevUnreadRef.current = nextUnread;
+
+      if (prevUnread !== null && nextUnread > prevUnread) {
+        api.getNotifications().then((notifRes) => {
+          const newest = notifRes.data.find((n) => !n.is_read) ?? notifRes.data[0];
+          if (newest) {
+            setLiveNotification(newest);
+          }
+        }).catch(() => {});
+      }
     } catch {
       await setAuthToken(null);
       setUser(null);
       setUnreadNotifications(0);
+      prevUnreadRef.current = null;
     }
   }, []);
 
@@ -63,6 +80,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     })();
   }, [refreshMeta, refreshUser]);
+
+  // Foreground notification polling & AppState resume sync
+  useEffect(() => {
+    if (!user) return;
+    const interval = setInterval(() => {
+      refreshUser();
+    }, 25000);
+
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        refreshUser();
+      }
+    });
+
+    return () => {
+      clearInterval(interval);
+      sub.remove();
+    };
+  }, [user, refreshUser]);
 
   const login = async (email: string, password: string) => {
     const res = await api.login({
@@ -108,6 +144,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         meta,
         unreadNotifications,
+        liveNotification,
+        dismissLiveNotification: () => setLiveNotification(null),
         loading,
         login,
         register,

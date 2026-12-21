@@ -6,6 +6,7 @@ import {
   FlatList,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -79,6 +80,23 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
     setRefreshing(false);
   };
 
+  const handleExportCsv = async () => {
+    try {
+      const res = await api.admin.exportCsv({
+        search: search.trim() || undefined,
+        status: status === 'All' ? undefined : status,
+        priority: priority === 'All' ? undefined : priority,
+        sla_overdue: slaOverdueOnly || undefined,
+      });
+      await Share.share({
+        title: res.filename,
+        message: res.csv,
+      });
+    } catch (err: unknown) {
+      Alert.alert(t('alert_error'), err instanceof Error ? err.message : 'Export failed.');
+    }
+  };
+
   const handleBatchTriage = async () => {
     setBatching(true);
     try {
@@ -99,29 +117,38 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
         <View style={styles.topRow}>
           <View>
             <Text style={styles.heading}>{t('admin_queue_title')}</Text>
-            <Text style={styles.sub}>{total} matching complaint(s)</Text>
+            <Text style={styles.sub}>{t('matching_count', { count: total })}</Text>
           </View>
-          <TouchableOpacity
-            style={styles.batchBtn}
-            onPress={handleBatchTriage}
-            disabled={batching}
-          >
-            {batching ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <>
-                <Ionicons name="sparkles" size={14} color="#fff" />
-                <Text style={styles.batchBtnText}>{t('admin_ai_batch')}</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <TouchableOpacity
+              style={[styles.batchBtn, { backgroundColor: '#059669' }]}
+              onPress={handleExportCsv}
+            >
+              <Ionicons name="download-outline" size={14} color="#fff" />
+              <Text style={styles.batchBtnText}>CSV</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.batchBtn}
+              onPress={handleBatchTriage}
+              disabled={batching}
+            >
+              {batching ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <>
+                  <Ionicons name="sparkles" size={14} color="#fff" />
+                  <Text style={styles.batchBtnText}>{t('admin_ai_batch')}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View style={styles.searchBar}>
           <Ionicons name="search" size={15} color={COLORS.textMuted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search case no, citizen, location..."
+            placeholder={t('search_queue_ph')}
             value={search}
             onChangeText={setSearch}
           />
@@ -162,7 +189,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
               onPress={() => setPriority(p)}
             >
               <Text style={[styles.pillText, priority === p && styles.pillTextActive]}>
-                {p === 'All' ? 'All Priorities' : p}
+                {p === 'All' ? t('all') : t(`priority_${p}`)}
               </Text>
             </TouchableOpacity>
           ))}

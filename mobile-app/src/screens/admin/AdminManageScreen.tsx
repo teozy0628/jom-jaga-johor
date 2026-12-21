@@ -167,14 +167,18 @@ export function AdminManageScreen() {
         </View>
 
         <View style={styles.tabs}>
-          {(['attractions', 'authorities', 'categories'] as const).map((t) => (
+          {(['attractions', 'authorities', 'categories'] as const).map((tabKey) => (
             <TouchableOpacity
-              key={t}
-              style={[styles.tab, subTab === t && styles.tabActive]}
-              onPress={() => setSubTab(t)}
+              key={tabKey}
+              style={[styles.tab, subTab === tabKey && styles.tabActive]}
+              onPress={() => setSubTab(tabKey)}
             >
-              <Text style={[styles.tabText, subTab === t && styles.tabTextActive]}>
-                {t === 'attractions' ? 'Attractions' : t === 'authorities' ? 'Councils' : 'Categories'}
+              <Text style={[styles.tabText, subTab === tabKey && styles.tabTextActive]}>
+                {tabKey === 'attractions'
+                  ? t('tab_attractions')
+                  : tabKey === 'authorities'
+                    ? t('tab_councils')
+                    : t('tab_categories')}
               </Text>
             </TouchableOpacity>
           ))}
@@ -210,15 +214,17 @@ export function AdminManageScreen() {
               </View>
 
               {subTab !== 'categories' && item.district && (
-                <Text style={styles.itemSub}>District: {item.district.district_name}</Text>
+                <Text style={styles.itemSub}>
+                  {t('district_suffix')}: {item.district.district_name}
+                </Text>
               )}
 
               <Text style={styles.itemDesc} numberOfLines={2}>
                 {subTab === 'attractions'
                   ? item.location
                   : subTab === 'authorities'
-                    ? item.contact_info || 'No contact info'
-                    : item.description || 'No description'}
+                    ? item.contact_info || '—'
+                    : item.description || '—'}
               </Text>
 
               <View style={styles.actions}>
@@ -229,7 +235,7 @@ export function AdminManageScreen() {
                     else openEditCategory(item);
                   }}
                 >
-                  <Text style={styles.editText}>Edit</Text>
+                  <Text style={styles.editText}>{t('edit')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={() =>
@@ -239,7 +245,7 @@ export function AdminManageScreen() {
                     )
                   }
                 >
-                  <Text style={styles.delText}>Delete</Text>
+                  <Text style={styles.delText}>{t('delete')}</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -252,8 +258,12 @@ export function AdminManageScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>
-              {editingId ? 'Edit' : 'Add'}{' '}
-              {subTab === 'attractions' ? 'Attraction' : subTab === 'authorities' ? 'Council' : 'Category'}
+              {editingId ? t('edit') : t('admin_add_new')} —{' '}
+              {subTab === 'attractions'
+                ? t('tab_attractions')
+                : subTab === 'authorities'
+                  ? t('tab_councils')
+                  : t('tab_categories')}
             </Text>
 
             <ScrollView contentContainerStyle={{ gap: 10 }}>
@@ -326,13 +336,13 @@ export function AdminManageScreen() {
 
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
-                <Text style={styles.cancelText}>Cancel</Text>
+                <Text style={styles.cancelText}>{t('cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
                 {saving ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.saveText}>Save</Text>
+                  <Text style={styles.saveText}>{t('save')}</Text>
                 )}
               </TouchableOpacity>
             </View>

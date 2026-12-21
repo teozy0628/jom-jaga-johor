@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ImagePreviewModal, type PreviewImageItem } from '../components/ImagePreviewModal';
 import { PriorityBadge, StatusBadge } from '../components/StatusBadge';
 import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
@@ -34,6 +35,10 @@ export function ComplaintDetailScreen({
   const { t } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
   const [loading, setLoading] = useState(!initialComplaint?.status_histories);
+  const [previewGallery, setPreviewGallery] = useState<{
+    items: PreviewImageItem[];
+    index: number;
+  } | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -66,9 +71,9 @@ export function ComplaintDetailScreen({
   if (!complaint) {
     return (
       <View style={styles.center}>
-        <Text>Unable to load complaint details.</Text>
+        <Text>{t('unable_load')}</Text>
         <TouchableOpacity onPress={onBack} style={{ marginTop: 12 }}>
-          <Text style={{ color: COLORS.johorBlue, fontWeight: '700' }}>← Go Back</Text>
+          <Text style={{ color: COLORS.johorBlue, fontWeight: '700' }}>← {t('back')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -82,7 +87,7 @@ export function ComplaintDetailScreen({
       <View style={styles.topBar}>
         <TouchableOpacity onPress={onBack} style={styles.backBtn}>
           <Ionicons name="arrow-back" size={20} color={COLORS.text} />
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t('back')}</Text>
         </TouchableOpacity>
         <Text style={styles.headerRef}>{complaint.complaint_no}</Text>
         <View style={{ width: 50 }} />
@@ -162,7 +167,7 @@ export function ComplaintDetailScreen({
 
         {/* Particulars & Location */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Incident Details</Text>
+          <Text style={styles.sectionTitle}>{t('incident_details')}</Text>
           <Text style={styles.descText}>{complaint.description}</Text>
 
           <View style={styles.metaLine}>
@@ -187,26 +192,28 @@ export function ComplaintDetailScreen({
           >
             <Ionicons name="navigate" size={15} color={COLORS.johorBlue} />
             <Text style={styles.mapLinkText}>
-              Open GPS ({Number(complaint.latitude).toFixed(5)}, {Number(complaint.longitude).toFixed(5)})
+              {t('open_gps')} ({Number(complaint.latitude).toFixed(5)}, {Number(complaint.longitude).toFixed(5)})
             </Text>
           </TouchableOpacity>
         </View>
 
         {/* Assigned Council */}
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Assigned Municipal Council</Text>
+          <Text style={styles.sectionTitle}>{t('assigned_council')}</Text>
           {complaint.authority ? (
             <View>
               <Text style={styles.councilName}>{complaint.authority.name}</Text>
               {complaint.authority.district && (
-                <Text style={styles.councilDistrict}>District: {complaint.authority.district}</Text>
+                <Text style={styles.councilDistrict}>
+                  {t('district_suffix')}: {complaint.authority.district}
+                </Text>
               )}
               {complaint.authority.contact_info && (
                 <Text style={styles.councilContact}>{complaint.authority.contact_info}</Text>
               )}
             </View>
           ) : (
-            <Text style={styles.councilDistrict}>Pending triage by Tourism Johor operations.</Text>
+            <Text style={styles.councilDistrict}>{t('pending_triage')}</Text>
           )}
         </View>
 
@@ -216,6 +223,10 @@ export function ComplaintDetailScreen({
           const beforeEv = allEv.filter((e) => (e.stage ?? 'before') === 'before');
           const ownAfterEv = allEv.filter((e) => e.stage === 'after');
           const afterEv = ownAfterEv.length > 0 ? ownAfterEv : (complaint.parent_complaint?.after_evidence ?? []);
+          const allPreviewItems: PreviewImageItem[] = [
+            ...beforeEv.map((e) => ({ url: e.url, caption: e.caption, badge: t('before_label') })),
+            ...afterEv.map((e) => ({ url: e.url, caption: e.caption, badge: t('after_label') })),
+          ];
           return (
             <View style={styles.card}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -231,8 +242,14 @@ export function ComplaintDetailScreen({
               <Text style={styles.stageLabelRose}>{t('before_label')} ({beforeEv.length})</Text>
               {beforeEv.length > 0 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginBottom: 12 }}>
-                  {beforeEv.map((ev) => (
-                    <Image key={ev.id} source={{ uri: ev.url }} style={[styles.evidenceImg, { borderWidth: 1.5, borderColor: '#FECDD3' }]} />
+                  {beforeEv.map((ev, idx) => (
+                    <TouchableOpacity
+                      key={ev.id}
+                      activeOpacity={0.85}
+                      onPress={() => setPreviewGallery({ items: allPreviewItems, index: idx })}
+                    >
+                      <Image source={{ uri: ev.url }} style={[styles.evidenceImg, { borderWidth: 1.5, borderColor: '#FECDD3' }]} />
+                    </TouchableOpacity>
                   ))}
                 </ScrollView>
               ) : (
@@ -242,13 +259,18 @@ export function ComplaintDetailScreen({
               <Text style={styles.stageLabelEmerald}>{t('after_label')} ({afterEv.length})</Text>
               {afterEv.length > 0 ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                  {afterEv.map((ev) => (
-                    <View key={ev.id} style={{ width: 128 }}>
+                  {afterEv.map((ev, idx) => (
+                    <TouchableOpacity
+                      key={ev.id}
+                      style={{ width: 128 }}
+                      activeOpacity={0.85}
+                      onPress={() => setPreviewGallery({ items: allPreviewItems, index: beforeEv.length + idx })}
+                    >
                       <Image source={{ uri: ev.url }} style={[styles.evidenceImg, { width: 128, borderWidth: 2, borderColor: '#6EE7B7' }]} />
                       {ev.caption && (
                         <Text style={styles.captionText} numberOfLines={2}>{ev.caption}</Text>
                       )}
-                    </View>
+                    </TouchableOpacity>
                   ))}
                 </ScrollView>
               ) : (
@@ -263,7 +285,7 @@ export function ComplaintDetailScreen({
         {/* Audit Timeline */}
         {complaint.status_histories && complaint.status_histories.length > 0 && (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Status Audit Timeline</Text>
+            <Text style={styles.sectionTitle}>{t('audit_timeline')}</Text>
             <View style={{ gap: 12 }}>
               {complaint.status_histories.map((h) => (
                 <View key={h.id} style={styles.historyItem}>
@@ -281,7 +303,7 @@ export function ComplaintDetailScreen({
                     </View>
                   )}
                   {h.updated_by && (
-                    <Text style={styles.historyUser}>Updated by {h.updated_by}</Text>
+                    <Text style={styles.historyUser}>{t('updated_by')}: {h.updated_by}</Text>
                   )}
                 </View>
               ))}
@@ -289,6 +311,13 @@ export function ComplaintDetailScreen({
           </View>
         )}
       </ScrollView>
+
+      <ImagePreviewModal
+        visible={previewGallery !== null}
+        images={previewGallery?.items ?? []}
+        initialIndex={previewGallery?.index ?? 0}
+        onClose={() => setPreviewGallery(null)}
+      />
     </View>
   );
 }

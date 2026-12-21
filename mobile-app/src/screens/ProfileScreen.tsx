@@ -49,6 +49,18 @@ export function ProfileScreen({
   const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Forgot Password modal
+  const [forgotModal, setForgotModal] = useState(false);
+  const [forgotStep, setForgotStep] = useState<'request' | 'reset'>('request');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [resetPw, setResetPw] = useState('');
+  const [resetPwConfirm, setResetPwConfirm] = useState('');
+  const [demoCodeHint, setDemoCodeHint] = useState<string | null>(null);
+  const [forgotBusy, setForgotBusy] = useState(false);
+
+  const showDemoAccounts = __DEV__ || process.env.EXPO_PUBLIC_ENABLE_DEMO_LOGIN === 'true';
+
   // Notifications
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
@@ -153,6 +165,53 @@ export function ProfileScreen({
     }
   };
 
+  const handleRequestResetCode = async () => {
+    const cleanEmail = (forgotEmail || email).trim();
+    if (!cleanEmail) {
+      Alert.alert(t('alert_error'), t('ph_email'));
+      return;
+    }
+    setForgotBusy(true);
+    try {
+      const res = await api.forgotPassword(cleanEmail);
+      setForgotEmail(cleanEmail);
+      setDemoCodeHint(res.demo_reset_code ?? null);
+      setForgotStep('reset');
+    } catch (err: unknown) {
+      Alert.alert(t('alert_error'), err instanceof Error ? err.message : 'Unable to send reset code.');
+    } finally {
+      setForgotBusy(false);
+    }
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (!resetCode.trim() || resetPw.length < 6 || resetPw !== resetPwConfirm) {
+      Alert.alert(t('alert_error'), t('new_pw_ph'));
+      return;
+    }
+    setForgotBusy(true);
+    try {
+      const res = await api.resetPassword({
+        email: forgotEmail.trim(),
+        code: resetCode.trim(),
+        password: resetPw,
+        password_confirmation: resetPwConfirm,
+      });
+      setForgotModal(false);
+      setForgotStep('request');
+      setResetCode('');
+      setResetPw('');
+      setResetPwConfirm('');
+      setDemoCodeHint(null);
+      setEmail(forgotEmail.trim());
+      Alert.alert(t('ok'), res.message);
+    } catch (err: unknown) {
+      Alert.alert(t('alert_error'), err instanceof Error ? err.message : 'Unable to reset password.');
+    } finally {
+      setForgotBusy(false);
+    }
+  };
+
   const handleSaveServerUrl = async () => {
     if (!serverUrl.trim()) return;
     const saved = await setApiBaseUrl(serverUrl);
@@ -191,12 +250,10 @@ export function ProfileScreen({
             {mode === 'login' ? t('auth_sign_in_title') : t('auth_register_title')}
           </Text>
           <Text style={styles.authSub}>
-            {mode === 'login'
-              ? 'Sign in as Tourist/Resident or Tourism Officer/Admin.'
-              : 'Register in seconds to report issues across Johor.'}
+            {mode === 'login' ? t('auth_sub_login') : t('auth_sub_reg')}
           </Text>
 
-          {mode === 'login' && (
+          {mode === 'login' && showDemoAccounts && (
             <View style={styles.demoBox}>
               <Text style={styles.demoTitle}>{t('auth_demo_title')}</Text>
               <View style={styles.demoRow}>
@@ -237,7 +294,7 @@ export function ProfileScreen({
           {mode === 'register' && (
             <TextInput
               style={styles.input}
-              placeholder="Full Name"
+              placeholder={t('ph_full_name')}
               value={name}
               onChangeText={setName}
             />
@@ -245,7 +302,7 @@ export function ProfileScreen({
 
           <TextInput
             style={styles.input}
-            placeholder="Email Address"
+            placeholder={t('ph_email')}
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
@@ -255,7 +312,7 @@ export function ProfileScreen({
           {mode === 'register' && (
             <TextInput
               style={styles.input}
-              placeholder="Phone Number (Optional)"
+              placeholder={t('ph_phone')}
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -264,7 +321,7 @@ export function ProfileScreen({
 
           <TextInput
             style={styles.input}
-            placeholder="Password"
+            placeholder={t('ph_password')}
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -273,11 +330,27 @@ export function ProfileScreen({
           {mode === 'register' && (
             <TextInput
               style={styles.input}
-              placeholder="Confirm Password"
+              placeholder={t('ph_confirm_password')}
               secureTextEntry
               value={passwordConfirm}
               onChangeText={setPasswordConfirm}
             />
+          )}
+
+          {mode === 'login' && (
+            <TouchableOpacity
+              style={{ alignSelf: 'flex-end', marginTop: -4 }}
+              onPress={() => {
+                setForgotEmail(email.trim());
+                setForgotStep('request');
+                setDemoCodeHint(null);
+                setForgotModal(true);
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '800', color: COLORS.johorBlue }}>
+                {t('forgot_pw_link')}
+              </Text>
+            </TouchableOpacity>
           )}
 
           <TouchableOpacity
@@ -390,7 +463,7 @@ export function ProfileScreen({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Ionicons name="server-outline" size={16} color={COLORS.textSecondary} />
-            <Text style={styles.serverToggleText}>API Server Settings</Text>
+            <Text style={styles.serverToggleText}>{t('server_settings')}</Text>
           </View>
           <Ionicons
             name={showServerConfig ? 'chevron-up' : 'chevron-down'}
@@ -423,42 +496,114 @@ export function ProfileScreen({
         )}
       </View>
 
+      {/* Forgot Password Modal */}
+      <Modal visible={forgotModal} transparent animationType="slide" onRequestClose={() => setForgotModal(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>{t('forgot_pw_title')}</Text>
+            <Text style={{ fontSize: 12, color: COLORS.textSecondary }}>{t('forgot_pw_sub')}</Text>
+
+            <TextInput
+              style={styles.input}
+              placeholder={t('ph_email')}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={forgotEmail}
+              onChangeText={setForgotEmail}
+            />
+
+            {forgotStep === 'reset' && (
+              <>
+                {demoCodeHint && (
+                  <View style={styles.demoBox}>
+                    <Text style={styles.demoTitle}>
+                      {t('demo_code_hint', { code: demoCodeHint })}
+                    </Text>
+                  </View>
+                )}
+                <TextInput
+                  style={styles.input}
+                  placeholder={t('reset_code_ph')}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={resetCode}
+                  onChangeText={setResetCode}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder={t('new_pw_ph')}
+                  secureTextEntry
+                  value={resetPw}
+                  onChangeText={setResetPw}
+                />
+                <TextInput
+                  style={styles.input}
+                  placeholder={t('confirm_pw_ph')}
+                  secureTextEntry
+                  value={resetPwConfirm}
+                  onChangeText={setResetPwConfirm}
+                />
+              </>
+            )}
+
+            <View style={styles.modalBtns}>
+              <TouchableOpacity style={styles.resetUrlBtn} onPress={() => setForgotModal(false)}>
+                <Text style={styles.resetUrlText}>{t('cancel')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.saveUrlBtn}
+                disabled={forgotBusy}
+                onPress={forgotStep === 'request' ? handleRequestResetCode : handleConfirmResetPassword}
+              >
+                {forgotBusy ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.saveUrlText}>
+                    {forgotStep === 'request' ? t('forgot_send_btn') : t('reset_confirm_btn')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Edit Profile Modal */}
       <Modal visible={editModal} transparent animationType="slide" onRequestClose={() => setEditModal(false)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Profile Settings</Text>
+            <Text style={styles.modalTitle}>{t('edit_profile_btn')}</Text>
             <ScrollView contentContainerStyle={{ gap: 10 }}>
               <TextInput
                 style={styles.input}
-                placeholder="Full Name"
+                placeholder={t('ph_full_name')}
                 value={editName}
                 onChangeText={setEditName}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Phone Number"
+                placeholder={t('ph_phone')}
                 value={editPhone}
                 onChangeText={setEditPhone}
               />
-              <Text style={styles.pwHeader}>Change Password (Optional)</Text>
+              <Text style={styles.pwHeader}>{t('forgot_pw_title')}</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Current Password"
+                placeholder={t('ph_password')}
                 secureTextEntry
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
               />
               <TextInput
                 style={styles.input}
-                placeholder="New Password"
+                placeholder={t('new_pw_ph')}
                 secureTextEntry
                 value={newPassword}
                 onChangeText={setNewPassword}
               />
               <TextInput
                 style={styles.input}
-                placeholder="Confirm New Password"
+                placeholder={t('confirm_pw_ph')}
                 secureTextEntry
                 value={newPasswordConfirm}
                 onChangeText={setNewPasswordConfirm}
@@ -466,13 +611,13 @@ export function ProfileScreen({
             </ScrollView>
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.resetUrlBtn} onPress={() => setEditModal(false)}>
-                <Text style={styles.resetUrlText}>Cancel</Text>
+                <Text style={styles.resetUrlText}>{t('cancel')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveProfile} disabled={savingProfile}>
                 {savingProfile ? (
                   <ActivityIndicator size="small" color="#fff" />
                 ) : (
-                  <Text style={styles.saveUrlText}>Save Changes</Text>
+                  <Text style={styles.saveUrlText}>{t('save')}</Text>
                 )}
               </TouchableOpacity>
             </View>

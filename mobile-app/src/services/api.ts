@@ -175,6 +175,23 @@ export const api = {
   logout: () =>
     request<{ status: string; message: string }>('/auth/logout', { method: 'POST' }, true),
 
+  forgotPassword: (email: string) =>
+    request<{ status: string; message: string; demo_reset_code?: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (payload: {
+    email: string;
+    code: string;
+    password: string;
+    password_confirmation: string;
+  }) =>
+    request<{ status: string; message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   getComplaints: (params: { status?: string; search?: string; page?: number } = {}) => {
     const qs = new URLSearchParams();
     if (params.status) qs.set('status', params.status);
@@ -405,6 +422,25 @@ export const api = {
         data: Complaint[];
         meta: { current_page: number; last_page: number; total: number };
       }>(`/admin/complaints${q ? `?${q}` : ''}`, {}, true);
+    },
+
+    exportCsv: (params: {
+      search?: string;
+      status?: string;
+      priority?: string;
+      sla_overdue?: boolean;
+    } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.search) qs.set('search', params.search);
+      if (params.status) qs.set('status', params.status);
+      if (params.priority) qs.set('priority', params.priority);
+      if (params.sla_overdue) qs.set('sla_overdue', '1');
+      const q = qs.toString();
+      return request<{ status: string; filename: string; count: number; csv: string }>(
+        `/admin/complaints/export${q ? `?${q}` : ''}`,
+        {},
+        true
+      );
     },
 
     getComplaint: (id: number) =>

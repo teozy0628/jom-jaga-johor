@@ -21,6 +21,87 @@ class AdminComplaintApiController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
+        $complaints = $this->buildFilteredQuery($request)
+            ->latest('created_at')
+            ->paginate(20);
+
+        return response()->json([
+            'status' => 'ok',
+            'sla_overdue_count' => Complaint::slaOverdue()->count(),
+            'data' => ComplaintResource::collection($complaints->items()),
+            'meta' => [
+                'current_page' => $complaints->currentPage(),
+                'last_page' => $complaints->lastPage(),
+                'total' => $complaints->total(),
+            ],
+        ]);
+    }
+
+    /**
+     * Export filtered complaints as CSV payload for mobile share/download.
+     */
+    public function exportCsv(Request $request): JsonResponse
+    {
+        $complaints = $this->buildFilteredQuery($request)
+            ->latest('created_at')
+            ->take(500)
+            ->get();
+
+        $handle = fopen('php://temp', 'r+');
+        fprintf($handle, chr(0xEF).chr(0xBB).chr(0xBF));
+        fputcsv($handle, [
+            'Complaint No',
+            'Date Lodged',
+            'Status',
+            'AI Priority',
+            'Category',
+            'Landmark / Attraction',
+            'District',
+            'Assigned Authority',
+            'SLA Overdue',
+            'Location Address',
+            'Latitude',
+            'Longitude',
+            'Reporter Name',
+            'Description',
+        ]);
+
+        foreach ($complaints as $c) {
+            $districtName = $c->attraction?->district?->district_name
+                ?? ($c->authority?->district?->district_name ?? 'N/A');
+
+            fputcsv($handle, [
+                $c->complaint_no,
+                $c->created_at?->format('Y-m-d H:i:s') ?? '',
+                $c->status,
+                $c->ai_priority ?? 'Untriaged',
+                $c->category?->category_name ?? 'N/A',
+                $c->attraction?->attraction_name ?? 'General Site',
+                $districtName,
+                $c->authority?->authority_name ?? 'Unassigned',
+                $c->isSlaBreached() ? 'YES' : 'NO',
+                $c->location,
+                $c->latitude,
+                $c->longitude,
+                $c->user?->name ?? 'Anonymous',
+                str_replace(["\r", "\n"], ' ', $c->description),
+            ]);
+        }
+
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        return response()->json([
+            'status' => 'ok',
+            'filename' => 'Johor_Tourism_Complaints_' . date('Y-m-d_His') . '.csv',
+            'count' => $complaints->count(),
+            'csv' => $csv,
+        ]);
+    }
+
+    private function buildFilteredQuery(Request $request)
+    {
         $query = Complaint::with([
             'user',
             'category',
@@ -70,18 +151,7 @@ class AdminComplaintApiController extends Controller
             });
         }
 
-        $complaints = $query->latest('created_at')->paginate(20);
-
-        return response()->json([
-            'status' => 'ok',
-            'sla_overdue_count' => Complaint::slaOverdue()->count(),
-            'data' => ComplaintResource::collection($complaints->items()),
-            'meta' => [
-                'current_page' => $complaints->currentPage(),
-                'last_page' => $complaints->lastPage(),
-                'total' => $complaints->total(),
-            ],
-        ]);
+        return $query;
     }
 
     /**

@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
@@ -30,6 +31,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
   const [attractions, setAttractions] = useState<Attraction[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Attraction | null>(null);
+  const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
 
   const loadAttractions = useCallback(async () => {
     setLoading(true);
@@ -112,7 +114,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>No attractions matched your filter.</Text>
+              <Text style={styles.emptyText}>{t('no_attractions')}</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -161,21 +163,31 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
         {selected && (
           <View style={styles.modalContainer}>
             <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
-              <Image
-                source={{
-                  uri:
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() =>
+                  setZoomImageUrl(
                     selected.image_url ||
-                    'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80',
-                }}
-                style={styles.modalImage}
-              />
+                      'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80'
+                  )
+                }
+              >
+                <Image
+                  source={{
+                    uri:
+                      selected.image_url ||
+                      'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80',
+                  }}
+                  style={styles.modalImage}
+                />
+              </TouchableOpacity>
               <TouchableOpacity style={styles.closeBtn} onPress={() => setSelected(null)}>
                 <Ionicons name="close" size={22} color="#fff" />
               </TouchableOpacity>
 
               <View style={styles.modalBody}>
                 <Text style={styles.modalDistrict}>
-                  {selected.district?.district_name || 'Johor'} District
+                  {selected.district?.district_name || 'Johor'} {t('district_suffix')}
                 </Text>
                 <Text style={styles.modalTitle}>{selected.attraction_name}</Text>
                 <Text style={styles.modalLoc}>📍 {selected.location}</Text>
@@ -202,13 +214,19 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
                   }}
                 >
                   <Ionicons name="camera" size={18} color="#fff" />
-                  <Text style={styles.modalReportBtnText}>Report Issue at This Landmark</Text>
+                  <Text style={styles.modalReportBtnText}>{t('report_at_landmark')}</Text>
                 </TouchableOpacity>
               </View>
             </ScrollView>
           </View>
         )}
       </Modal>
+
+      <ImagePreviewModal
+        visible={zoomImageUrl !== null}
+        images={zoomImageUrl ? [{ url: zoomImageUrl, caption: selected?.attraction_name }] : []}
+        onClose={() => setZoomImageUrl(null)}
+      />
     </View>
   );
 }

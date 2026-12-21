@@ -22,6 +22,8 @@ Route::prefix('v1')->group(function () {
     // Public Authentication
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
     // Authenticated Mobile User Routes (Sanctum Token)
     Route::middleware('auth:sanctum')->group(function () {
@@ -47,6 +49,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/dashboard', [AdminDashboardApiController::class, 'index']);
 
             Route::get('/complaints', [AdminComplaintApiController::class, 'index']);
+            Route::get('/complaints/export', [AdminComplaintApiController::class, 'exportCsv']);
             Route::post('/complaints/batch-triage', [AdminComplaintApiController::class, 'batchAiTriage']);
             Route::get('/complaints/{complaint}', [AdminComplaintApiController::class, 'show']);
             Route::post('/complaints/{complaint}/assign', [AdminComplaintApiController::class, 'assignAuthority']);

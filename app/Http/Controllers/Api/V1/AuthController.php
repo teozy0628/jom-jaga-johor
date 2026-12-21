@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -112,6 +115,95 @@ class AuthController extends Controller
             'status' => 'ok',
             'message' => 'Profile updated successfully.',
             'user' => $this->formatUser($user),
+        ]);
+    }
+
+    /**
+     * Request a 6-digit password reset code via email.
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email'],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $user = User::where('email', $email)->first();
+
+        $demoCode = null;
+        if ($user) {
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $email],
+                [
+                    'token' => Hash::make($code),
+                    'created_at' => Carbon::now(),
+                ]
+            );
+
+            Log::info('Password reset code issued for mobile user.', [
+                'email' => $email,
+                'code' => $code,
+            ]);
+
+            if (app()->environment(['local', 'testing'])) {
+                $demoCode = $code;
+            }
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'If an account matches that email, a 6-digit verification code has been issued.',
+            ...($demoCode !== null ? ['demo_reset_code' => $demoCode] : []),
+        ]);
+    }
+
+    /**
+     * Reset password using the 6-digit verification code.
+     */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'string', 'email'],
+            'code' => ['required', 'string', 'size:6'],
+            'password' => ['required', 'confirmed', Password::min(6)],
+        ]);
+
+        $email = strtolower(trim($validated['email']));
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
+
+        if (! $record || ! Hash::check($validated['code'], $record->token)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Invalid or expired reset code.',
+            ], 422);
+        }
+
+        if ($record->created_at && Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Reset code has expired. Please request a new one.',
+            ], 422);
+        }
+
+        $user = User::where('email', $email)->first();
+        if (! $user) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'User account not found.',
+            ], 404);
+        }
+
+        $user->password = Hash::make($validated['password']);
+        $user->save();
+        $user->tokens()->delete();
+
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Password has been reset successfully. Please sign in with your new password.',
         ]);
     }
 

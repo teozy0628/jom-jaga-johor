@@ -272,5 +272,44 @@ class MobileApiTest extends TestCase
                 'kpis' => ['sla_overdue'],
                 'map_complaints',
             ]);
+
+        // 5. Admin Mobile CSV Export returns structured CSV content
+        $exportRes = $this->withToken($adminToken)->getJson('/api/v1/admin/complaints/export');
+        $exportRes->assertStatus(200)
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonStructure(['filename', 'count', 'csv']);
+        $this->assertStringContainsString('Complaint No', $exportRes->json('csv'));
+    }
+
+    public function test_mobile_forgot_and_reset_password_flow(): void
+    {
+        $user = User::where('role', 'user')->first();
+
+        $forgotRes = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $user->email,
+        ]);
+
+        $forgotRes->assertStatus(200)
+            ->assertJsonPath('status', 'ok');
+
+        $code = $forgotRes->json('demo_reset_code');
+        $this->assertNotEmpty($code);
+
+        $this->postJson('/api/v1/auth/reset-password', [
+            'email' => $user->email,
+            'code' => $code,
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertStatus(200)
+            ->assertJsonPath('status', 'ok');
+
+        // Confirm new password works and restore original demo password
+        $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'newpass123',
+        ])->assertStatus(200);
+
+        $user->password = \Illuminate\Support\Facades\Hash::make('password');
+        $user->save();
     }
 }

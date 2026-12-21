@@ -3,8 +3,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -30,6 +32,22 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    try {
+      const res = await api.admin.exportCsv();
+      await Share.share({
+        title: res.filename,
+        message: res.csv,
+      });
+    } catch (err: unknown) {
+      Alert.alert(t('alert_error'), err instanceof Error ? err.message : 'Unable to export CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -115,7 +133,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
           >
             <Ionicons name="flame" size={16} color="#FECDD3" />
             <Text style={styles.urgentText}>
-              {kpis.urgent} Urgent / High-Priority Cases Active — Tap to Triage
+              {t('urgent_cases_banner', { count: kpis.urgent })}
             </Text>
           </TouchableOpacity>
         )}
@@ -127,7 +145,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
           >
             <Ionicons name="time" size={16} color="#FEF08A" />
             <Text style={styles.urgentText}>
-              {kpis.sla_overdue} {t('sla_overdue')} — Tap to View Overdue Cases
+              {t('sla_overdue_banner', { count: kpis.sla_overdue ?? 0 })}
             </Text>
           </TouchableOpacity>
         )}
@@ -136,30 +154,30 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
       {/* 6 KPI Cards Grid (Matches Web admin/dashboard.blade.php) */}
       <View style={styles.kpiGrid}>
         <View style={styles.kpiCard}>
-          <Text style={styles.kpiLabel}>Total Reports</Text>
+          <Text style={styles.kpiLabel}>{t('kpi_total')}</Text>
           <Text style={styles.kpiVal}>{kpis.total}</Text>
         </View>
         <View style={[styles.kpiCard, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-          <Text style={[styles.kpiLabel, { color: '#92400E' }]}>Pending</Text>
+          <Text style={[styles.kpiLabel, { color: '#92400E' }]}>{t('kpi_pending')}</Text>
           <Text style={[styles.kpiVal, { color: '#78350F' }]}>{kpis.pending}</Text>
         </View>
         <View style={[styles.kpiCard, { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' }]}>
-          <Text style={[styles.kpiLabel, { color: '#075985' }]}>Under Review</Text>
+          <Text style={[styles.kpiLabel, { color: '#075985' }]}>{t('kpi_review')}</Text>
           <Text style={[styles.kpiVal, { color: '#0C4A6E' }]}>{kpis.under_review}</Text>
         </View>
         <View style={[styles.kpiCard, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}>
-          <Text style={[styles.kpiLabel, { color: '#3730A3' }]}>In Progress</Text>
+          <Text style={[styles.kpiLabel, { color: '#3730A3' }]}>{t('kpi_progress')}</Text>
           <Text style={[styles.kpiVal, { color: '#312E81' }]}>{kpis.in_progress}</Text>
         </View>
         <View style={[styles.kpiCard, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-          <Text style={[styles.kpiLabel, { color: '#065F46' }]}>Resolved</Text>
+          <Text style={[styles.kpiLabel, { color: '#065F46' }]}>{t('kpi_resolved')}</Text>
           <Text style={[styles.kpiVal, { color: '#064E3B' }]}>{kpis.resolved}</Text>
         </View>
         <LinearGradient
           colors={['#002B7F', '#001A4E']}
           style={[styles.kpiCard, { borderColor: '#002B7F' }]}
         >
-          <Text style={[styles.kpiLabel, { color: '#FCD34D' }]}>Clearance</Text>
+          <Text style={[styles.kpiLabel, { color: '#FCD34D' }]}>{t('kpi_clearance')}</Text>
           <Text style={[styles.kpiVal, { color: '#fff' }]}>{kpis.resolution_rate}%</Text>
         </LinearGradient>
       </View>
@@ -168,16 +186,30 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
       <View style={styles.quickRow}>
         <TouchableOpacity style={styles.quickBtn} onPress={() => onGoToQueue()}>
           <Ionicons name="list" size={16} color="#fff" />
-          <Text style={styles.quickBtnText}>Open Triage Queue</Text>
+          <Text style={styles.quickBtnText}>{t('btn_open_queue')}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.quickBtn, { backgroundColor: COLORS.johorBlue }]}
           onPress={onGoToManage}
         >
           <Ionicons name="settings" size={16} color="#fff" />
-          <Text style={styles.quickBtnText}>Manage Directory</Text>
+          <Text style={styles.quickBtnText}>{t('btn_manage_dir')}</Text>
         </TouchableOpacity>
       </View>
+      <TouchableOpacity
+        style={[styles.quickBtn, { backgroundColor: '#059669' }]}
+        onPress={handleExportCsv}
+        disabled={exporting}
+      >
+        {exporting ? (
+          <ActivityIndicator size="small" color="#fff" />
+        ) : (
+          <>
+            <Ionicons name="download-outline" size={16} color="#fff" />
+            <Text style={styles.quickBtnText}>{t('btn_export_csv')}</Text>
+          </>
+        )}
+      </TouchableOpacity>
 
       {/* Johor-Wide GIS Hotspot Map */}
       {data.map_complaints && data.map_complaints.length > 0 && (
@@ -197,16 +229,16 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         <View style={styles.rowBetween}>
           <View>
             <Text style={styles.sectionTitle}>{t('admin_trend_title')}</Text>
-            <Text style={styles.chartSub}>Received cases vs resolved issues</Text>
+            <Text style={styles.chartSub}>{t('trend_sub')}</Text>
           </View>
           <View style={styles.legendRow}>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: COLORS.johorBlue }]} />
-              <Text style={styles.legendText}>Received</Text>
+              <Text style={styles.legendText}>{t('legend_received')}</Text>
             </View>
             <View style={styles.legendItem}>
               <View style={[styles.legendDot, { backgroundColor: COLORS.success }]} />
-              <Text style={styles.legendText}>Resolved</Text>
+              <Text style={styles.legendText}>{t('legend_resolved')}</Text>
             </View>
           </View>
         </View>
@@ -314,7 +346,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
         <View style={[styles.rowBetween, { marginBottom: 10 }]}>
           <Text style={styles.sectionTitle}>{t('admin_recent_title')}</Text>
           <TouchableOpacity onPress={() => onGoToQueue()}>
-            <Text style={styles.seeAll}>See all →</Text>
+            <Text style={styles.seeAll}>{t('see_all')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -336,7 +368,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
                 {c.category?.name} • {c.location}
               </Text>
               <Text style={styles.queueSub}>
-                Council: {c.authority?.name || 'Unassigned'}
+                {t('council_prefix')}: {c.authority?.name || t('unassigned')}
               </Text>
             </TouchableOpacity>
           ))}

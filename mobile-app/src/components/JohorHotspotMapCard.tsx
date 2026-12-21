@@ -1,9 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useLocale } from '../context/LocaleContext';
 import { COLORS } from '../theme/colors';
 import type { AdminDashboardData } from '../types';
+import {
+  clusterGeoPoints,
+  JOHOR_DISTRICT_POINTS,
+  latLngToWorldPixel,
+} from '../utils/johorGeo';
+import { JohorTileMapCanvas } from './JohorTileMapCanvas';
 
 type MapPoint = NonNullable<AdminDashboardData['map_complaints']>[number];
 
@@ -12,24 +18,6 @@ interface Props {
   onSelectComplaintId: (id: number) => void;
 }
 
-const JOHOR_BOUNDS = {
-  minLat: 1.22,
-  maxLat: 2.65,
-  minLng: 102.45,
-  maxLng: 104.35,
-};
-
-const DISTRICT_LABELS = [
-  { name: 'Segamat', lat: 2.51, lng: 102.81 },
-  { name: 'Muar', lat: 2.04, lng: 102.57 },
-  { name: 'Batu Pahat', lat: 1.85, lng: 102.93 },
-  { name: 'Kluang', lat: 2.03, lng: 103.32 },
-  { name: 'Mersing', lat: 2.43, lng: 103.84 },
-  { name: 'Kota Tinggi', lat: 1.74, lng: 103.95 },
-  { name: 'Pontian', lat: 1.48, lng: 103.39 },
-  { name: 'Johor Bahru', lat: 1.47, lng: 103.76 },
-];
-
 const STATUS_COLORS: Record<string, string> = {
   Pending: '#F59E0B',
   'Under Review': '#0EA5E9',
@@ -37,29 +25,56 @@ const STATUS_COLORS: Record<string, string> = {
   Resolved: '#10B981',
 };
 
-function projectToPercent(lat: number, lng: number) {
-  const clampedLat = Math.max(JOHOR_BOUNDS.minLat, Math.min(JOHOR_BOUNDS.maxLat, lat));
-  const clampedLng = Math.max(JOHOR_BOUNDS.minLng, Math.min(JOHOR_BOUNDS.maxLng, lng));
-
-  const x = ((clampedLng - JOHOR_BOUNDS.minLng) / (JOHOR_BOUNDS.maxLng - JOHOR_BOUNDS.minLng)) * 86 + 7;
-  const y = (1 - (clampedLat - JOHOR_BOUNDS.minLat) / (JOHOR_BOUNDS.maxLat - JOHOR_BOUNDS.minLat)) * 82 + 9;
-
-  return { leftPct: x, topPct: y };
-}
+const DEFAULT_CENTER = { lat: 1.68, lng: 103.52, zoom: 9 };
 
 export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
   const { t } = useLocale();
   const [filter, setFilter] = useState<'open' | 'all' | 'overdue'>('open');
   const [mode, setMode] = useState<'cluster' | 'heat'>('cluster');
+  const [focusedDistrict, setFocusedDistrict] = useState<string | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<MapPoint | null>(null);
+
+  const [centerLat, setCenterLat] = useState(DEFAULT_CENTER.lat);
+  const [centerLng, setCenterLng] = useState(DEFAULT_CENTER.lng);
+  const [zoom, setZoom] = useState(DEFAULT_CENTER.zoom);
+  const [viewport, setViewport] = useState({ width: 320, height: 250 });
 
   const filteredPoints = useMemo(() => {
     return points.filter((p) => {
-      if (filter === 'open') return p.status !== 'Resolved';
-      if (filter === 'overdue') return p.is_sla_overdue;
+      if (filter === 'open' && p.status === 'Resolved') return false;
+      if (filter === 'overdue' && !p.is_sla_overdue) return false;
+      if (focusedDistrict && p.district !== focusedDistrict) return false;
       return true;
     });
-  }, [points, filter]);
+  }, [points, filter, focusedDistrict]);
+
+  const clusters = useMemo(
+    () =>
+      clusterGeoPoints(
+        filteredPoints,
+        centerLat,
+        centerLng,
+        zoom,
+        viewport.width,
+        viewport.height,
+        42
+      ),
+    [filteredPoints, centerLat, centerLng, zoom, viewport]
+  );
+
+  const heatMarkers = useMemo(() => {
+    const centerPx = latLngToWorldPixel(centerLat, centerLng, zoom);
+    return filteredPoints
+      .map((p) => {
+        const px = latLngToWorldPixel(p.latitude, p.longitude, zoom);
+        const sx = viewport.width / 2 + (px.x - centerPx.x);
+        const sy = viewport.height / 2 + (px.y - centerPx.y);
+        return { p, sx, sy };
+      })
+      .filter(
+        ({ sx, sy }) => sx >= -40 && sx <= viewport.width + 40 && sy >= -40 && sy <= viewport.height + 40
+      );
+  }, [filteredPoints, centerLat, centerLng, zoom, viewport]);
 
   return (
     <View style={styles.card}>
@@ -73,7 +88,7 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
         </View>
       </View>
 
-      {/* Filter & Layer Mode Controls */}
+      {/* Filter, Layer Mode & District Zoom */}
       <View style={styles.controlsRow}>
         <View style={styles.segGroup}>
           {(['open', 'all', 'overdue'] as const).map((key) => (
@@ -110,79 +125,173 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
             </Text>
           </TouchableOpacity>
         </View>
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+          <TouchableOpacity
+            onPress={() => {
+              setFocusedDistrict(null);
+              setSelectedPoint(null);
+              setCenterLat(DEFAULT_CENTER.lat);
+              setCenterLng(DEFAULT_CENTER.lng);
+              setZoom(DEFAULT_CENTER.zoom);
+            }}
+            style={[styles.zoomPill, focusedDistrict === null && styles.zoomPillActive]}
+          >
+            <Text style={[styles.zoomPillText, focusedDistrict === null && { color: '#fff' }]}>
+              {t('gis_all_johor')}
+            </Text>
+          </TouchableOpacity>
+          {JOHOR_DISTRICT_POINTS.map((d) => (
+            <TouchableOpacity
+              key={d.name}
+              onPress={() => {
+                setFocusedDistrict(d.name);
+                setSelectedPoint(null);
+                setCenterLat(d.lat);
+                setCenterLng(d.lng);
+                setZoom(11);
+              }}
+              style={[styles.zoomPill, focusedDistrict === d.name && styles.zoomPillActive]}
+            >
+              <Text style={[styles.zoomPillText, focusedDistrict === d.name && { color: '#fff' }]}>
+                {d.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
-      {/* Johor Geospatial Canvas */}
-      <View style={styles.mapCanvas}>
-        {/* Latitude / Longitude Grid Lines */}
-        <View style={[styles.gridLineH, { top: '25%' }]} />
-        <View style={[styles.gridLineH, { top: '50%' }]} />
-        <View style={[styles.gridLineH, { top: '75%' }]} />
-        <View style={[styles.gridLineV, { left: '25%' }]} />
-        <View style={[styles.gridLineV, { left: '50%' }]} />
-        <View style={[styles.gridLineV, { left: '75%' }]} />
+      {/* Real OpenStreetMap Leaflet-Style Viewport */}
+      <View style={styles.mapFrame}>
+        <JohorTileMapCanvas
+          latitude={centerLat}
+          longitude={centerLng}
+          zoom={zoom}
+          showCenterPin={false}
+          hasInteractiveOverlays
+          style={styles.mapCanvas}
+          onViewportChange={setViewport}
+          onChange={(c) => {
+            setCenterLat(c.latitude);
+            setCenterLng(c.longitude);
+          }}
+        >
+          {mode === 'heat'
+            ? heatMarkers.map(({ p, sx, sy }) => {
+                const isCrit = p.is_sla_overdue || p.ai_priority === 'Critical';
+                const outerColor = isCrit
+                  ? 'rgba(220, 38, 38, 0.28)'
+                  : p.ai_priority === 'High'
+                    ? 'rgba(245, 158, 11, 0.28)'
+                    : 'rgba(14, 165, 233, 0.26)';
+                const innerColor = isCrit
+                  ? 'rgba(220, 38, 38, 0.55)'
+                  : p.ai_priority === 'High'
+                    ? 'rgba(245, 158, 11, 0.55)'
+                    : 'rgba(14, 165, 233, 0.52)';
+                return (
+                  <TouchableOpacity
+                    key={p.id}
+                    onPress={() => setSelectedPoint(p)}
+                    style={[
+                      styles.heatHalo,
+                      { left: sx - 22, top: sy - 22, backgroundColor: outerColor },
+                    ]}
+                  >
+                    <View style={[styles.heatInner, { backgroundColor: innerColor }]} />
+                  </TouchableOpacity>
+                );
+              })
+            : clusters.map((cluster) => {
+                if (cluster.items.length > 1) {
+                  const count = cluster.items.length;
+                  const palette =
+                    count >= 100
+                      ? { outer: 'rgba(253, 156, 115, 0.62)', inner: '#F18017' }
+                      : count >= 10
+                        ? { outer: 'rgba(241, 211, 87, 0.62)', inner: '#F0C20C' }
+                        : { outer: 'rgba(181, 226, 140, 0.62)', inner: '#6ECC39' };
+                  return (
+                    <TouchableOpacity
+                      key={cluster.id}
+                      onPress={() => {
+                        setCenterLat(cluster.lat);
+                        setCenterLng(cluster.lng);
+                        setZoom((z) => Math.min(17, z + 2));
+                      }}
+                      style={[
+                        styles.clusterOuter,
+                        {
+                          left: cluster.screenX - 19,
+                          top: cluster.screenY - 19,
+                          backgroundColor: palette.outer,
+                        },
+                      ]}
+                    >
+                      <View style={[styles.clusterInner, { backgroundColor: palette.inner }]}>
+                        <Text style={styles.clusterCount}>{count}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                }
 
-        {/* District Anchor Labels */}
-        {DISTRICT_LABELS.map((d) => {
-          const pos = projectToPercent(d.lat, d.lng);
-          return (
-            <Text
-              key={d.name}
-              style={[styles.districtTag, { left: `${pos.leftPct}%`, top: `${pos.topPct}%` }]}
-            >
-              {d.name}
-            </Text>
-          );
-        })}
+                const pt = cluster.items[0];
+                const color = STATUS_COLORS[pt.status] || '#64748B';
+                const isSelected = selectedPoint?.id === pt.id;
+                return (
+                  <TouchableOpacity
+                    key={pt.id}
+                    onPress={() => setSelectedPoint(pt)}
+                    style={[
+                      styles.pinOuterRing,
+                      {
+                        left: cluster.screenX - 12,
+                        top: cluster.screenY - 12,
+                        backgroundColor: pt.is_sla_overdue
+                          ? 'rgba(225, 29, 72, 0.42)'
+                          : isSelected
+                            ? 'rgba(0, 43, 127, 0.35)'
+                            : 'rgba(225, 29, 72, 0.22)',
+                        transform: [{ scale: isSelected ? 1.25 : 1 }],
+                      },
+                    ]}
+                  >
+                    <View style={[styles.pinCore, { backgroundColor: color }]} />
+                  </TouchableOpacity>
+                );
+              })}
+        </JohorTileMapCanvas>
 
-        {/* Points / Heatmap Glow */}
-        {filteredPoints.map((p) => {
-          const pos = projectToPercent(p.latitude, p.longitude);
-          const color = STATUS_COLORS[p.status] || '#64748B';
-          const isSelected = selectedPoint?.id === p.id;
+        {/* Map Zoom + Reset Controls */}
+        <View style={styles.mapCtrlCol}>
+          <TouchableOpacity
+            style={styles.mapCtrlBtn}
+            onPress={() => setZoom((z) => Math.min(17, z + 1))}
+          >
+            <Ionicons name="add" size={17} color={COLORS.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.mapCtrlBtn}
+            onPress={() => setZoom((z) => Math.max(8, z - 1))}
+          >
+            <Ionicons name="remove" size={17} color={COLORS.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.mapCtrlBtn, { marginTop: 4 }]}
+            onPress={() => {
+              setFocusedDistrict(null);
+              setCenterLat(DEFAULT_CENTER.lat);
+              setCenterLng(DEFAULT_CENTER.lng);
+              setZoom(DEFAULT_CENTER.zoom);
+            }}
+          >
+            <Ionicons name="scan-outline" size={15} color={COLORS.johorBlue} />
+          </TouchableOpacity>
+        </View>
 
-          if (mode === 'heat') {
-            const glowColor = p.is_sla_overdue || p.ai_priority === 'Critical'
-              ? 'rgba(220, 38, 38, 0.36)'
-              : p.ai_priority === 'High'
-                ? 'rgba(245, 158, 11, 0.34)'
-                : 'rgba(14, 165, 233, 0.30)';
-            return (
-              <TouchableOpacity
-                key={p.id}
-                onPress={() => setSelectedPoint(p)}
-                style={[
-                  styles.heatAura,
-                  {
-                    left: `${pos.leftPct}%`,
-                    top: `${pos.topPct}%`,
-                    backgroundColor: glowColor,
-                  },
-                ]}
-              >
-                <View style={[styles.heatCore, { backgroundColor: color }]} />
-              </TouchableOpacity>
-            );
-          }
-
-          return (
-            <TouchableOpacity
-              key={p.id}
-              onPress={() => setSelectedPoint(p)}
-              style={[
-                styles.pinDot,
-                {
-                  left: `${pos.leftPct}%`,
-                  top: `${pos.topPct}%`,
-                  backgroundColor: color,
-                  borderColor: p.is_sla_overdue ? '#E11D48' : '#fff',
-                  borderWidth: p.is_sla_overdue ? 2.5 : 2,
-                  transform: [{ scale: isSelected ? 1.35 : 1 }],
-                },
-              ]}
-            />
-          );
-        })}
+        <View style={styles.osmBadge} pointerEvents="none">
+          <Text style={styles.osmText}>© Esri GIS • {zoom}x</Text>
+        </View>
       </View>
 
       {/* Selected Pin Popup Card */}
@@ -200,7 +309,9 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
                 </Text>
               )}
               <Text style={[styles.popupStatus, { color: STATUS_COLORS[selectedPoint.status] || COLORS.text }]}>
-                {selectedPoint.status}
+                {t(`status_${selectedPoint.status}`) !== `status_${selectedPoint.status}`
+                  ? t(`status_${selectedPoint.status}`)
+                  : selectedPoint.status}
               </Text>
             </View>
           </View>
@@ -209,7 +320,7 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
           </Text>
           <View style={styles.popupBottom}>
             <Text style={styles.popupCouncil} numberOfLines={1}>{selectedPoint.authority}</Text>
-            <Text style={styles.popupAction}>Review Case →</Text>
+            <Text style={styles.popupAction}>{t('gis_review_case')}</Text>
           </View>
         </TouchableOpacity>
       )}
@@ -217,10 +328,10 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
       {/* Legend */}
       <View style={styles.legendRow}>
         {[
-          { label: 'Pending', color: '#F59E0B' },
-          { label: 'Review', color: '#0EA5E9' },
-          { label: 'In Progress', color: '#6366F1' },
-          { label: 'Resolved', color: '#10B981' },
+          { label: t('status_Pending'), color: '#F59E0B' },
+          { label: t('status_Under Review'), color: '#0EA5E9' },
+          { label: t('status_In Progress'), color: '#6366F1' },
+          { label: t('status_Resolved'), color: '#10B981' },
           { label: t('sla_overdue'), color: '#E11D48' },
         ].map((item) => (
           <View key={item.label} style={styles.legendItem}>
@@ -266,49 +377,86 @@ const styles = StyleSheet.create({
   segBtnActiveBlue: { backgroundColor: COLORS.johorBlue },
   segBtnActiveDark: { backgroundColor: '#0F172A' },
   segText: { fontSize: 10.5, fontWeight: '800', color: COLORS.textSecondary },
-  mapCanvas: {
-    height: 230,
-    backgroundColor: '#E0F2FE',
+  zoomPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+  },
+  zoomPillActive: { backgroundColor: COLORS.johorRed },
+  zoomPillText: { fontSize: 10, fontWeight: '800', color: COLORS.textSecondary },
+  mapFrame: {
+    height: 255,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#BAE6FD',
+    borderColor: '#94A3B8',
     overflow: 'hidden',
     position: 'relative',
   },
-  gridLineH: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(14,165,233,0.16)' },
-  gridLineV: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: 'rgba(14,165,233,0.16)' },
-  districtTag: {
-    position: 'absolute',
-    fontSize: 9,
-    fontWeight: '700',
-    color: 'rgba(15,23,42,0.45)',
-    marginLeft: -22,
-    marginTop: 9,
+  mapCanvas: { width: '100%', height: '100%' },
+  mapCtrlCol: { position: 'absolute', right: 8, top: 8, gap: 4 },
+  mapCtrlBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
   },
-  pinDot: {
+  osmBadge: {
     position: 'absolute',
-    width: 15,
-    height: 15,
-    borderRadius: 8,
-    marginLeft: -7.5,
-    marginTop: -7.5,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
+    left: 8,
+    bottom: 6,
+    backgroundColor: 'rgba(255,255,255,0.86)',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
-  heatAura: {
+  osmText: { fontSize: 9, fontWeight: '700', color: COLORS.textSecondary },
+  clusterOuter: {
     position: 'absolute',
     width: 38,
     height: 38,
     borderRadius: 19,
-    marginLeft: -19,
-    marginTop: -19,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heatCore: { width: 10, height: 10, borderRadius: 5, opacity: 0.9 },
+  clusterInner: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clusterCount: { fontSize: 12, fontWeight: '900', color: '#0F172A' },
+  pinOuterRing: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinCore: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: '#fff',
+    elevation: 3,
+  },
+  heatHalo: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heatInner: { width: 20, height: 20, borderRadius: 10 },
   popupCard: {
     backgroundColor: '#F8FAFC',
     borderWidth: 1,

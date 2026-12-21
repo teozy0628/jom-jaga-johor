@@ -13,12 +13,16 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ImagePreviewModal } from '../components/ImagePreviewModal';
+import { JohorPinPickerModal } from '../components/JohorPinPickerModal';
+import { JohorTileMapCanvas } from '../components/JohorTileMapCanvas';
 import { PriorityBadge } from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
 import { COLORS } from '../theme/colors';
 import type { AiTriagePreview, Attraction, Complaint } from '../types';
+import { resolveAttractionCoords } from '../utils/johorGeo';
 
 interface Props {
   preselectedAttraction: Attraction | null;
@@ -57,11 +61,19 @@ export function ReportScreen({
     distance_meters: number;
     created_at_human?: string;
   } | null>(null);
+  const [pinPickerVisible, setPinPickerVisible] = useState(false);
+  const [previewIdx, setPreviewIdx] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (preselectedAttraction) {
       setLocationText(preselectedAttraction.location);
+      const coords = resolveAttractionCoords(
+        preselectedAttraction.attraction_name,
+        preselectedAttraction.district?.district_name
+      );
+      setLatitude(coords.latitude);
+      setLongitude(coords.longitude);
     }
   }, [preselectedAttraction]);
 
@@ -95,12 +107,10 @@ export function ReportScreen({
         <View style={styles.gateIcon}>
           <Ionicons name="lock-closed" size={34} color={COLORS.johorBlue} />
         </View>
-        <Text style={styles.gateTitle}>Sign In Required</Text>
-        <Text style={styles.gateSub}>
-          Please sign in with your tourist or resident account to submit vandalism or facility complaints.
-        </Text>
+        <Text style={styles.gateTitle}>{t('sign_in_required')}</Text>
+        <Text style={styles.gateSub}>{t('sign_in_report_sub')}</Text>
         <TouchableOpacity style={styles.gateBtn} onPress={onGoToLogin}>
-          <Text style={styles.gateBtnText}>Go to Sign In / Register</Text>
+          <Text style={styles.gateBtnText}>{t('go_to_login')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -284,7 +294,7 @@ export function ReportScreen({
       {preselectedAttraction && (
         <View style={styles.selectedAttraction}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.selectedLabel}>LINKED ATTRACTION</Text>
+            <Text style={styles.selectedLabel}>{t('linked_attraction')}</Text>
             <Text style={styles.selectedName}>{preselectedAttraction.attraction_name}</Text>
           </View>
           <TouchableOpacity onPress={onClearAttraction}>
@@ -311,7 +321,9 @@ export function ReportScreen({
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginTop: 12 }}>
             {images.map((img, idx) => (
               <View key={`${img.uri}-${idx}`} style={styles.thumbWrap}>
-                <Image source={{ uri: img.uri }} style={styles.thumb} />
+                <TouchableOpacity onPress={() => setPreviewIdx(idx)} activeOpacity={0.85}>
+                  <Image source={{ uri: img.uri }} style={styles.thumb} />
+                </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.removeThumb}
                   onPress={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
@@ -328,21 +340,49 @@ export function ReportScreen({
       <View style={styles.card}>
         <View style={styles.rowBetween}>
           <Text style={styles.sectionTitle}>{t('sec_gps')}</Text>
-          <TouchableOpacity style={styles.gpsBtn} onPress={handleGetGps} disabled={locating}>
-            {locating ? (
-              <ActivityIndicator size="small" color={COLORS.johorBlue} />
-            ) : (
-              <>
-                <Ionicons name="locate" size={15} color={COLORS.johorBlue} />
-                <Text style={styles.gpsBtnText}>{t('use_my_gps')}</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <TouchableOpacity style={styles.gpsBtn} onPress={handleGetGps} disabled={locating}>
+              {locating ? (
+                <ActivityIndicator size="small" color={COLORS.johorBlue} />
+              ) : (
+                <>
+                  <Ionicons name="locate" size={15} color={COLORS.johorBlue} />
+                  <Text style={styles.gpsBtnText}>{t('use_my_gps')}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.gpsBtn, { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' }]}
+              onPress={() => setPinPickerVisible(true)}
+            >
+              <Ionicons name="map" size={15} color={COLORS.johorRed} />
+              <Text style={[styles.gpsBtnText, { color: COLORS.johorRed }]}>{t('pick_on_map')}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Text style={styles.coordLabel}>
-          📍 Pinned GPS: {latitude.toFixed(6)}, {longitude.toFixed(6)}
+          📍 {t('pinned_gps_label')}: {latitude.toFixed(6)}, {longitude.toFixed(6)}
         </Text>
+
+        {/* Live Street-Level Map Preview (Tap to adjust pin) */}
+        <TouchableOpacity
+          activeOpacity={0.9}
+          onPress={() => setPinPickerVisible(true)}
+          style={styles.mapPreviewWrap}
+        >
+          <JohorTileMapCanvas
+            latitude={latitude}
+            longitude={longitude}
+            zoom={15}
+            interactive={false}
+            style={styles.mapPreviewCanvas}
+          />
+          <View style={styles.mapPreviewOverlay}>
+            <Ionicons name="expand-outline" size={13} color="#fff" />
+            <Text style={styles.mapPreviewBtnText}>{t('pick_on_map')}</Text>
+          </View>
+        </TouchableOpacity>
 
         {nearbyDuplicate && (
           <View style={styles.dupBox}>
@@ -363,7 +403,7 @@ export function ReportScreen({
 
         <TextInput
           style={styles.input}
-          placeholder="Street address or landmark (e.g. Jalan Tan Hiok Nee, JB)"
+          placeholder={t('location_ph')}
           value={locationText}
           onChangeText={setLocationText}
         />
@@ -408,7 +448,7 @@ export function ReportScreen({
           style={styles.textarea}
           multiline
           numberOfLines={4}
-          placeholder="Describe the graffiti, broken walkway, litter, or safety hazard (English / BM / 中文)..."
+          placeholder={t('desc_ph')}
           value={description}
           onChangeText={setDescription}
           textAlignVertical="top"
@@ -461,6 +501,27 @@ export function ReportScreen({
           </>
         )}
       </TouchableOpacity>
+
+      <JohorPinPickerModal
+        visible={pinPickerVisible}
+        initialLat={latitude}
+        initialLng={longitude}
+        onConfirm={({ latitude: newLat, longitude: newLng, resolvedAddress }) => {
+          setLatitude(newLat);
+          setLongitude(newLng);
+          if (resolvedAddress) {
+            setLocationText(resolvedAddress);
+          }
+        }}
+        onClose={() => setPinPickerVisible(false)}
+      />
+
+      <ImagePreviewModal
+        visible={previewIdx !== null}
+        images={images.map((img) => ({ url: img.uri, badge: t('before_label') }))}
+        initialIndex={previewIdx ?? 0}
+        onClose={() => setPreviewIdx(null)}
+      />
     </ScrollView>
   );
 }
@@ -634,4 +695,27 @@ const styles = StyleSheet.create({
   },
   dupTitle: { fontSize: 12, fontWeight: '900', color: '#78350F' },
   dupDesc: { fontSize: 11, color: '#92400E', marginTop: 2, lineHeight: 16 },
+  mapPreviewWrap: {
+    height: 135,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    marginBottom: 10,
+    position: 'relative',
+  },
+  mapPreviewCanvas: { width: '100%', height: '100%' },
+  mapPreviewOverlay: {
+    position: 'absolute',
+    right: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(15,23,42,0.82)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  mapPreviewBtnText: { color: '#fff', fontSize: 10.5, fontWeight: '800' },
 });
