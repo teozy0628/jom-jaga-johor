@@ -39,6 +39,8 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      "expo-font",
+      "expo-status-bar",
       [
         "expo-image-picker",
         {
@@ -58,14 +60,6 @@
           "icon": "./assets/icon.png",
           "color": "#002B7F",
           "defaultChannel": "jjj-updates"
-        }
-      ],
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
         }
       ]
     ],

@@ -21,14 +21,16 @@ interface Props {
   onOpenComplaintById: (complaintId: number) => void;
   isAdminMode?: boolean;
   onToggleAdminMode?: () => void;
+  autoExpandServerTrigger?: number;
 }
 
 export function ProfileScreen({
   onOpenComplaintById,
   isAdminMode = false,
   onToggleAdminMode,
+  autoExpandServerTrigger = 0,
 }: Props) {
-  const { user, unreadNotifications, login, register, logout, refreshUser, refreshMeta } = useAuth();
+  const { user, serverReachable, unreadNotifications, login, register, logout, refreshUser, refreshMeta } = useAuth();
   const { t } = useLocale();
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
@@ -68,10 +70,18 @@ export function ProfileScreen({
   // API Server URL override
   const [showServerConfig, setShowServerConfig] = useState(false);
   const [serverUrl, setServerUrl] = useState('');
+  const [testingConn, setTestingConn] = useState(false);
+  const [connFeedback, setConnFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     getApiBaseUrl().then(setServerUrl);
   }, []);
+
+  useEffect(() => {
+    if (autoExpandServerTrigger > 0) {
+      setShowServerConfig(true);
+    }
+  }, [autoExpandServerTrigger]);
 
   const loadNotifications = useCallback(async () => {
     if (!user) return;
@@ -212,19 +222,42 @@ export function ProfileScreen({
     }
   };
 
+  const handleTestServerUrl = async () => {
+    setTestingConn(true);
+    setConnFeedback(null);
+    const res = await api.probeHealth(serverUrl.trim() || undefined);
+    setServerUrl(res.endpoint);
+    if (res.ok) {
+      setConnFeedback({ ok: true, text: t('conn_ok', { ms: res.latencyMs }) });
+    } else {
+      setConnFeedback({ ok: false, text: t('conn_fail', { msg: res.message || 'Unreachable' }) });
+    }
+    setTestingConn(false);
+  };
+
   const handleSaveServerUrl = async () => {
     if (!serverUrl.trim()) return;
+    setTestingConn(true);
     const saved = await setApiBaseUrl(serverUrl);
     setServerUrl(saved);
-    await refreshMeta();
-    Alert.alert('Server Updated', `Connected to ${saved}`);
+    const ok = await refreshMeta();
+    const probe = await api.probeHealth(saved);
+    setTestingConn(false);
+    if (ok && probe.ok) {
+      setConnFeedback({ ok: true, text: t('conn_ok', { ms: probe.latencyMs }) });
+      Alert.alert(t('ok'), `${saved}\n${t('conn_ok', { ms: probe.latencyMs })}`);
+    } else {
+      setConnFeedback({ ok: false, text: t('conn_fail', { msg: probe.message || 'Unreachable' }) });
+      Alert.alert(t('alert_error'), t('conn_fail', { msg: probe.message || 'Unreachable' }));
+    }
   };
 
   const handleResetServerUrl = async () => {
     const reset = await resetApiBaseUrl();
     setServerUrl(reset);
+    setConnFeedback(null);
     await refreshMeta();
-    Alert.alert('Server Reset', `Using default: ${reset}`);
+    Alert.alert(t('ok'), reset);
   };
 
   const handleMarkAllRead = async () => {
@@ -460,7 +493,11 @@ export function ProfileScreen({
           onPress={() => setShowServerConfig((v) => !v)}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Ionicons name="server-outline" size={16} color={COLORS.textSecondary} />
+            <Ionicons
+              name="server-outline"
+              size={16}
+              color={serverReachable ? '#059669' : '#DC2626'}
+            />
             <Text style={styles.serverToggleText}>{t('server_settings')}</Text>
           </View>
           <Ionicons
@@ -475,15 +512,41 @@ export function ProfileScreen({
             <Text style={styles.serverHint}>
               {t('current_endpoint')}: {serverUrl}
             </Text>
+            <Text style={[styles.serverHint, { fontSize: 10.5, color: COLORS.textMuted }]}>
+              {t('server_url_hint')}
+            </Text>
             <TextInput
               style={styles.input}
               value={serverUrl}
               onChangeText={setServerUrl}
               autoCapitalize="none"
-              placeholder="http://192.168.0.52:8000/api/v1"
+              placeholder="https://your-domain.com/api/v1"
             />
+            {connFeedback && (
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: '800',
+                  color: connFeedback.ok ? '#059669' : '#DC2626',
+                }}
+              >
+                {connFeedback.ok ? '✅ ' : '❌ '}
+                {connFeedback.text}
+              </Text>
+            )}
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveServerUrl}>
+              <TouchableOpacity
+                style={[styles.resetUrlBtn, { backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE' }]}
+                onPress={handleTestServerUrl}
+                disabled={testingConn}
+              >
+                {testingConn ? (
+                  <ActivityIndicator size="small" color={COLORS.johorBlue} />
+                ) : (
+                  <Text style={[styles.resetUrlText, { color: COLORS.johorBlue }]}>{t('test_conn_btn')}</Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.saveUrlBtn} onPress={handleSaveServerUrl} disabled={testingConn}>
                 <Text style={styles.saveUrlText}>{t('save_url')}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.resetUrlBtn} onPress={handleResetServerUrl}>

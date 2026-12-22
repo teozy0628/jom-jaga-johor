@@ -18,10 +18,30 @@ import type {
 const TOKEN_KEY = 'jjj_sanctum_token';
 const CUSTOM_URL_KEY = 'jjj_api_base_url';
 
+function normalizeApiUrl(raw: string): string {
+  let clean = raw.trim().replace(/\/+$/, '');
+  if (!clean) return detectDefaultBaseUrl();
+
+  if (!/^https?:\/\//i.test(clean)) {
+    const isLocalHost =
+      /^(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?(\/|$)/i.test(
+        clean
+      );
+    clean = `${isLocalHost ? 'http' : 'https'}://${clean}`;
+  }
+
+  if (!/\/api\/v1$/i.test(clean)) {
+    clean = clean.replace(/\/api$/i, '');
+    clean = `${clean}/api/v1`;
+  }
+
+  return clean;
+}
+
 function detectDefaultBaseUrl(): string {
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl && envUrl.trim().length > 0) {
-    return envUrl.trim().replace(/\/+$/, '');
+    return normalizeApiUrl(envUrl);
   }
 
   const hostUri = Constants.expoConfig?.hostUri;
@@ -45,12 +65,12 @@ let cachedToken: string | null = null;
 export async function getApiBaseUrl(): Promise<string> {
   if (cachedBaseUrl) return cachedBaseUrl;
   const saved = await AsyncStorage.getItem(CUSTOM_URL_KEY);
-  cachedBaseUrl = saved || detectDefaultBaseUrl();
+  cachedBaseUrl = saved ? normalizeApiUrl(saved) : detectDefaultBaseUrl();
   return cachedBaseUrl;
 }
 
 export async function setApiBaseUrl(url: string): Promise<string> {
-  const clean = url.trim().replace(/\/+$/, '');
+  const clean = normalizeApiUrl(url);
   cachedBaseUrl = clean;
   await AsyncStorage.setItem(CUSTOM_URL_KEY, clean);
   return clean;
@@ -100,10 +120,27 @@ async function request<T>(
     throw new Error('Please sign in first.');
   }
 
-  const response = await fetch(`${baseUrl}${path}`, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timeoutMs = options.body instanceof FormData ? 35000 : 12000;
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (err: unknown) {
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error(`Connection timed out reaching ${baseUrl}. Check Wi-Fi or API Server Settings.`);
+    }
+    throw new Error(
+      `Cannot reach server (${baseUrl}). Ensure Laravel is running or switch to a public HTTPS URL in API Server Settings.`
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 
   const data = await response.json().catch(() => ({}));
 
@@ -119,6 +156,36 @@ async function request<T>(
 }
 
 export const api = {
+  probeHealth: async (
+    overrideUrl?: string
+  ): Promise<{ ok: boolean; endpoint: string; latencyMs: number; message?: string }> => {
+    const endpoint = overrideUrl ? normalizeApiUrl(overrideUrl) : await getApiBaseUrl();
+    const start = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const res = await fetch(`${endpoint}/health`, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      const latencyMs = Date.now() - start;
+      if (!res.ok) {
+        return { ok: false, endpoint, latencyMs, message: `HTTP ${res.status}` };
+      }
+      return { ok: true, endpoint, latencyMs };
+    } catch (err: unknown) {
+      const latencyMs = Date.now() - start;
+      return {
+        ok: false,
+        endpoint,
+        latencyMs,
+        message: err instanceof Error ? err.message : 'Unreachable',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
   getMeta: () => request<MetaBootstrap>('/meta'),
 
   getAttractions: (params: { district_id?: number | null; search?: string; page?: number } = {}) => {

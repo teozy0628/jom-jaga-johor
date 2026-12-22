@@ -25,7 +25,7 @@ type PublicTab = 'home' | 'attractions' | 'report' | 'reports' | 'profile';
 type AdminTab = 'admin_dashboard' | 'admin_complaints' | 'admin_manage' | 'attractions' | 'profile';
 
 function MainApp() {
-  const { user, loading, unreadNotifications, liveNotification, dismissLiveNotification, refreshUser } = useAuth();
+  const { user, loading, serverReachable, unreadNotifications, liveNotification, dismissLiveNotification, refreshUser } = useAuth();
   const { locale, setLocale, t } = useLocale();
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [publicTab, setPublicTab] = useState<PublicTab>('home');
@@ -34,6 +34,7 @@ function MainApp() {
   const [adminSlaOverdueFilter, setAdminSlaOverdueFilter] = useState<boolean>(false);
   const [chatVisible, setChatVisible] = useState(false);
   const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
+  const [serverTrigger, setServerTrigger] = useState(0);
 
   const openChatbot = (prompt?: string) => {
     setChatInitialPrompt(prompt ?? null);
@@ -193,6 +194,24 @@ function MainApp() {
         </View>
       </View>
 
+      {/* Offline / Server Unreachable Quick Switch Banner */}
+      {!serverReachable && (
+        <TouchableOpacity
+          style={styles.offlineBanner}
+          onPress={() => {
+            setServerTrigger((n) => n + 1);
+            if (showOfficerUi) setAdminTab('profile');
+            else setPublicTab('profile');
+          }}
+        >
+          <Ionicons name="cloud-offline-outline" size={16} color="#92400E" />
+          <Text style={styles.offlineBannerText} numberOfLines={2}>
+            {t('offline_banner')}
+          </Text>
+          <Ionicons name="chevron-forward" size={15} color="#92400E" />
+        </TouchableOpacity>
+      )}
+
       {/* Live Foreground Notification Toast */}
       {liveNotification && (
         <View style={styles.liveToast}>
@@ -266,6 +285,7 @@ function MainApp() {
               <ProfileScreen
                 isAdminMode={isAdminMode}
                 onToggleAdminMode={() => setIsAdminMode((v) => !v)}
+                autoExpandServerTrigger={serverTrigger}
                 onOpenComplaintById={(id) =>
                   setDetailState({ id, asAdmin: true })
                 }
@@ -323,6 +343,7 @@ function MainApp() {
               <ProfileScreen
                 isAdminMode={isAdminMode}
                 onToggleAdminMode={() => setIsAdminMode((v) => !v)}
+                autoExpandServerTrigger={serverTrigger}
                 onOpenComplaintById={(id) => setDetailState({ id, isPublic: false })}
               />
             )}
@@ -579,4 +600,20 @@ const styles = StyleSheet.create({
   liveToastBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 },
   liveToastTitle: { color: '#FDE68A', fontSize: 10.5, fontWeight: '900', textTransform: 'uppercase' },
   liveToastMsg: { color: '#F8FAFC', fontSize: 11.5, fontWeight: '600', marginTop: 1 },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    borderBottomWidth: 1,
+    borderColor: '#FDE68A',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  offlineBannerText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#92400E',
+  },
 });

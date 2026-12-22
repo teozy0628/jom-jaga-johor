@@ -281,7 +281,19 @@ export function ChatbotModal({
                   {msg.role === 'bot' && (
                     <Text style={styles.msgBotLabel}>{t('chat_ai_badge')}</Text>
                   )}
-                  <Text style={msg.role === 'user' ? styles.userText : styles.botText}>{msg.text}</Text>
+                  <Text style={msg.role === 'user' ? styles.userText : styles.botText}>
+                    {msg.role === 'bot'
+                      ? msg.text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+                          part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+                            <Text key={i} style={{ fontWeight: '700', color: '#0F172A' }}>
+                              {part.slice(2, -2)}
+                            </Text>
+                          ) : (
+                            part
+                          )
+                        )
+                      : msg.text}
+                  </Text>
 
                   {/* Conversational Quick Report Card */}
                   {msg.draft && (

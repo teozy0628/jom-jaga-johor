@@ -115,11 +115,11 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
       {/* Top Toolbar */}
       <View style={styles.toolbar}>
         <View style={styles.topRow}>
-          <View>
+          <View style={{ flexShrink: 1, minWidth: 165 }}>
             <Text style={styles.heading}>{t('admin_queue_title')}</Text>
             <Text style={styles.sub}>{t('matching_count', { count: total })}</Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 6, flexShrink: 0 }}>
             <TouchableOpacity
               style={[styles.batchBtn, { backgroundColor: '#059669' }]}
               onPress={handleExportCsv}
@@ -273,16 +273,16 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
   toolbar: { backgroundColor: '#fff', paddingTop: 12, paddingBottom: 10, borderBottomWidth: 1, borderColor: COLORS.border },
-  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
-  heading: { fontSize: 18, fontWeight: '900', color: COLORS.text },
+  topRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+  heading: { fontSize: 17, fontWeight: '900', color: COLORS.text },
   sub: { fontSize: 11, color: COLORS.textMuted },
   batchBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
     backgroundColor: COLORS.indigo,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 10,
   },
   batchBtnText: { color: '#fff', fontSize: 11, fontWeight: '800' },

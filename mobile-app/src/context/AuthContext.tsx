@@ -7,6 +7,7 @@ import { registerForPushNotificationsAsync } from '../utils/pushNotifications';
 interface AuthContextValue {
   user: User | null;
   meta: MetaBootstrap | null;
+  serverReachable: boolean;
   unreadNotifications: number;
   liveNotification: NotificationItem | null;
   dismissLiveNotification: () => void;
@@ -21,7 +22,7 @@ interface AuthContextValue {
   }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
-  refreshMeta: () => Promise<void>;
+  refreshMeta: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -29,18 +30,22 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [meta, setMeta] = useState<MetaBootstrap | null>(null);
+  const [serverReachable, setServerReachable] = useState(true);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [liveNotification, setLiveNotification] = useState<NotificationItem | null>(null);
   const [loading, setLoading] = useState(true);
   const prevUnreadRef = useRef<number | null>(null);
   const registeredPushTokenRef = useRef<string | null>(null);
 
-  const refreshMeta = useCallback(async () => {
+  const refreshMeta = useCallback(async (): Promise<boolean> => {
     try {
       const res = await api.getMeta();
       setMeta(res);
+      setServerReachable(true);
+      return true;
     } catch {
-      // Allow UI to render and let user update server URL if needed
+      setServerReachable(false);
+      return false;
     }
   }, []);
 
@@ -167,6 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         meta,
+        serverReachable,
         unreadNotifications,
         liveNotification,
         dismissLiveNotification: () => setLiveNotification(null),

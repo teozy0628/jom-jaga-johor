@@ -274,6 +274,11 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     unable_analytics: 'Unable to load admin analytics.',
     retry: 'Retry',
     no_monthly_data: 'No monthly data recorded yet.',
+    offline_banner: 'Cannot reach backend server — Tap to check API Server Settings',
+    test_conn_btn: 'Test Connection',
+    conn_ok: 'Connected ({ms} ms)',
+    conn_fail: 'Connection failed: {msg}',
+    server_url_hint: 'Paste a public HTTPS domain (e.g. https://xxx.trycloudflare.com) or local LAN IP (http://192.168.x.x:8000/api/v1).',
   },
   ms: {
     ribbon: 'Tahun Melawat Johor 2026 — Pelihara Warisan Bersama!',
@@ -543,6 +548,11 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     unable_analytics: 'Gagal memuatkan analitik admin.',
     retry: 'Cuba Lagi',
     no_monthly_data: 'Tiada data bulanan direkodkan lagi.',
+    offline_banner: 'Pelayan tidak dapat dihubungi — Ketik untuk Tetapan API',
+    test_conn_btn: 'Uji Sambungan',
+    conn_ok: 'Berjaya disambung ({ms} ms)',
+    conn_fail: 'Sambungan gagal: {msg}',
+    server_url_hint: 'Masukkan domain HTTPS awam atau IP LAN tempatan (cth. http://192.168.x.x:8000/api/v1).',
   },
   zh: {
     ribbon: '2026 柔佛旅游年 — 携手保护历史古迹，共同举报破坏！',
@@ -812,6 +822,11 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     unable_analytics: '无法加载后台统计数据。',
     retry: '重试',
     no_monthly_data: '暂无月度统计数据。',
+    offline_banner: '无法连接后端服务器 — 点击前往设置公网 HTTPS 或局域网地址',
+    test_conn_btn: '测试连接',
+    conn_ok: '连接成功（延迟 {ms} ms）',
+    conn_fail: '连接失败：{msg}',
+    server_url_hint: '支持粘贴公网 HTTPS 域名（如 https://xxx.trycloudflare.com）或电脑局域网 IP（系统会自动补全 /api/v1）。',
   },
 };
 
