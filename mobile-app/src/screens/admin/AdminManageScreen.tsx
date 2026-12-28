@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   ScrollView,
   StyleSheet,
@@ -22,7 +23,7 @@ type SubTab = 'attractions' | 'authorities' | 'categories';
 
 export function AdminManageScreen() {
   const { refreshMeta } = useAuth();
-  const { t } = useLocale();
+  const { t, tCategory, tCategoryDesc, tDistrict, tAttractionName, tContactInfo } = useLocale();
   const [subTab, setSubTab] = useState<SubTab>('attractions');
   const [resources, setResources] = useState<AdminResourcesData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -215,10 +216,10 @@ export function AdminManageScreen() {
               <View style={styles.rowBetween}>
                 <Text style={styles.itemTitle}>
                   {subTab === 'attractions'
-                    ? item.attraction_name
+                    ? tAttractionName(item.attraction_name)
                     : subTab === 'authorities'
                       ? item.authority_name
-                      : item.category_name}
+                      : tCategory(item.category_name)}
                 </Text>
                 <Text style={styles.countBadge}>
                   {item.complaints_count ?? 0} {t('cases_suffix')}
@@ -227,7 +228,7 @@ export function AdminManageScreen() {
 
               {subTab !== 'categories' && item.district && (
                 <Text style={styles.itemSub}>
-                  {t('district_suffix')}: {item.district.district_name}
+                  {t('district_suffix')}: {tDistrict(item.district.district_name)}
                 </Text>
               )}
 
@@ -235,8 +236,8 @@ export function AdminManageScreen() {
                 {subTab === 'attractions'
                   ? item.location
                   : subTab === 'authorities'
-                    ? item.contact_info || '—'
-                    : item.description || '—'}
+                    ? tContactInfo(item.contact_info) || '—'
+                    : tCategoryDesc(item.category_name, item.description) || '—'}
               </Text>
 
               <View style={styles.actions}>
@@ -253,7 +254,11 @@ export function AdminManageScreen() {
                   onPress={() =>
                     handleDelete(
                       item.id,
-                      item.attraction_name || item.authority_name || item.category_name
+                      subTab === 'attractions'
+                        ? tAttractionName(item.attraction_name)
+                        : subTab === 'authorities'
+                          ? item.authority_name
+                          : tCategory(item.category_name)
                     )
                   }
                 >
@@ -266,8 +271,8 @@ export function AdminManageScreen() {
       )}
 
       {/* Create / Edit Modal */}
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalBackdrop}>
+      <Modal visible={modalVisible} transparent statusBarTranslucent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>
               {editingId ? t('edit') : t('admin_add_new')} —{' '}
@@ -278,7 +283,7 @@ export function AdminManageScreen() {
                   : t('tab_categories')}
             </Text>
 
-            <ScrollView contentContainerStyle={{ gap: 10 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               {subTab !== 'categories' && (
                 <View>
                   <Text style={styles.label}>{t('form_district')}</Text>
@@ -290,7 +295,7 @@ export function AdminManageScreen() {
                         onPress={() => setDistrictId(d.id)}
                       >
                         <Text style={[styles.distText, districtId === d.id && { color: '#fff' }]}>
-                          {d.district_name}
+                          {tDistrict(d.district_name)}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -381,7 +386,7 @@ export function AdminManageScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

@@ -67,6 +67,8 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       {/* Web-Matched Gradient Hero Banner */}
@@ -178,6 +180,18 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
         </View>
 
         <Text style={styles.aiCardDesc}>{t('ai_card_desc')}</Text>
+
+        <View style={styles.aiCapsRow}>
+          <View style={styles.aiCapPill}>
+            <Text style={styles.aiCapText}>{t('ai_cap_info')}</Text>
+          </View>
+          <View style={styles.aiCapPill}>
+            <Text style={styles.aiCapText}>{t('ai_cap_report')}</Text>
+          </View>
+          <View style={styles.aiCapPill}>
+            <Text style={styles.aiCapText}>{t('ai_cap_langs')}</Text>
+          </View>
+        </View>
 
         <View style={styles.aiChipsRow}>
           <TouchableOpacity
@@ -667,6 +681,16 @@ const styles = StyleSheet.create({
   },
   aiOpenBtnText: { fontSize: 11, fontWeight: '900', color: '#1E1B4B' },
   aiCardDesc: { fontSize: 11.5, color: '#E0E7FF', lineHeight: 16 },
+  aiCapsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  aiCapPill: {
+    backgroundColor: 'rgba(15,23,42,0.28)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  aiCapText: { fontSize: 10, fontWeight: '700', color: '#E0E7FF' },
   aiChipsRow: { flexDirection: 'row', gap: 8 },
   aiPromptChip: {
     flex: 1,

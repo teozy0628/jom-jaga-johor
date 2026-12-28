@@ -186,6 +186,9 @@ class MultilingualTranslationService
             ' conteng', ' tandas', ' lampu ', ' patah', ' kotor', ' pelancong',
             ' warisan', ' ulat tiket', ' caj melampau', ' sila ', ' terima kasih',
             ' pihak ', ' majlis ', ' dibersihkan', ' dibaiki', ' siasatan',
+            ' bila ', ' buka', ' tutup', ' pukul ', ' berapa', ' sejarah',
+            ' di mana', ' cadangan', ' tolong', ' apa khabar', ' hai ',
+            ' nampak ', ' sini', ' dekat ',
         ];
 
         $malayHits = 0;

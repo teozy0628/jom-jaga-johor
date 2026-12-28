@@ -136,8 +136,37 @@ class InternationalizationAndChatbotTest extends TestCase
                 'status' => 'ok',
                 'intent' => 'attraction_info',
                 'language' => 'zh',
+            ])
+            ->assertJsonStructure([
+                'suggestions' => [['label', 'prompt']],
             ]);
         $this->assertStringContainsString('09:00', $qaResponse->json('reply'));
+
+        // 2b. Malay tourism query detection & general help fallback with clickable suggestions
+        $msQaResponse = $this->postJson(route('chatbot.message'), [
+            'message' => 'Bila Jalan Tan Hiok Nee tutup?',
+        ]);
+        $msQaResponse->assertStatus(200)
+            ->assertJson([
+                'status' => 'ok',
+                'intent' => 'attraction_info',
+                'language' => 'ms',
+            ])
+            ->assertJsonStructure([
+                'suggestions' => [['label', 'prompt']],
+            ]);
+
+        $helpResponse = $this->postJson(route('chatbot.message'), [
+            'message' => 'hello there',
+        ]);
+        $helpResponse->assertStatus(200)
+            ->assertJson([
+                'status' => 'ok',
+                'intent' => 'general_help',
+            ])
+            ->assertJsonStructure([
+                'suggestions' => [['label', 'prompt']],
+            ]);
 
         // 3. Conversational repair prompt ("我在这边看到有路灯坏了")
         $repairPrompt = $this->postJson(route('chatbot.message'), [

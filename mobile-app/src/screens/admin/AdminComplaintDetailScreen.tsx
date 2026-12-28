@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -31,6 +31,13 @@ interface Props {
 const STATUSES = ['Pending', 'Under Review', 'In Progress', 'Resolved'] as const;
 
 export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBack }: Props) {
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const assignCardY = useRef(0);
+  const statusCardY = useRef(0);
+  const scrollToY = (y: number) => {
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true }), 180);
+  };
+
   const { meta } = useAuth();
   const { t, tCategory, tAiReasoning, tSystemRemarks } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
@@ -192,7 +199,12 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         <View style={{ width: 50 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         {/* Status & Submitter Card */}
         <View style={styles.card}>
           <View style={styles.badgeRow}>
@@ -360,7 +372,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         </View>
 
         {/* 1. Assign Municipal Council */}
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={(e) => { assignCardY.current = e.nativeEvent.layout.y; }}>
           <Text style={styles.sectionTitle}>{t('admin_assign_title')}</Text>
           <Text style={styles.subText}>
             {t('current_label')}: {complaint.authority?.name || t('unassigned')}
@@ -394,6 +406,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             placeholderTextColor={COLORS.textMuted}
             value={assignRemarks}
             onChangeText={setAssignRemarks}
+            onFocus={() => scrollToY(assignCardY.current + 60)}
           />
 
           <TouchableOpacity style={styles.blueBtn} onPress={handleAssign} disabled={busy}>
@@ -402,7 +415,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
         </View>
 
         {/* 2. Update Status & Remarks */}
-        <View style={styles.card}>
+        <View style={styles.card} onLayout={(e) => { statusCardY.current = e.nativeEvent.layout.y; }}>
           <Text style={styles.sectionTitle}>{t('admin_status_title')}</Text>
 
           <View style={styles.statusRow}>
@@ -427,6 +440,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             placeholderTextColor={COLORS.textMuted}
             value={statusRemarks}
             onChangeText={setStatusRemarks}
+            onFocus={() => scrollToY(statusCardY.current + 20)}
             textAlignVertical="top"
           />
 
@@ -466,6 +480,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
               placeholderTextColor={COLORS.textMuted}
               value={resolutionCaption}
               onChangeText={setResolutionCaption}
+              onFocus={() => scrollToY(statusCardY.current + 210)}
             />
           </View>
 

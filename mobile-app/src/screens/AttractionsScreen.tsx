@@ -225,7 +225,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
 
       <ImagePreviewModal
         visible={zoomImageUrl !== null}
-        images={zoomImageUrl ? [{ url: zoomImageUrl, caption: selected?.attraction_name }] : []}
+        images={zoomImageUrl ? [{ url: zoomImageUrl, caption: tAttractionName(selected?.attraction_name) }] : []}
         onClose={() => setZoomImageUrl(null)}
       />
     </View>

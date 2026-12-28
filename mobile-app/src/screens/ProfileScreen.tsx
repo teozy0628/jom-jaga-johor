@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
   ScrollView,
   StyleSheet,
@@ -31,7 +32,8 @@ export function ProfileScreen({
   autoExpandServerTrigger = 0,
 }: Props) {
   const { user, serverReachable, unreadNotifications, login, register, logout, refreshUser, refreshMeta } = useAuth();
-  const { t } = useLocale();
+  const { t, tNotification } = useLocale();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [mode, setMode] = useState<'login' | 'register'>('login');
 
   // Auth form fields
@@ -276,7 +278,13 @@ export function ProfileScreen({
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
       {!user ? (
         <View style={styles.authCard}>
           <Text style={styles.authTitle}>
@@ -478,7 +486,7 @@ export function ProfileScreen({
                   >
                     <View style={[styles.notifDot, !item.is_read && { backgroundColor: COLORS.johorRed }]} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.notifMsg}>{item.message}</Text>
+                      <Text style={styles.notifMsg}>{tNotification(item.message)}</Text>
                       <Text style={styles.notifDate}>
                         {new Date(item.created_at).toLocaleString()}
                       </Text>
@@ -527,6 +535,7 @@ export function ProfileScreen({
                 autoCapitalize="none"
                 placeholder="https://your-domain.com/api/v1"
                 placeholderTextColor={COLORS.textMuted}
+                onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 200)}
               />
             {connFeedback && (
               <Text
@@ -564,54 +573,60 @@ export function ProfileScreen({
       </View>
 
       {/* Forgot Password Modal */}
-      <Modal visible={forgotModal} transparent animationType="slide" onRequestClose={() => setForgotModal(false)}>
-        <View style={styles.modalBackdrop}>
+      <Modal visible={forgotModal} transparent statusBarTranslucent animationType="slide" onRequestClose={() => setForgotModal(false)}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('forgot_pw_title')}</Text>
-            <Text style={{ fontSize: 12, color: COLORS.textSecondary }}>{t('forgot_pw_sub')}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              <Text style={{ fontSize: 12, color: COLORS.textSecondary }}>{t('forgot_pw_sub')}</Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder={t('ph_email')}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              value={forgotEmail}
-              onChangeText={setForgotEmail}
-            />
+              <TextInput
+                style={styles.input}
+                placeholder={t('ph_email')}
+                placeholderTextColor={COLORS.textMuted}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                value={forgotEmail}
+                onChangeText={setForgotEmail}
+              />
 
-            {forgotStep === 'reset' && (
-              <>
-                {demoCodeHint && (
-                  <View style={styles.demoBox}>
-                    <Text style={styles.demoTitle}>
-                      {t('demo_code_hint', { code: demoCodeHint })}
-                    </Text>
-                  </View>
-                )}
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('reset_code_ph')}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  value={resetCode}
-                  onChangeText={setResetCode}
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('new_pw_ph')}
-                  secureTextEntry
-                  value={resetPw}
-                  onChangeText={setResetPw}
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('confirm_pw_ph')}
-                  secureTextEntry
-                  value={resetPwConfirm}
-                  onChangeText={setResetPwConfirm}
-                />
-              </>
-            )}
+              {forgotStep === 'reset' && (
+                <>
+                  {demoCodeHint && (
+                    <View style={styles.demoBox}>
+                      <Text style={styles.demoTitle}>
+                        {t('demo_code_hint', { code: demoCodeHint })}
+                      </Text>
+                    </View>
+                  )}
+                  <TextInput
+                    style={styles.input}
+                    placeholder={t('reset_code_ph')}
+                    placeholderTextColor={COLORS.textMuted}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    value={resetCode}
+                    onChangeText={setResetCode}
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder={t('new_pw_ph')}
+                    placeholderTextColor={COLORS.textMuted}
+                    secureTextEntry
+                    value={resetPw}
+                    onChangeText={setResetPw}
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder={t('confirm_pw_ph')}
+                    placeholderTextColor={COLORS.textMuted}
+                    secureTextEntry
+                    value={resetPwConfirm}
+                    onChangeText={setResetPwConfirm}
+                  />
+                </>
+              )}
+            </ScrollView>
 
             <View style={styles.modalBtns}>
               <TouchableOpacity style={styles.resetUrlBtn} onPress={() => setForgotModal(false)}>
@@ -632,15 +647,15 @@ export function ProfileScreen({
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Edit Profile Modal */}
-      <Modal visible={editModal} transparent animationType="slide" onRequestClose={() => setEditModal(false)}>
-        <View style={styles.modalBackdrop}>
+      <Modal visible={editModal} transparent statusBarTranslucent animationType="slide" onRequestClose={() => setEditModal(false)}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{t('edit_profile_btn')}</Text>
-            <ScrollView contentContainerStyle={{ gap: 10 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
               <TextInput
                 style={styles.input}
                 placeholder={t('ph_full_name')}
@@ -689,7 +704,7 @@ export function ProfileScreen({
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScrollView>
   );
@@ -697,7 +712,7 @@ export function ProfileScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 16, gap: 14, paddingBottom: 32 },
+  content: { padding: 16, gap: 14, paddingBottom: 72 },
   authCard: {
     backgroundColor: '#fff',
     borderRadius: 22,

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -46,6 +46,14 @@ export function ReportScreen({
 }: Props) {
   const { user, meta, refreshUser } = useAuth();
   const { t, tCategory, tDistrict, tAttractionName, tAiReasoning } = useLocale();
+
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const gpsCardY = useRef(0);
+  const descCardY = useRef(0);
+
+  const scrollToY = (y: number) => {
+    setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true }), 180);
+  };
 
   const [categoryId, setCategoryId] = useState<number | null>(null); // null => AI Auto-Detect
   const [locationText, setLocationText] = useState('');
@@ -285,7 +293,13 @@ export function ReportScreen({
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
       <Text style={styles.pageTitle}>{t('report_page_title')}</Text>
       <Text style={styles.pageSub}>
         {t('report_page_sub')}
@@ -338,7 +352,7 @@ export function ReportScreen({
       </View>
 
       {/* 2. GPS Location */}
-      <View style={styles.card}>
+      <View style={styles.card} onLayout={(e) => { gpsCardY.current = e.nativeEvent.layout.y; }}>
         <View style={styles.rowBetween}>
           <Text style={styles.sectionTitle}>{t('sec_gps')}</Text>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -408,6 +422,7 @@ export function ReportScreen({
           placeholderTextColor={COLORS.textMuted}
           value={locationText}
           onChangeText={setLocationText}
+          onFocus={() => scrollToY(gpsCardY.current + 120)}
         />
       </View>
 
@@ -444,7 +459,7 @@ export function ReportScreen({
       </View>
 
       {/* 4. Description & AI Preview */}
-      <View style={styles.card}>
+      <View style={styles.card} onLayout={(e) => { descCardY.current = e.nativeEvent.layout.y; }}>
         <Text style={styles.sectionTitle}>{t('sec_desc')}</Text>
         <TextInput
           style={styles.textarea}
@@ -454,6 +469,7 @@ export function ReportScreen({
           placeholderTextColor={COLORS.textMuted}
           value={description}
           onChangeText={setDescription}
+          onFocus={() => scrollToY(descCardY.current - 12)}
           textAlignVertical="top"
         />
 
@@ -531,7 +547,7 @@ export function ReportScreen({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 16, gap: 14, paddingBottom: 36 },
+  content: { padding: 16, gap: 14, paddingBottom: 72 },
   authGate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28, backgroundColor: COLORS.bg },
   gateIcon: {
     width: 72,

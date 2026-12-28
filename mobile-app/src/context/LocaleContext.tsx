@@ -19,6 +19,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     ai_card_badge: 'AI CHATBOT • 24/7 ONLINE',
     ai_card_title: 'Johor Tourism AI Chatbot',
     ai_card_desc: 'Ask heritage history & opening hours, or report broken facilities with GPS + photo right in chat.',
+    ai_cap_info: '🏛️ Attraction Hours',
+    ai_cap_report: '📸 Snap & GPS Report',
+    ai_cap_langs: '🌐 5 Languages',
     ai_open_btn: 'Open AI Chat',
     tab_overview: 'Overview',
     tab_queue: 'Queue',
@@ -122,9 +125,25 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     admin_status_btn: 'Update Status & Notify User',
     chat_title: 'Johor Tourism AI Assistant',
     chat_sub: 'Heritage Concierge • Multilingual • Instant Intake',
-    chat_welcome: 'Welcome to Johor Tourism Year 2026! Ask me about attraction history & hours, or describe any broken facility/vandalism to file a ticket right here.',
+    chat_welcome: 'Welcome to Johor Tourism Year 2026! Tap a capability card below or try a quick scenario:',
+    chat_q1_short: '🏮 Hours',
     chat_q1: 'When does Tan Hiok Nee close?',
+    chat_q2_short: '💡 Broken Lamp',
     chat_q2: 'I see a broken streetlight here',
+    chat_q3_short: '🎨 Graffiti',
+    chat_q3: 'Graffiti vandalism on heritage wall',
+    chat_q4_short: '🗑️ Litter Bin',
+    chat_q4: 'Overflowing trash bin near tourist walk',
+    chat_q5_short: '🤖 Capabilities',
+    chat_q5: 'What can you help me with?',
+    chat_cap_1_t: '🏛️ Attraction Info & Visiting Hours',
+    chat_cap_1_d: 'Ask heritage stories & opening times across Johor (Tap to test)',
+    chat_cap_2_t: '📸 Chat-to-Report with GPS + Photo',
+    chat_cap_2_d: 'Describe defects or vandalism to launch a smart-routed GPS + photo ticket',
+    chat_cap_3_t: '🌐 5-Language Auto Detection',
+    chat_step_1: '① Pin GPS',
+    chat_step_2: '② Photo',
+    chat_step_3: '③ Submit',
     chat_placeholder: 'Ask or describe issue (EN/BM/中文/JA/KO)...',
     chat_gps: 'Pin My Current GPS',
     chat_photo: 'Attach site photo(s) (min 1)',
@@ -298,6 +317,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     ai_card_badge: 'BOT SEMBANG AI • 24/7',
     ai_card_title: 'Pembantu AI Pelancongan Johor',
     ai_card_desc: 'Tanya sejarah & waktu buka tarikan, atau hantar aduan bergambar + GPS terus melalui sembang.',
+    ai_cap_info: '🏛️ Info & Waktu',
+    ai_cap_report: '📸 Aduan GPS + Foto',
+    ai_cap_langs: '🌐 5 Bahasa',
     ai_open_btn: 'Buka Sembang AI',
     tab_overview: 'Analitik',
     tab_queue: 'Senarai',
@@ -401,9 +423,25 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     admin_status_btn: 'Kemas Kini Status & Maklum Pengguna',
     chat_title: 'Pembantu AI Pelancongan Johor',
     chat_sub: 'Info Tarikan • Pelbagai Bahasa • Aduan Pantas',
-    chat_welcome: 'Selamat datang ke Tahun Melawat Johor 2026! Tanya sejarah & waktu buka tarikan, atau laporkan kerosakan terus di sini.',
+    chat_welcome: 'Selamat datang ke Tahun Melawat Johor 2026! Ketik kad fungsi di bawah atau butang pantas untuk mencuba:',
+    chat_q1_short: '🏮 Waktu Buka',
     chat_q1: 'Bila Jalan Tan Hiok Nee tutup?',
+    chat_q2_short: '💡 Lampu Rosak',
     chat_q2: 'Saya nampak lampu jalan rosak di sini',
+    chat_q3_short: '🎨 Contengan',
+    chat_q3: 'Ada vandalisme contengan di dinding warisan',
+    chat_q4_short: '🗑️ Sampah Penuh',
+    chat_q4: 'Tong sampah penuh melimpah di kawasan tarikan',
+    chat_q5_short: '🤖 Fungsi AI',
+    chat_q5: 'Apa yang anda boleh bantu?',
+    chat_cap_1_t: '🏛️ Sejarah & Waktu Buka Tarikan',
+    chat_cap_1_d: 'Semak sejarah & waktu lawatan mercu tanda Johor (Ketik untuk cuba)',
+    chat_cap_2_t: '📸 Aduan Pantas GPS + Foto Terus',
+    chat_cap_2_d: 'Ceritakan kerosakan atau vandalisme untuk buka kad GPS & muat naik foto',
+    chat_cap_3_t: '🌐 Sokongan Pintar 5 Bahasa',
+    chat_step_1: '① GPS',
+    chat_step_2: '② Foto',
+    chat_step_3: '③ Hantar',
     chat_placeholder: 'Tanya atau lapor isu (EN/BM/中文/JA/KO)...',
     chat_gps: 'Guna Lokasi GPS Semasa',
     chat_photo: 'Muat naik foto bukti (min 1)',
@@ -577,6 +615,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     ai_card_badge: 'AI 智能客服 • 24/7 在线',
     ai_card_title: '柔佛旅游 AI 智能对话助理',
     ai_card_desc: '随时咨询景点历史与开放时间，或在聊天框直接定位拍照生成报修投诉工单。',
+    ai_cap_info: '🏛️ 景点与开放时间',
+    ai_cap_report: '📸 对话拍照报修',
+    ai_cap_langs: '🌐 5语智能识别',
     ai_open_btn: '开启 AI 对话',
     tab_overview: '总览',
     tab_queue: '工单',
@@ -680,9 +721,25 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     admin_status_btn: '更新状态并推送母语通知',
     chat_title: '柔佛旅游 AI 小助理',
     chat_sub: '景点问答 • 多语言互译 • 对话式一键报修',
-    chat_welcome: '你好！欢迎来到 2026 柔佛旅游年。你可以问我景点历史和开放时间，或直接告诉我发现的设施损坏/涂鸦，我帮你定位拍照快速报修！',
+    chat_welcome: '你好！欢迎来到 2026 柔佛旅游年。点选下方功能卡片或快捷按钮，立刻体验我的能力：',
+    chat_q1_short: '🏮 景点时间',
     chat_q1: '陈旭年文化街几点关门？',
+    chat_q2_short: '💡 路灯损坏',
     chat_q2: '我在这边看到有路灯坏了',
+    chat_q3_short: '🎨 举报涂鸦',
+    chat_q3: '古迹墙面上有破坏涂鸦',
+    chat_q4_short: '🗑️ 垃圾溢满',
+    chat_q4: '景点垃圾桶溢满需要清理',
+    chat_q5_short: '🤖 AI 能做什么',
+    chat_q5: '你能做什么？',
+    chat_cap_1_t: '🏛️ 景点历史与开放时间',
+    chat_cap_1_d: '查询柔佛23个热门景点历史背景与游玩建议时间（点击试问）',
+    chat_cap_2_t: '📸 对话式 GPS + 拍照一键报修',
+    chat_cap_2_d: '直接描述涂鸦、路灯损坏或垃圾，AI 自动分类并弹出定位拍照卡',
+    chat_cap_3_t: '🌐 5语智能识别与自动回复',
+    chat_step_1: '① GPS定位',
+    chat_step_2: '② 传照片',
+    chat_step_3: '③ 一键提交',
     chat_placeholder: '输入问题或现场情况（中/英/巫/日/韩）...',
     chat_gps: '获取当前 GPS 定位',
     chat_photo: '上传现场照片（至少 1 张）',
@@ -872,6 +929,33 @@ const CATEGORY_MAP: Record<string, { ms: string; zh: string }> = {
   },
 };
 
+const CATEGORY_DESC_MAP: Record<string, { ms: string; zh: string }> = {
+  'Vandalism & Heritage Defacement': {
+    ms: 'Vandalisme contengan, kerosakan fizikal, papan tanda dicalar atau kerosakan disengajakan ke atas monumen dan bangunan warisan.',
+    zh: '涂鸦破坏、建筑墙体损伤、纪念铭牌刮花或对历史古迹、文物及文化遗产建筑的蓄意破坏。',
+  },
+  'Littering & Waste Management': {
+    ms: 'Sampah tidak dikutip, tong sampah melimpah, pembuangan plastik dan laluan pantai atau hutan yang tidak bersih.',
+    zh: '垃圾未及时清理、垃圾桶溢满、随意丢弃塑料废弃物以及海滩或森林步道卫生恶劣。',
+  },
+  'Facility & Infrastructure Damage': {
+    ms: 'Laluan kayu rosak, pagar keselamatan hilang, tandas awam rosak, papan arah rosak dan lampu jalan warisan tidak menyala.',
+    zh: '木栈道破损、安全护栏缺失、公共洗手间损坏、景区指示牌故障及老街/公园路灯不亮。',
+  },
+  'Environmental Pollution': {
+    ms: 'Pelepasan kumbahan haram, pencemaran air di kawasan tarikan, pembuangan bahan kimia dan pembakaran terbuka.',
+    zh: '非法排污、旅游景区水域污染、化学废弃物倾倒及自然保护区周边露天焚烧。',
+  },
+  'Overcrowding & Safety Hazards': {
+    ms: 'Laluan kecemasan terhalang, struktur bangunan berisiko runtuh, longkang terbuka dan ketiadaan kawalan aliran pengunjung.',
+    zh: '消防通道受阻、建筑结构存在严重安全隐患、敞开式排水沟渠及缺少人流疏导护栏。',
+  },
+  'Tourism Service & Pricing Malpractice': {
+    ms: 'Kegiatan ulat tiket haram, caj parkir melampau tanpa kebenaran, pemandu pelancong tidak berlesen dan kutipan bayaran mengelirukan.',
+    zh: '非法拉客宰客、擅自收取高额停车费、无证导游从业及误导性旅游收费行为。',
+  },
+};
+
 const DISTRICT_ZH_MAP: Record<string, string> = {
   'Johor Bahru': '新山 (Johor Bahru)',
   'Batu Pahat': '峇株巴辖 (Batu Pahat)',
@@ -1041,11 +1125,13 @@ interface LocaleContextValue {
   setLocale: (next: AppLocale) => void;
   t: (key: string, params?: Record<string, string | number>) => string;
   tCategory: (name?: string | null) => string;
+  tCategoryDesc: (categoryName?: string | null, fallback?: string | null) => string;
   tDistrict: (name?: string | null) => string;
   tAttractionName: (name?: string | null) => string;
   tAttractionDesc: (name?: string | null, fallback?: string | null) => string;
   tAiReasoning: (raw?: string | null) => string;
   tSystemRemarks: (raw?: string | null) => string;
+  tNotification: (raw?: string | null) => string;
   tContactInfo: (raw?: string | null) => string;
 }
 
@@ -1081,6 +1167,11 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     if (!name) return '';
     if (locale === 'en') return name;
     return CATEGORY_MAP[name]?.[locale] ?? name;
+  };
+
+  const tCategoryDesc = (categoryName?: string | null, fallback?: string | null): string => {
+    if (locale === 'en' || !categoryName) return fallback ?? '';
+    return CATEGORY_DESC_MAP[categoryName]?.[locale] ?? (fallback ?? '');
   };
 
   const tDistrict = (name?: string | null): string => {
@@ -1200,6 +1291,130 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     return raw;
   };
 
+  const tNotification = (raw?: string | null): string => {
+    if (!raw) return '';
+    if (locale === 'en') return raw;
+
+    const extractPhotoTail = (text: string): { core: string; hasPhotos: boolean } => {
+      const hasPhotos = /Before\s*&\s*After restoration photos are now available/i.test(text);
+      const core = text.replace(/\s*Before\s*&\s*After restoration photos are now available to view\.?/i, '').trim();
+      return { core, hasPhotos };
+    };
+
+    const { core, hasPhotos } = extractPhotoTail(raw);
+    const photoSuffix = hasPhotos
+      ? locale === 'zh'
+        ? ' 整改前后对比照片已上传，可点击查看。'
+        : ' Foto pemulihan Sebelum & Selepas kini boleh dilihat.'
+      : '';
+
+    // 1. Received + smart-routed
+    const receivedRouted = core.match(
+      /^Your complaint ([\w-]+) has been received and smart-routed to (.+?)\.(?:\s*Linked with nearby active report ([\w-]+)\.)?$/i
+    );
+    if (receivedRouted) {
+      const no = receivedRouted[1];
+      const council = receivedRouted[2];
+      const masterNo = receivedRouted[3];
+      if (locale === 'zh') {
+        const dup = masterNo ? ` 已自动关联附近同区主工单 ${masterNo}。` : '';
+        return `您的投诉工单 ${no} 已受理，并智能派单至【${council}】。${dup}`;
+      }
+      const dupMs = masterNo ? ` Dipautkan dengan aduan aktif berdekatan ${masterNo}.` : '';
+      return `Aduan anda ${no} telah diterima dan diagihkan secara pintar ke ${council}.${dupMs}`;
+    }
+
+    // 2. Received + queued for review
+    const receivedQueued = core.match(
+      /^(?:Thank you for reporting\.\s*)?Your complaint ([\w-]+) has been received and queued for review(?: by Johor Tourism authorities)?\.(?:\s*Linked with nearby active report ([\w-]+)\.)?$/i
+    );
+    if (receivedQueued) {
+      const no = receivedQueued[1];
+      const masterNo = receivedQueued[2];
+      if (locale === 'zh') {
+        const dup = masterNo ? ` 已关联附近同类工单 ${masterNo}。` : '';
+        return `感谢您的举报！投诉工单 ${no} 已成功受理，正等待柔佛旅游监管部门审阅分配。${dup}`;
+      }
+      const dupMs = masterNo ? ` Dipautkan dengan aduan berdekatan ${masterNo}.` : '';
+      return `Terima kasih! Aduan anda ${no} telah diterima dan sedang menunggu semakan pihak berkuasa Pelancongan Johor.${dupMs}`;
+    }
+
+    // 3. Assigned to council
+    const assigned = core.match(
+      /^Your complaint ([\w-]+)(?:\s*\(([^)]+)\))? has been (?:verified and )?assigned to (.+?)(?:\s+for municipal (?:inspection|enforcement))?\.$/i
+    );
+    if (assigned) {
+      const no = assigned[1];
+      const site = assigned[2];
+      const council = assigned[3];
+      if (locale === 'zh') {
+        const sitePart = site ? `（${tAttractionName(site)}）` : '';
+        return `您的投诉工单 ${no}${sitePart} 已完成核实并指派至【${council}】前往现场执法处理。`;
+      }
+      const sitePartMs = site ? ` (${site})` : '';
+      return `Aduan anda ${no}${sitePartMs} telah disahkan dan diagihkan kepada ${council} untuk tindakan penguatkuasaan.`;
+    }
+
+    // 4. Resolved
+    const resolved = core.match(
+      /^Great news!\s*Your complaint ([\w-]+) has been marked as RESOLVED\.(?:\s*Thank you for helping keep Johor beautiful!)?$/i
+    );
+    if (resolved) {
+      const no = resolved[1];
+      return locale === 'zh'
+        ? `好消息！您的投诉工单 ${no} 已完成整改并标记为【已解决 Resolved】。感谢您共同守护柔佛古迹与景区环境！${photoSuffix}`
+        : `Berita baik! Aduan anda ${no} telah ditandakan sebagai SELESAI. Terima kasih kerana membantu menjaga keindahan Johor!${photoSuffix}`;
+    }
+
+    // 5. In Progress
+    const inProgress = core.match(
+      /^Work in progress:\s*Your complaint ([\w-]+) remediation team has been dispatched on-site\.$/i
+    );
+    if (inProgress) {
+      const no = inProgress[1];
+      return locale === 'zh'
+        ? `处理中：您的投诉工单 ${no} 维修执法团队已派往现场处置。${photoSuffix}`
+        : `Dalam tindakan: Pasukan pembaikan untuk aduan ${no} telah digerakkan ke lokasi.${photoSuffix}`;
+    }
+
+    // 6. Under Review
+    const underReview = core.match(
+      /^Your complaint ([\w-]+) is currently under technical review by enforcement officers\.$/i
+    );
+    if (underReview) {
+      const no = underReview[1];
+      return locale === 'zh'
+        ? `审核中：您的投诉工单 ${no} 正在由执法官员进行技术审查与核实。${photoSuffix}`
+        : `Dalam semakan: Aduan anda ${no} sedang diteliti secara teknikal oleh pegawai penguatkuasa.${photoSuffix}`;
+    }
+
+    // 7. Generic status update
+    const updated = core.match(
+      /^Your complaint ([\w-]+) (?:status was updated|has been updated) to ([A-Za-z ]+?)(?:\s+by\s+.+)?\.$/i
+    );
+    if (updated) {
+      const no = updated[1];
+      const st = updated[2].trim();
+      const statusZh: Record<string, string> = {
+        Pending: '待处理',
+        'Under Review': '审核中',
+        'In Progress': '处理中',
+        Resolved: '已解决',
+      };
+      const statusMs: Record<string, string> = {
+        Pending: 'Menunggu',
+        'Under Review': 'Dalam Semakan',
+        'In Progress': 'Dalam Tindakan',
+        Resolved: 'Selesai',
+      };
+      return locale === 'zh'
+        ? `工单状态更新：您的投诉 ${no} 当前进度已更新为【${statusZh[st] ?? st}】。${photoSuffix}`
+        : `Status dikemas kini: Aduan anda ${no} kini berstatus ${statusMs[st] ?? st}.${photoSuffix}`;
+    }
+
+    return raw;
+  };
+
   const tAttractionName = (name?: string | null): string => {
     if (!name) return '';
     if (locale === 'en') return name;
@@ -1222,11 +1437,13 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
         setLocale,
         t,
         tCategory,
+        tCategoryDesc,
         tDistrict,
         tAttractionName,
         tAttractionDesc,
         tAiReasoning,
         tSystemRemarks,
+        tNotification,
         tContactInfo,
       }}
     >

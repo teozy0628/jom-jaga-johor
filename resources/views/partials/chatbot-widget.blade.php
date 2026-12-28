@@ -3,10 +3,27 @@
     $chatLabels = match ($locale) {
         'zh' => [
             'title' => '柔佛旅游 AI 小助理',
+            'pill_cap' => '景点问答 • 拍照报修 • 5语支持',
             'subtitle' => '景点问答 • 多语言支持 • 对话式一键报修',
-            'welcome' => '你好！欢迎来到 2026 柔佛旅游年。你可以问我景点历史和开放时间，或直接告诉我发现的设施损坏/涂鸦，我帮你定位拍照快速报修！',
+            'welcome' => '你好！欢迎来到 2026 柔佛旅游年。点选下方功能卡片或快捷按钮，立刻体验我的能力：',
+            'q1_label' => '🏮 景点开放时间',
             'q1' => '陈旭年文化街几点关门？',
+            'q2_label' => '💡 路灯/设施损坏',
             'q2' => '我在这边看到有路灯坏了',
+            'q3_label' => '🎨 举报古迹涂鸦',
+            'q3' => '古迹墙面上有破坏涂鸦',
+            'q4_label' => '🗑️ 垃圾溢满',
+            'q4' => '景点垃圾桶溢满需要清理',
+            'q5_label' => '🤖 AI 能做什么',
+            'q5' => '你能做什么？',
+            'cap_1_t' => '🏛️ 景点历史与开放时间',
+            'cap_1_d' => '查询柔佛23个热门景点历史背景与游玩建议时间（点击试问）',
+            'cap_2_t' => '📸 对话式 GPS + 拍照一键报修',
+            'cap_2_d' => '直接描述涂鸦、路灯损坏或垃圾，AI 自动分类并弹出定位拍照卡',
+            'cap_3_t' => '🌐 5语智能识别与自动回复',
+            'step_1' => '① GPS定位',
+            'step_2' => '② 传现场照',
+            'step_3' => '③ 一键提交',
             'placeholder' => '输入问题或现场情况（支持中/英/巫/日/韩）...',
             'gps' => '获取当前 GPS 定位',
             'loc_placeholder' => '补充位置名称或地标（可选）',
@@ -17,10 +34,27 @@
         ],
         'ms' => [
             'title' => 'Pembantu AI Pelancongan Johor',
+            'pill_cap' => 'Info Tarikan • Aduan Foto • 5 Bahasa',
             'subtitle' => 'Info Tarikan • Pelbagai Bahasa • Aduan Pantas',
-            'welcome' => 'Selamat datang ke Tahun Melawat Johor 2026! Tanya saya tentang sejarah & waktu buka tarikan, atau laporkan kerosakan terus di sini.',
+            'welcome' => 'Selamat datang ke Tahun Melawat Johor 2026! Ketik kad fungsi di bawah atau butang pantas untuk mencuba:',
+            'q1_label' => '🏮 Waktu Buka',
             'q1' => 'Bila Jalan Tan Hiok Nee tutup?',
+            'q2_label' => '💡 Lampu Rosak',
             'q2' => 'Saya nampak lampu jalan rosak di sini',
+            'q3_label' => '🎨 Contengan',
+            'q3' => 'Ada vandalisme contengan di dinding warisan',
+            'q4_label' => '🗑️ Sampah Penuh',
+            'q4' => 'Tong sampah penuh melimpah di kawasan tarikan',
+            'q5_label' => '🤖 Fungsi AI',
+            'q5' => 'Apa yang anda boleh bantu?',
+            'cap_1_t' => '🏛️ Sejarah & Waktu Buka Tarikan',
+            'cap_1_d' => 'Semak sejarah & waktu lawatan mercu tanda Johor (Ketik untuk cuba)',
+            'cap_2_t' => '📸 Aduan Pantas GPS + Foto Terus',
+            'cap_2_d' => 'Ceritakan kerosakan atau vandalisme untuk buka kad GPS & muat naik foto',
+            'cap_3_t' => '🌐 Sokongan Pintar 5 Bahasa',
+            'step_1' => '① GPS',
+            'step_2' => '② Foto',
+            'step_3' => '③ Hantar',
             'placeholder' => 'Tanya soalan atau laporkan isu (EN/BM/中文/JA/KO)...',
             'gps' => 'Guna Lokasi GPS Semasa',
             'loc_placeholder' => 'Nama lokasi / mercu tanda (pilihan)',
@@ -31,10 +65,27 @@
         ],
         default => [
             'title' => 'Johor Tourism AI Assistant',
+            'pill_cap' => 'Attraction Info • Snap Report • 5 Langs',
             'subtitle' => 'Heritage Concierge • Multilingual • Instant Intake',
-            'welcome' => 'Welcome to Johor Tourism Year 2026! Ask me about attraction history & opening hours, or describe any vandalism/broken facility to generate a report right here.',
+            'welcome' => 'Welcome to Johor Tourism Year 2026! Tap a capability card below or try a quick scenario:',
+            'q1_label' => '🏮 Opening Hours',
             'q1' => 'When does Tan Hiok Nee close?',
+            'q2_label' => '💡 Broken Lamp',
             'q2' => 'I see a broken streetlight here',
+            'q3_label' => '🎨 Graffiti',
+            'q3' => 'Graffiti vandalism on heritage wall',
+            'q4_label' => '🗑️ Overflowing Bin',
+            'q4' => 'Overflowing trash bin near tourist walk',
+            'q5_label' => '🤖 What Can You Do?',
+            'q5' => 'What can you help me with?',
+            'cap_1_t' => '🏛️ Attraction Info & Visiting Hours',
+            'cap_1_d' => 'Ask heritage stories & opening times across Johor (Tap to test)',
+            'cap_2_t' => '📸 Chat-to-Report with GPS + Photo',
+            'cap_2_d' => 'Describe defects or vandalism to launch a smart-routed GPS + photo ticket',
+            'cap_3_t' => '🌐 5-Language Auto Detection',
+            'step_1' => '① GPS',
+            'step_2' => '② Photo',
+            'step_3' => '③ Submit',
             'placeholder' => 'Ask a question or report an issue (EN/BM/中文/JA/KO)...',
             'gps' => 'Pin My Current GPS',
             'loc_placeholder' => 'Landmark or street name (optional)',
@@ -59,7 +110,7 @@
                 <span class="bg-amber-400 text-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase leading-none">AI</span>
                 <span class="text-xs font-extrabold block leading-tight">{{ $chatLabels['title'] }}</span>
             </div>
-            <span class="text-[10px] text-emerald-300 font-semibold hidden sm:block leading-tight">AI Chatbot • 24/7 Online</span>
+            <span class="text-[10px] text-emerald-300 font-semibold hidden sm:block leading-tight">{{ $chatLabels['pill_cap'] }}</span>
         </div>
     </button>
 
@@ -83,15 +134,27 @@
             </button>
         </div>
 
-        <!-- Quick Action Prompts -->
-        <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap gap-1.5">
+        <!-- Quick Action Prompts (5 Scenarios) -->
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             <button type="button" @click="sendQuick('{{ $chatLabels['q1'] }}')"
-                class="text-[10px] font-bold bg-white hover:bg-blue-50 text-johor-blue border border-blue-200 px-2.5 py-1 rounded-full transition">
-                🏮 {{ $chatLabels['q1'] }}
+                class="flex-shrink-0 text-[10px] font-bold bg-white hover:bg-blue-50 text-johor-blue border border-blue-200 px-2.5 py-1 rounded-full transition">
+                {{ $chatLabels['q1_label'] }}
             </button>
             <button type="button" @click="sendQuick('{{ $chatLabels['q2'] }}')"
-                class="text-[10px] font-bold bg-white hover:bg-rose-50 text-johor-red border border-rose-200 px-2.5 py-1 rounded-full transition">
-                🚨 {{ $chatLabels['q2'] }}
+                class="flex-shrink-0 text-[10px] font-bold bg-white hover:bg-rose-50 text-johor-red border border-rose-200 px-2.5 py-1 rounded-full transition">
+                {{ $chatLabels['q2_label'] }}
+            </button>
+            <button type="button" @click="sendQuick('{{ $chatLabels['q3'] }}')"
+                class="flex-shrink-0 text-[10px] font-bold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full transition">
+                {{ $chatLabels['q3_label'] }}
+            </button>
+            <button type="button" @click="sendQuick('{{ $chatLabels['q4'] }}')"
+                class="flex-shrink-0 text-[10px] font-bold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full transition">
+                {{ $chatLabels['q4_label'] }}
+            </button>
+            <button type="button" @click="sendQuick('{{ $chatLabels['q5'] }}')"
+                class="flex-shrink-0 text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full transition">
+                {{ $chatLabels['q5_label'] }}
             </button>
         </div>
 
@@ -112,9 +175,53 @@
                         </template>
                         <p class="whitespace-pre-line leading-relaxed" x-text="msg.text"></p>
 
+                        <!-- Interactive Capability Cards (Shown on Initial Welcome) -->
+                        <template x-if="msg.isWelcome">
+                            <div class="mt-2 space-y-1.5">
+                                <button type="button" @click="sendQuick(@js($chatLabels['q1']))"
+                                    class="w-full text-left bg-blue-50/70 hover:bg-blue-100/80 border border-blue-200 rounded-xl p-2 transition">
+                                    <div class="text-[11px] font-extrabold text-johor-blue">{{ $chatLabels['cap_1_t'] }}</div>
+                                    <div class="text-[10px] text-slate-600 mt-0.5 leading-snug">{{ $chatLabels['cap_1_d'] }}</div>
+                                </button>
+                                <button type="button" @click="sendQuick(@js($chatLabels['q2']))"
+                                    class="w-full text-left bg-rose-50/70 hover:bg-rose-100/80 border border-rose-200 rounded-xl p-2 transition">
+                                    <div class="text-[11px] font-extrabold text-johor-red">{{ $chatLabels['cap_2_t'] }}</div>
+                                    <div class="text-[10px] text-slate-600 mt-0.5 leading-snug">{{ $chatLabels['cap_2_d'] }}</div>
+                                </button>
+                                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2">
+                                    <div class="text-[11px] font-extrabold text-indigo-800">{{ $chatLabels['cap_3_t'] }}</div>
+                                    <div class="flex flex-wrap gap-1 mt-1">
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">EN</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">BM</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">中文</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">日本語</span>
+                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">한국어</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+
+                        <!-- Dynamic Follow-up Action Pills -->
+                        <template x-if="msg.suggestions && msg.suggestions.length > 0">
+                            <div class="mt-2 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">
+                                <template x-for="(sug, sIdx) in msg.suggestions" :key="sIdx">
+                                    <button type="button" @click="sendQuick(sug.prompt)"
+                                        class="text-[10px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full transition"
+                                        x-text="sug.label"></button>
+                                </template>
+                            </div>
+                        </template>
+
                         <!-- Guided Report Submission Card -->
                         <template x-if="msg.draft">
                             <div class="mt-2 pt-2.5 border-t border-slate-100 space-y-2">
+                                <div class="flex items-center justify-between text-[9px] font-extrabold text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                                    <span class="text-johor-blue">{{ $chatLabels['step_1'] }}</span>
+                                    <span>&rarr;</span>
+                                    <span class="text-slate-700">{{ $chatLabels['step_2'] }}</span>
+                                    <span>&rarr;</span>
+                                    <span class="text-johor-red">{{ $chatLabels['step_3'] }}</span>
+                                </div>
                                 <div class="flex items-center justify-between text-[10px]">
                                     <span class="font-extrabold text-indigo-700" x-text="msg.draft.category_name"></span>
                                     <span class="font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200" x-text="msg.draft.priority"></span>
@@ -195,7 +302,7 @@
             submitting: false,
             input: '',
             messages: [
-                { role: 'bot', text: @json($chatLabels['welcome']) }
+                { role: 'bot', text: @json($chatLabels['welcome']), isWelcome: true }
             ],
             scrollBottom() {
                 this.$nextTick(() => {
@@ -229,7 +336,8 @@
                     const data = await res.json();
                     if (res.ok && data.status === 'ok') {
                         const draft = data.draft ? { ...data.draft, files: [], gpsPinned: false } : null;
-                        this.messages.push({ role: 'bot', text: data.reply, draft });
+                        const suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+                        this.messages.push({ role: 'bot', text: data.reply, draft, suggestions });
                     } else {
                         this.messages.push({ role: 'bot', text: 'Sorry, the AI assistant is temporarily busy. Please try again.' });
                     }

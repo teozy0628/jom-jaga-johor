@@ -6,11 +6,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  BackHandler,
   Image,
   Keyboard,
   KeyboardAvoidingView,
-  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -44,6 +45,8 @@ interface ChatDraft {
 interface ChatMessage {
   role: 'bot' | 'user';
   text: string;
+  isWelcome?: boolean;
+  suggestions?: Array<{ label: string; prompt: string }>;
   draft?: ChatDraft | null;
   ticket?: Complaint | null;
 }
@@ -76,9 +79,9 @@ export function ChatbotModal({
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  const [backdropHeight, setBackdropHeight] = useState(0);
+  const [availHeight, setAvailHeight] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { role: 'bot', text: t('chat_welcome') },
+    { role: 'bot', text: t('chat_welcome'), isWelcome: true },
   ]);
 
   useEffect(() => {
@@ -86,6 +89,11 @@ export function ChatbotModal({
       setKeyboardHeight(0);
       return;
     }
+
+    const backSub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
 
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
@@ -99,15 +107,16 @@ export function ChatbotModal({
     });
 
     return () => {
+      backSub.remove();
       showSub.remove();
       hideSub.remove();
     };
-  }, [visible]);
+  }, [visible, onClose]);
 
   useEffect(() => {
     setMessages((prev) => {
       if (prev.length === 1 && prev[0].role === 'bot') {
-        return [{ role: 'bot', text: t('chat_welcome') }];
+        return [{ role: 'bot', text: t('chat_welcome'), isWelcome: true }];
       }
       return prev;
     });
@@ -139,7 +148,8 @@ export function ChatbotModal({
       const draft: ChatDraft | null = res.draft
         ? { ...res.draft, gpsPinned: false, files: [] }
         : null;
-      setMessages((prev) => [...prev, { role: 'bot', text: res.reply, draft }]);
+      const suggestions = Array.isArray(res.suggestions) ? res.suggestions : [];
+      setMessages((prev) => [...prev, { role: 'bot', text: res.reply, draft, suggestions }]);
     } catch (err: unknown) {
       setMessages((prev) => [
         ...prev,
@@ -254,30 +264,26 @@ export function ChatbotModal({
     }
   };
 
-  const osAlreadyResized =
-    Platform.OS === 'android' &&
-    keyboardHeight > 0 &&
-    backdropHeight > 0 &&
-    backdropHeight < windowHeight - keyboardHeight * 0.45;
-  const androidKeyboardPad =
-    Platform.OS === 'android' && keyboardHeight > 0 && !osAlreadyResized ? keyboardHeight : 0;
-  const sheetMaxHeight =
-    keyboardHeight > 0
-      ? Math.max(260, (backdropHeight || windowHeight) - androidKeyboardPad - Math.max(insets.top, 24))
-      : Math.round(windowHeight * 0.88);
-  const sheetMinHeight = keyboardHeight > 0 ? 0 : Math.round(windowHeight * 0.62);
+  if (!visible) {
+    return null;
+  }
+
+  const topGuard = Math.max(insets.top, 20);
+  const usableHeight =
+    availHeight > 0
+      ? Math.max(220, availHeight - topGuard - 8)
+      : Math.max(240, windowHeight - topGuard - keyboardHeight - 16);
+  const sheetHeight = Math.min(Math.round(windowHeight * 0.82), usableHeight);
 
   return (
-    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
-      <View
-        style={[styles.backdrop, androidKeyboardPad > 0 && { paddingBottom: androidKeyboardPad }]}
-        onLayout={(e) => setBackdropHeight(e.nativeEvent.layout.height)}
-      >
-        <KeyboardAvoidingView
-          style={styles.kav}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <View style={styles.overlayRoot}>
+      <KeyboardAvoidingView behavior="padding" style={styles.kav}>
+        <View
+          style={[styles.backdrop, { paddingTop: topGuard }]}
+          onLayout={(e) => setAvailHeight(e.nativeEvent.layout.height)}
         >
-          <View style={[styles.sheet, { maxHeight: sheetMaxHeight, minHeight: sheetMinHeight }]}>
+          <Pressable style={{ flex: 1 }} onPress={onClose} />
+          <View style={[styles.sheet, { height: sheetHeight }]}>
           {/* Header */}
           <LinearGradient colors={['#4338CA', '#002B7F', '#0F172A']} style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
@@ -300,18 +306,41 @@ export function ChatbotModal({
             </TouchableOpacity>
           </LinearGradient>
 
-          {/* Quick Starter Chips */}
-          <View style={styles.quickBar}>
+          {/* Quick Starter Chips (5 Scenarios, Scrollable) */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.quickBarWrap}
+            contentContainerStyle={styles.quickBar}
+          >
             <TouchableOpacity style={styles.quickChip} onPress={() => sendMessage(t('chat_q1'))}>
-              <Text style={styles.quickChipText}>🏮 {t('chat_q1')}</Text>
+              <Text style={styles.quickChipText}>{t('chat_q1_short')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.quickChip, { borderColor: '#FECDD3', backgroundColor: '#FFF1F2' }]}
               onPress={() => sendMessage(t('chat_q2'))}
             >
-              <Text style={[styles.quickChipText, { color: COLORS.johorRed }]}>🚨 {t('chat_q2')}</Text>
+              <Text style={[styles.quickChipText, { color: COLORS.johorRed }]}>{t('chat_q2_short')}</Text>
             </TouchableOpacity>
-          </View>
+            <TouchableOpacity
+              style={[styles.quickChip, { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' }]}
+              onPress={() => sendMessage(t('chat_q3'))}
+            >
+              <Text style={[styles.quickChipText, { color: '#92400E' }]}>{t('chat_q3_short')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickChip, { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' }]}
+              onPress={() => sendMessage(t('chat_q4'))}
+            >
+              <Text style={[styles.quickChipText, { color: '#065F46' }]}>{t('chat_q4_short')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickChip, { borderColor: '#C7D2FE', backgroundColor: '#EEF2FF' }]}
+              onPress={() => sendMessage(t('chat_q5'))}
+            >
+              <Text style={[styles.quickChipText, { color: COLORS.indigo }]}>{t('chat_q5_short')}</Text>
+            </TouchableOpacity>
+          </ScrollView>
 
           {/* Messages */}
           <ScrollView
@@ -348,9 +377,61 @@ export function ChatbotModal({
                       : msg.text}
                   </Text>
 
+                  {/* Interactive Welcome Capability Cards */}
+                  {msg.isWelcome && (
+                    <View style={styles.capStack}>
+                      <TouchableOpacity
+                        style={[styles.capCard, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+                        onPress={() => sendMessage(t('chat_q1'))}
+                      >
+                        <Text style={[styles.capTitle, { color: COLORS.johorBlue }]}>{t('chat_cap_1_t')}</Text>
+                        <Text style={styles.capDesc}>{t('chat_cap_1_d')}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.capCard, { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' }]}
+                        onPress={() => sendMessage(t('chat_q2'))}
+                      >
+                        <Text style={[styles.capTitle, { color: COLORS.johorRed }]}>{t('chat_cap_2_t')}</Text>
+                        <Text style={styles.capDesc}>{t('chat_cap_2_d')}</Text>
+                      </TouchableOpacity>
+                      <View style={[styles.capCard, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}>
+                        <Text style={[styles.capTitle, { color: COLORS.indigo }]}>{t('chat_cap_3_t')}</Text>
+                        <View style={styles.langRow}>
+                          {['EN', 'BM', '中文', '日本語', '한국어'].map((badge) => (
+                            <View key={badge} style={styles.langPill}>
+                              <Text style={styles.langPillText}>{badge}</Text>
+                            </View>
+                          ))}
+                        </View>
+                      </View>
+                    </View>
+                  )}
+
+                  {/* Dynamic Follow-up Action Pills */}
+                  {msg.suggestions && msg.suggestions.length > 0 && (
+                    <View style={styles.suggestRow}>
+                      {msg.suggestions.map((sug, sIdx) => (
+                        <TouchableOpacity
+                          key={sIdx}
+                          style={styles.suggestChip}
+                          onPress={() => sendMessage(sug.prompt)}
+                        >
+                          <Text style={styles.suggestText}>{sug.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  )}
+
                   {/* Conversational Quick Report Card */}
                   {msg.draft && (
                     <View style={styles.draftBox}>
+                      <View style={styles.stepsStrip}>
+                        <Text style={[styles.stepTag, { color: COLORS.johorBlue }]}>{t('chat_step_1')}</Text>
+                        <Text style={styles.stepArrow}>→</Text>
+                        <Text style={[styles.stepTag, { color: COLORS.text }]}>{t('chat_step_2')}</Text>
+                        <Text style={styles.stepArrow}>→</Text>
+                        <Text style={[styles.stepTag, { color: COLORS.johorRed }]}>{t('chat_step_3')}</Text>
+                      </View>
                       <View style={styles.draftHeader}>
                         <Text style={styles.draftCat}>{tCategory(msg.draft.category_name)}</Text>
                         <Text style={styles.draftPrio}>
@@ -379,6 +460,7 @@ export function ChatbotModal({
                             placeholder={t('chat_loc_ph')}
                             placeholderTextColor={COLORS.textMuted}
                             value={msg.draft.location}
+                            onFocus={scrollToEnd}
                             onChangeText={(txt) => updateDraft(idx, (d) => ({ ...d, location: txt }))}
                           />
 
@@ -469,6 +551,7 @@ export function ChatbotModal({
               onChangeText={setInput}
               editable={!sending}
               returnKeyType="send"
+              onFocus={scrollToEnd}
               onSubmitEditing={() => sendMessage()}
             />
             <TouchableOpacity
@@ -480,20 +563,28 @@ export function ChatbotModal({
             </TouchableOpacity>
           </View>
         </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
+  overlayRoot: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 999,
+    elevation: 24,
     backgroundColor: 'rgba(15,23,42,0.55)',
-    justifyContent: 'flex-end',
   },
   kav: {
-    width: '100%',
+    flex: 1,
+  },
+  backdrop: {
+    flex: 1,
     justifyContent: 'flex-end',
   },
   sheet: {
@@ -547,16 +638,68 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   closeBtn: { padding: 6 },
-  quickBar: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+  quickBarWrap: {
+    flexGrow: 0,
     backgroundColor: '#F8FAFC',
     borderBottomWidth: 1,
     borderColor: COLORS.border,
   },
+  quickBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  capStack: { marginTop: 8, gap: 6 },
+  capCard: {
+    borderWidth: 1,
+    borderRadius: 11,
+    padding: 8,
+  },
+  capTitle: { fontSize: 11.5, fontWeight: '800' },
+  capDesc: { fontSize: 10.5, color: COLORS.textSecondary, marginTop: 2, lineHeight: 14 },
+  langRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 5 },
+  langPill: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  langPillText: { fontSize: 9.5, fontWeight: '800', color: COLORS.indigo },
+  suggestRow: {
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderColor: COLORS.border,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  suggestChip: {
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  suggestText: { fontSize: 10.5, fontWeight: '700', color: COLORS.indigo },
+  stepsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  stepTag: { fontSize: 9.5, fontWeight: '800' },
+  stepArrow: { fontSize: 10, color: COLORS.textMuted },
   quickChip: {
     backgroundColor: '#EFF6FF',
     borderWidth: 1,

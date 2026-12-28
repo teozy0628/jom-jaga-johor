@@ -3,7 +3,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LocaleProvider, useLocale, type AppLocale } from './src/context/LocaleContext';
@@ -35,6 +44,18 @@ function MainApp() {
   const [chatVisible, setChatVisible] = useState(false);
   const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
   const [serverTrigger, setServerTrigger] = useState(0);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showEv = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEv = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const s1 = Keyboard.addListener(showEv, () => setKeyboardVisible(true));
+    const s2 = Keyboard.addListener(hideEv, () => setKeyboardVisible(false));
+    return () => {
+      s1.remove();
+      s2.remove();
+    };
+  }, []);
 
   const openChatbot = (prompt?: string) => {
     setChatInitialPrompt(prompt ?? null);
@@ -88,31 +109,37 @@ function MainApp() {
 
   if (detailState) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-        <StatusBar style="dark" />
-        {detailState.asAdmin ? (
-          <AdminComplaintDetailScreen
-            complaintId={detailState.id}
-            initialComplaint={detailState.preloaded}
-            onBack={() => setDetailState(null)}
-          />
-        ) : (
-          <ComplaintDetailScreen
-            complaintId={detailState.id}
-            initialComplaint={detailState.preloaded}
-            isPublicTrack={detailState.isPublic}
-            onBack={() => setDetailState(null)}
-          />
-        )}
-      </SafeAreaView>
+      <View style={styles.rootShell}>
+        <KeyboardAvoidingView behavior="padding" style={styles.rootShell}>
+          <SafeAreaView style={styles.safe} edges={keyboardVisible ? ['top'] : ['top', 'bottom']}>
+            <StatusBar style="dark" />
+            {detailState.asAdmin ? (
+              <AdminComplaintDetailScreen
+                complaintId={detailState.id}
+                initialComplaint={detailState.preloaded}
+                onBack={() => setDetailState(null)}
+              />
+            ) : (
+              <ComplaintDetailScreen
+                complaintId={detailState.id}
+                initialComplaint={detailState.preloaded}
+                isPublicTrack={detailState.isPublic}
+                onBack={() => setDetailState(null)}
+              />
+            )}
+          </SafeAreaView>
+        </KeyboardAvoidingView>
+      </View>
     );
   }
 
   const showOfficerUi = user?.role === 'admin' && isAdminMode;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <StatusBar style="light" />
+    <View style={styles.rootShell}>
+      <KeyboardAvoidingView behavior="padding" style={styles.rootShell}>
+        <SafeAreaView style={styles.safe} edges={keyboardVisible ? ['top'] : ['top', 'bottom']}>
+          <StatusBar style="light" />
 
       {/* Top Ribbon: Matches Web layouts/app.blade.php */}
       <LinearGradient
@@ -351,8 +378,8 @@ function MainApp() {
         )}
       </View>
 
-      {/* Bottom Tab Bar */}
-      {showOfficerUi ? (
+      {/* Bottom Tab Bar (hidden while keyboard is active so inputs have full space) */}
+      {!keyboardVisible && (showOfficerUi ? (
         <View style={styles.tabBar}>
           <TabButton
             icon="stats-chart"
@@ -434,7 +461,9 @@ function MainApp() {
             onPress={() => setPublicTab('profile')}
           />
         </View>
-      )}
+      ))}
+        </SafeAreaView>
+      </KeyboardAvoidingView>
 
       <ChatbotModal
         visible={chatVisible}
@@ -444,7 +473,7 @@ function MainApp() {
         onGoToLogin={() => setPublicTab('profile')}
         onOpenComplaint={(c) => setDetailState({ id: c.id, preloaded: c, isPublic: false })}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -495,6 +524,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  rootShell: { flex: 1, backgroundColor: COLORS.johorDark },
   safe: { flex: 1, backgroundColor: COLORS.johorDark },
   splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.bg, gap: 12 },
   splashText: { fontSize: 13, fontWeight: '700', color: COLORS.textSecondary },

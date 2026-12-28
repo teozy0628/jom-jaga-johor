@@ -462,6 +462,7 @@ export const api = {
       intent: 'report_intake' | 'attraction_info' | 'general_help';
       language: string;
       reply: string;
+      suggestions?: Array<{ label: string; prompt: string }>;
       draft?: {
         description: string;
         category_id: number;

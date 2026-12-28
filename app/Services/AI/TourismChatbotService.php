@@ -119,6 +119,7 @@ class TourismChatbotService
                     'latitude' => $context['latitude'] ?? ($guideEntry['lat'] ?? 1.4927),
                     'longitude' => $context['longitude'] ?? ($guideEntry['lng'] ?? 103.7414),
                 ],
+                'suggestions' => [],
             ];
         }
 
@@ -137,6 +138,7 @@ class TourismChatbotService
                     'district' => $matchedAttraction->district?->district_name,
                 ] : null,
                 'draft' => null,
+                'suggestions' => $this->buildSuggestions($detectedLang, $matchedAttraction),
             ];
         }
 
@@ -148,6 +150,7 @@ class TourismChatbotService
             'reply' => $llmFallback ?? $this->buildWelcomeHelpReply($detectedLang),
             'attraction' => null,
             'draft' => null,
+            'suggestions' => $this->buildSuggestions($detectedLang, null),
         ];
     }
 
@@ -291,10 +294,53 @@ class TourismChatbotService
     private function buildWelcomeHelpReply(string $lang): string
     {
         return match ($lang) {
-            'zh' => "你好！我是 **2026 柔佛旅游年 AI 小助理** 🤖。\n你可以：\n1️⃣ 询问柔佛景点历史或开放时间（如：“陈旭年文化街几点关门？”）\n2️⃣ 对话式快速报修（如：“我在这边看到有路灯坏了”），我将引导你定位拍照直接生成工单！",
-            'ms' => "Hai! Saya **Pembantu Digital Pelancongan Johor 2026** 🤖.\nAnda boleh:\n1️⃣ Bertanya sejarah & waktu operasi tarikan Johor (cth: 'Bila Jalan Tan Hiok Nee tutup?')\n2️⃣ Melaporkan kerosakan terus dalam sembang ini (cth: 'Saya nampak lampu jalan rosak di sini')!",
-            default => "Hello! I'm the **Johor Tourism 2026 AI Assistant** 🤖.\nYou can:\n1️⃣ Ask about Johor heritage sites & opening hours (e.g. 'When does Tan Hiok Nee close?')\n2️⃣ Report an issue conversationally (e.g. 'I see a broken streetlight here') to pin GPS & upload a photo directly!",
+            'zh' => "你好！我是 **2026 柔佛旅游年 AI 小助理** 🤖。\n你可以直接点选下方快捷按钮，或输入文字体验：\n1️⃣ **景点问答**：询问柔佛古迹历史或开放时间\n2️⃣ **对话报修**：描述路灯损坏、涂鸦或垃圾，我自动识别分类并打开 GPS + 拍照工单卡\n3️⃣ **多语言自动回复**：支持中文、English、Bahasa Melayu、日本語、한국어",
+            'ms' => "Hai! Saya **Pembantu Digital Pelancongan Johor 2026** 🤖.\nKetik butang pantas di bawah atau taip terus:\n1️⃣ **Info Tarikan**: Tanya sejarah & waktu buka tarikan Johor\n2️⃣ **Aduan Pantas**: Nyatakan lampu rosak, vandalisme atau sampah untuk buka kad GPS + foto\n3️⃣ **Pelbagai Bahasa**: Menyokong BM, English, 中文, 日本語 & 한국어",
+            'ja' => "こんにちは！**ジョホール観光2026 AIアシスタント** 🤖 です。\n下のボタンをタップするか直接入力してください：\n1️⃣ **観光案内**：歴史スポットや営業時間のご案内\n2️⃣ **チャット通報**：街灯破損・落書きなどをGPS＋写真付きで即時受付\n3️⃣ **多言語対応**：日本語・English・BM・中文・한국어 に対応",
+            'ko' => "안녕하세요! **조호르 관광 2026 AI 어시스턴트** 🤖 입니다.\n아래 빠른 버튼을 누르거나 직접 입력해 보세요:\n1️⃣ **명소 안내**: 조호르 유적지 역사 및 운영 시간 질문\n2️⃣ **대화형 신고**: 가로등 파손·낙서·쓰레기 문제 GPS+사진 즉시 접수\n3️⃣ **다국어 지원**: 한국어 · English · BM · 中文 · 日本語 지원",
+            default => "Hello! I'm the **Johor Tourism 2026 AI Assistant** 🤖.\nTap a quick action below or type directly:\n1️⃣ **Attraction Info**: Ask about Johor heritage sites & opening hours\n2️⃣ **Chat-to-Report**: Describe broken lights, graffiti, or litter to launch a GPS + photo ticket card\n3️⃣ **5 Languages**: Auto-replies in English, BM, 中文, 日本語 & 한국어",
         };
+    }
+
+    /**
+     * Quick-action buttons returned with help/tourism replies so users always see next steps.
+     *
+     * @return list<array{label: string, prompt: string}>
+     */
+    private function buildSuggestions(string $lang, ?TouristAttraction $attraction): array
+    {
+        $siteName = $attraction?->attraction_name;
+
+        if ($lang === 'zh') {
+            $reportPrompt = $siteName ? "{$siteName}有设施损坏需要维修" : '我在这边看到有路灯坏了';
+            $graffitiPrompt = $siteName ? "{$siteName}发现古迹墙面涂鸦" : '古迹墙面上有破坏涂鸦';
+
+            return [
+                ['label' => '🏮 问景点开放时间', 'prompt' => '陈旭年文化街几点关门？'],
+                ['label' => '💡 报修设施损坏', 'prompt' => $reportPrompt],
+                ['label' => '🎨 举报古迹涂鸦', 'prompt' => $graffitiPrompt],
+            ];
+        }
+
+        if ($lang === 'ms') {
+            $reportPrompt = $siteName ? "Lampu jalan atau kemudahan di {$siteName} rosak" : 'Saya nampak lampu jalan rosak di sini';
+            $graffitiPrompt = $siteName ? "Terdapat contengan vandalisme di {$siteName}" : 'Ada vandalisme contengan di dinding warisan';
+
+            return [
+                ['label' => '🏮 Tanya Waktu Buka', 'prompt' => 'Bila Jalan Tan Hiok Nee tutup?'],
+                ['label' => '💡 Lapor Kerosakan', 'prompt' => $reportPrompt],
+                ['label' => '🎨 Lapor Vandalisme', 'prompt' => $graffitiPrompt],
+            ];
+        }
+
+        $reportPrompt = $siteName ? "Broken facility or lamp at {$siteName}" : 'I see a broken streetlight here';
+        $graffitiPrompt = $siteName ? "Graffiti vandalism spotted at {$siteName}" : 'Graffiti vandalism on heritage wall';
+
+        return [
+            ['label' => '🏮 Ask Opening Hours', 'prompt' => 'When does Tan Hiok Nee close?'],
+            ['label' => '💡 Report Broken Facility', 'prompt' => $reportPrompt],
+            ['label' => '🎨 Report Graffiti', 'prompt' => $graffitiPrompt],
+        ];
     }
 
     private function callChatbotLlm(string $message, string $lang, Collection $attractions): ?string
