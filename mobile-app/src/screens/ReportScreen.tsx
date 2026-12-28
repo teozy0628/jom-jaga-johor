@@ -45,7 +45,7 @@ export function ReportScreen({
   onSubmitted,
 }: Props) {
   const { user, meta, refreshUser } = useAuth();
-  const { t } = useLocale();
+  const { t, tCategory, tDistrict, tAttractionName, tAiReasoning } = useLocale();
 
   const [categoryId, setCategoryId] = useState<number | null>(null); // null => AI Auto-Detect
   const [locationText, setLocationText] = useState('');
@@ -88,7 +88,7 @@ export function ReportScreen({
 
   useEffect(() => {
     if (!user) return;
-    if (!categoryId && description.trim().length < 5) {
+    if (!categoryId && description.trim().length === 0) {
       setNearbyDuplicate(null);
       return;
     }
@@ -211,8 +211,8 @@ export function ReportScreen({
   };
 
   const handleAiPreview = async () => {
-    if (description.trim().length < 5) {
-      Alert.alert('Description Needed', 'Please enter at least 5 characters describing the issue.');
+    if (description.trim().length === 0) {
+      Alert.alert('Description Needed', 'Please enter a brief description of the issue.');
       return;
     }
     setAnalyzing(true);
@@ -240,8 +240,8 @@ export function ReportScreen({
       Alert.alert('Location Required', 'Please enter the landmark or street address.');
       return;
     }
-    if (description.trim().length < 10) {
-      Alert.alert('Description Too Short', 'Please provide at least 10 characters.');
+    if (description.trim().length === 0) {
+      Alert.alert('Description Required', 'Please provide remarks about the issue.');
       return;
     }
     if (images.length === 0) {
@@ -296,7 +296,7 @@ export function ReportScreen({
         <View style={styles.selectedAttraction}>
           <View style={{ flex: 1 }}>
             <Text style={styles.selectedLabel}>{t('linked_attraction')}</Text>
-            <Text style={styles.selectedName}>{preselectedAttraction.attraction_name}</Text>
+            <Text style={styles.selectedName}>{tAttractionName(preselectedAttraction.attraction_name)}</Text>
           </View>
           <TouchableOpacity onPress={onClearAttraction}>
             <Ionicons name="close-circle" size={22} color={COLORS.johorBlue} />
@@ -405,6 +405,7 @@ export function ReportScreen({
         <TextInput
           style={styles.input}
           placeholder={t('location_ph')}
+          placeholderTextColor={COLORS.textMuted}
           value={locationText}
           onChangeText={setLocationText}
         />
@@ -435,7 +436,7 @@ export function ReportScreen({
               onPress={() => setCategoryId(c.id)}
             >
               <Text style={[styles.catText, categoryId === c.id && { color: '#fff' }]}>
-                {c.category_name}
+                {tCategory(c.category_name)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -450,6 +451,7 @@ export function ReportScreen({
           multiline
           numberOfLines={4}
           placeholder={t('desc_ph')}
+          placeholderTextColor={COLORS.textMuted}
           value={description}
           onChangeText={setDescription}
           textAlignVertical="top"
@@ -477,12 +479,12 @@ export function ReportScreen({
               <PriorityBadge priority={aiPreview.priority} />
             </View>
             <Text style={styles.aiField}>
-              {t('category_label')}: <Text style={styles.aiVal}>{aiPreview.category_name}</Text>
+              {t('category_label')}: <Text style={styles.aiVal}>{tCategory(aiPreview.category_name)}</Text>
             </Text>
             <Text style={styles.aiField}>
-              {t('smart_council')}: <Text style={styles.aiVal}>{aiPreview.authority_name}</Text>
+              {t('smart_council')}: <Text style={styles.aiVal}>{aiPreview.authority_name} ({tDistrict(aiPreview.district_name)})</Text>
             </Text>
-            <Text style={styles.aiReason}>{aiPreview.reasoning}</Text>
+            <Text style={styles.aiReason}>{tAiReasoning(aiPreview.reasoning)}</Text>
           </View>
         )}
       </View>

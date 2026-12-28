@@ -86,7 +86,7 @@ class ComplaintController extends Controller
     public function analyzeWithAi(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'description' => ['required', 'string', 'min:5', 'max:3000'],
+            'description' => ['required', 'string', 'max:3000'],
             'location' => ['nullable', 'string', 'max:255'],
             'attraction_id' => ['nullable', 'exists:tourist_attractions,id'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
@@ -117,7 +117,7 @@ class ComplaintController extends Controller
 
         $categoryId = $validated['category_id'] ?? null;
 
-        if (! $categoryId && ! empty($validated['description']) && mb_strlen(trim($validated['description'])) >= 5) {
+        if (! $categoryId && ! empty($validated['description']) && mb_strlen(trim($validated['description'])) >= 1) {
             $triage = $this->triageService->analyze($validated);
             $categoryId = $triage['category_id'] ?? null;
         }

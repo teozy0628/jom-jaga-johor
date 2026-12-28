@@ -108,18 +108,18 @@
                     </div>
 
                     <div>
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Category</span>
-                        <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->category->category_name }}</p>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.admin.col_cat_short') }}</span>
+                        <p class="font-bold text-slate-800 text-sm mt-0.5">{{ \App\Support\JjjLocalizer::category($complaint->category->category_name) }}</p>
                     </div>
 
                     <div class="col-span-2">
-                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Location / Address</span>
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.complaints.location_address') }}</span>
                         <p class="font-bold text-slate-800 text-xs mt-0.5 flex items-center">
                             <i class="fa-solid fa-location-dot text-rose-500 mr-1.5"></i>
                             {{ $complaint->location }}
                             @if($complaint->attraction)
                                 <span class="ml-2 bg-blue-50 text-johor-blue text-[10px] px-2 py-0.5 rounded font-bold">
-                                    {{ $complaint->attraction->attraction_name }}
+                                    {{ \App\Support\JjjLocalizer::attractionName($complaint->attraction->attraction_name) }}
                                 </span>
                             @endif
                         </p>
@@ -128,7 +128,7 @@
 
                 <div class="border-t border-slate-100 pt-3 space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-bold uppercase text-slate-400">Citizen Description</span>
+                        <span class="text-[10px] font-bold uppercase text-slate-400">{{ __('jjj.complaints.citizen_observations') }}</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
                             <i class="fa-solid fa-language mr-1"></i> Detected: {{ $complaint->source_language_label }}
                         </span>
@@ -152,7 +152,7 @@
                 <div class="flex items-center justify-between">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-johor-blue flex items-center">
                         <i class="fa-solid fa-map-pin text-rose-500 mr-2"></i>
-                        Pinned GPS Coordinates
+                        {{ __('jjj.complaints.gps_coordinates') }}
                     </h3>
                     <span class="text-xs font-mono text-slate-500">{{ $complaint->latitude }}, {{ $complaint->longitude }}</span>
                 </div>
@@ -253,9 +253,9 @@
                             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-900">{{ __('jjj.admin.ai_panel_title') }}</h3>
                             <p class="text-[11px] text-slate-500">
                                 @if($complaint->ai_triaged_at)
-                                    Engine: <span class="font-mono font-bold text-indigo-700">{{ $complaint->ai_provider }}</span> • {{ $complaint->ai_triaged_at->diffForHumans() }}
+                                    {{ __('jjj.create.ai_engine') }}: <span class="font-mono font-bold text-indigo-700">{{ $complaint->ai_provider }}</span> • {{ $complaint->ai_triaged_at->diffForHumans() }}
                                 @else
-                                    Not analyzed by AI yet
+                                    {{ __('jjj.admin.ai_not_triaged') }}
                                 @endif
                             </p>
                         </div>
@@ -273,7 +273,7 @@
                     <!-- Confidence Meter -->
                     <div>
                         <div class="flex items-center justify-between text-[11px] font-bold mb-1">
-                            <span class="text-slate-600">AI Confidence Score</span>
+                            <span class="text-slate-600">{{ __('jjj.admin.ai_confidence_score') }}</span>
                             <span class="text-indigo-700 font-mono">{{ number_format($complaint->ai_confidence ?? 0, 1) }}%</span>
                         </div>
                         <div class="w-full bg-indigo-100 rounded-full h-2 overflow-hidden">
@@ -284,27 +284,27 @@
                     <!-- Suggested Classification & Target Council -->
                     <div class="grid grid-cols-1 gap-2.5 text-xs bg-white rounded-2xl p-3.5 border border-indigo-100">
                         <div>
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block">AI Suggested Category</span>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.admin.ai_suggested_cat') }}</span>
                             <div class="flex items-center justify-between mt-0.5">
-                                <span class="font-extrabold text-slate-900">{{ $complaint->aiSuggestedCategory?->category_name ?? 'N/A' }}</span>
+                                <span class="font-extrabold text-slate-900">{{ $complaint->aiSuggestedCategory ? \App\Support\JjjLocalizer::category($complaint->aiSuggestedCategory->category_name) : 'N/A' }}</span>
                                 @if($complaint->ai_suggested_category_id === $complaint->category_id)
-                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Matched</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{{ __('jjj.admin.ai_matched') }}</span>
                                 @else
-                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Differs</span>
+                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">{{ __('jjj.admin.ai_differs') }}</span>
                                 @endif
                             </div>
                         </div>
 
                         <div class="border-t border-slate-100 pt-2">
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block">AI Smart-Routed Council</span>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.admin.ai_routed_council') }}</span>
                             <div class="flex items-center justify-between mt-0.5">
                                 <span class="font-extrabold text-johor-blue">
                                     {{ $complaint->aiSuggestedAuthority?->authority_name ?? 'N/A' }}
                                 </span>
                                 @if($complaint->ai_suggested_authority_id === $complaint->authority_id)
-                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Routed</span>
+                                    <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">{{ __('jjj.admin.ai_routed') }}</span>
                                 @else
-                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Suggested</span>
+                                    <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">{{ __('jjj.admin.ai_suggested') }}</span>
                                 @endif
                             </div>
                         </div>
@@ -313,7 +313,7 @@
                     @if($complaint->ai_reasoning)
                         <p class="text-[11px] text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-indigo-100/80">
                             <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i>
-                            {{ $complaint->ai_reasoning }}
+                            {{ \App\Support\JjjLocalizer::aiReasoning($complaint->ai_reasoning) }}
                         </p>
                     @endif
                 @endif
@@ -322,14 +322,14 @@
                     <form action="{{ route('admin.complaints.ai_triage', $complaint) }}" method="POST">
                         @csrf
                         <button type="submit" class="w-full bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-xs py-2 px-3 rounded-xl transition">
-                            <i class="fa-solid fa-rotate mr-1"></i> Refresh AI
+                            <i class="fa-solid fa-rotate mr-1"></i> {{ __('jjj.admin.ai_refresh') }}
                         </button>
                     </form>
                     <form action="{{ route('admin.complaints.ai_triage', $complaint) }}" method="POST">
                         @csrf
                         <input type="hidden" name="apply" value="1">
                         <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 px-3 rounded-xl shadow-sm transition">
-                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Apply & Route
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> {{ __('jjj.admin.apply_route') }}
                         </button>
                     </form>
                 </div>
@@ -349,13 +349,13 @@
 
                 @if($complaint->authority)
                     <div class="p-3.5 bg-blue-50/60 rounded-2xl border border-blue-100 text-xs">
-                        <span class="text-[10px] font-bold uppercase text-johor-blue block">Currently Assigned To:</span>
+                        <span class="text-[10px] font-bold uppercase text-johor-blue block">{{ __('jjj.admin.currently_assigned_to') }}:</span>
                         <p class="font-extrabold text-slate-900 text-sm mt-0.5">{{ $complaint->authority->authority_name }}</p>
-                        <p class="text-slate-500 text-[11px] mt-0.5">District: {{ $complaint->authority->district->district_name }}</p>
+                        <p class="text-slate-500 text-[11px] mt-0.5">{{ __('jjj.complaints.district_label') }}: {{ \App\Support\JjjLocalizer::district($complaint->authority->district->district_name) }}</p>
                     </div>
                 @else
                     <div class="p-3 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
-                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Not assigned to any council yet.
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> {{ __('jjj.admin.not_assigned_yet') }}
                     </div>
                 @endif
 
@@ -364,13 +364,13 @@
 
                     <div>
                         <label for="authority_id" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                            Select Authority Council <span class="text-red-500">*</span>
+                            {{ __('jjj.admin.select_council') }} <span class="text-red-500">*</span>
                         </label>
                         <select id="authority_id" name="authority_id" required
                             class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue">
-                            <option value="">-- Choose Council / PBT --</option>
+                            <option value="">{{ __('jjj.admin.choose_council') }}</option>
                             @foreach($districts as $d)
-                                <optgroup label="District: {{ $d->district_name }}">
+                                <optgroup label="{{ __('jjj.complaints.district_label') }}: {{ \App\Support\JjjLocalizer::district($d->district_name) }}">
                                     @foreach($d->authorities as $auth)
                                         <option value="{{ $auth->id }}" {{ $complaint->authority_id == $auth->id ? 'selected' : '' }}>
                                             {{ $auth->authority_name }}
@@ -384,9 +384,9 @@
 
                     <div>
                         <label for="assign_remarks" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                            Assignment Notes (Optional)
+                            {{ __('jjj.admin.assign_notes_optional') }}
                         </label>
-                        <input type="text" id="assign_remarks" name="remarks" placeholder="e.g. Urgent heritage chemical wash required..."
+                        <input type="text" id="assign_remarks" name="remarks" placeholder="{{ __('jjj.admin.assign_notes_ph') }}"
                             class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2">
                     </div>
 
@@ -413,13 +413,13 @@
 
                     <div>
                         <label for="status" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                            New Complaint Status <span class="text-red-500">*</span>
+                            {{ __('jjj.admin.new_status') }} <span class="text-red-500">*</span>
                         </label>
                         <select id="status" name="status" required
                             class="w-full text-xs font-bold rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue">
                             @foreach(\App\Models\Complaint::STATUSES as $status)
                                 <option value="{{ $status }}" {{ $complaint->status === $status ? 'selected' : '' }}>
-                                    {{ $status }}
+                                    {{ \App\Support\JjjLocalizer::status($status) }}
                                 </option>
                             @endforeach
                         </select>
@@ -428,13 +428,13 @@
 
                     <div>
                         <label for="status_remarks" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">
-                            Official Remarks & Action Taken <span class="text-red-500">*</span>
+                            {{ __('jjj.admin.official_remarks') }} <span class="text-red-500">*</span>
                         </label>
                         <textarea id="status_remarks" name="remarks" rows="3" required minlength="5"
-                            placeholder="Detail the investigation outcome, contractor dispatch, or cleanup verification..."
+                            placeholder="{{ __('jjj.admin.remarks_ph') }}"
                             class="w-full text-xs rounded-xl border border-slate-300 px-3 py-2.5 leading-relaxed">{{ old('remarks') }}</textarea>
                         @error('remarks') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                        <p class="text-[10px] text-slate-400 mt-1">This note is recorded in the permanent audit trail, shared with the complainant, and auto-translated into <strong>{{ $complaint->source_language_label }}</strong>.</p>
+                        <p class="text-[10px] text-slate-400 mt-1">{!! __('jjj.admin.audit_translation_note', ['lang' => '<strong>' . e($complaint->source_language_label) . '</strong>']) !!}</p>
                     </div>
 
                     <!-- After-Restoration Proof Photos Upload -->
@@ -479,16 +479,16 @@
                             <span class="absolute -left-2 flex items-center justify-center w-4 h-4 rounded-full bg-slate-300 ring-4 ring-white"></span>
                             <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs space-y-1">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-extrabold text-slate-900">{{ $history->status }}</span>
+                                    <span class="font-extrabold text-slate-900">{{ \App\Support\JjjLocalizer::status($history->status) }}</span>
                                     <span class="text-[10px] text-slate-400 font-mono">{{ $history->created_at->format('d/m/y H:i') }}</span>
                                 </div>
-                                <p class="text-slate-600 leading-relaxed text-[11px]">{{ $history->remarks }}</p>
+                                <p class="text-slate-600 leading-relaxed text-[11px]">{{ $history->remarks ? \App\Support\JjjLocalizer::systemRemarks($history->remarks) : '—' }}</p>
                                 @if($history->translated_remarks && $history->translated_remarks !== $history->remarks)
                                     <p class="text-[11px] text-indigo-700 bg-indigo-50/80 px-2.5 py-1.5 rounded-lg border border-indigo-100 mt-1">
                                         <i class="fa-solid fa-language mr-1"></i> {{ $history->translated_remarks }}
                                     </p>
                                 @endif
-                                <span class="text-[10px] text-slate-400 block pt-1">Officer: {{ $history->updater->name }}</span>
+                                <span class="text-[10px] text-slate-400 block pt-1">{{ __('jjj.admin.officer_label') }}: {{ $history->updater->name }}</span>
                             </div>
                         </li>
                     @empty

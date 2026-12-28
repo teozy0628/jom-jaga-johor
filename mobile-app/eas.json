@@ -17,7 +17,8 @@
         "simulator": false
       },
       "env": {
-        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "true"
+        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "true",
+        "EXPO_PUBLIC_API_URL": "https://jom-jaga-johor-production.up.railway.app/api/v1"
       }
     },
     "production": {
@@ -26,7 +27,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "false"
+        "EXPO_PUBLIC_ENABLE_DEMO_LOGIN": "false",
+        "EXPO_PUBLIC_API_URL": "https://jom-jaga-johor-production.up.railway.app/api/v1"
       }
     }
   },

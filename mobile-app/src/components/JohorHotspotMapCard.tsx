@@ -28,7 +28,7 @@ const STATUS_COLORS: Record<string, string> = {
 const DEFAULT_CENTER = { lat: 1.68, lng: 103.52, zoom: 9 };
 
 export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
-  const { t } = useLocale();
+  const { t, tDistrict } = useLocale();
   const [filter, setFilter] = useState<'open' | 'all' | 'overdue'>('open');
   const [mode, setMode] = useState<'cluster' | 'heat'>('cluster');
   const [focusedDistrict, setFocusedDistrict] = useState<string | null>(null);
@@ -154,7 +154,7 @@ export function JohorHotspotMapCard({ points, onSelectComplaintId }: Props) {
               style={[styles.zoomPill, focusedDistrict === d.name && styles.zoomPillActive]}
             >
               <Text style={[styles.zoomPillText, focusedDistrict === d.name && { color: '#fff' }]}>
-                {d.name}
+                {tDistrict(d.name)}
               </Text>
             </TouchableOpacity>
           ))}

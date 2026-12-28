@@ -11,7 +11,7 @@
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300"></i>
         <a href="{{ route('attractions.index') }}" class="hover:text-johor-blue">{{ __('jjj.nav.attractions_dir') }}</a>
         <i class="fa-solid fa-chevron-right text-[10px] text-slate-300"></i>
-        <span class="text-slate-800">{{ $attraction->district->district_name }}</span>
+        <span class="text-slate-800">{{ \App\Support\JjjLocalizer::district($attraction->district->district_name) }}</span>
     </nav>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -26,9 +26,9 @@
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent"></div>
                     <div class="absolute bottom-6 left-6 right-6 text-white">
                         <span class="bg-amber-400 text-slate-950 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
-                            {{ $attraction->district->district_name }} District
+                            {{ \App\Support\JjjLocalizer::district($attraction->district->district_name) }}
                         </span>
-                        <h1 class="text-2xl sm:text-4xl font-extrabold mt-2 leading-tight">{{ $attraction->attraction_name }}</h1>
+                        <h1 class="text-2xl sm:text-4xl font-extrabold mt-2 leading-tight">{{ \App\Support\JjjLocalizer::attractionName($attraction->attraction_name) }}</h1>
                         <p class="text-xs sm:text-sm text-slate-200 mt-1 flex items-center">
                             <i class="fa-solid fa-location-dot text-rose-400 mr-2"></i>
                             {{ $attraction->location }}
@@ -40,7 +40,7 @@
                     <div>
                         <h2 class="text-sm font-bold uppercase tracking-wider text-johor-blue mb-2">{{ __('jjj.attractions.historical_bg') }}</h2>
                         <p class="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
-                            {{ $attraction->description }}
+                            {{ \App\Support\JjjLocalizer::attractionDesc($attraction->attraction_name, $attraction->description) }}
                         </p>
                     </div>
 
@@ -78,7 +78,7 @@
                                     <p class="text-xs text-slate-600 line-clamp-1">{{ $cmp->description }}</p>
                                 </div>
                                 <a href="{{ route('complaints.track', ['reference' => $cmp->complaint_no]) }}" class="text-xs text-johor-blue font-bold hover:underline ml-4 flex-shrink-0">
-                                    Track &rarr;
+                                    {{ __('jjj.attractions.track_arrow') }} &rarr;
                                 </a>
                             </div>
                         @endforeach
@@ -101,7 +101,7 @@
                         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
                             <h4 class="text-xs font-bold text-slate-800">{{ $authority->authority_name }}</h4>
                             <div class="mt-2 text-xs text-slate-600 whitespace-pre-line leading-relaxed">
-                                {{ $authority->contact_info }}
+                                {{ \App\Support\JjjLocalizer::contactInfo($authority->contact_info) }}
                             </div>
                         </div>
                     @empty

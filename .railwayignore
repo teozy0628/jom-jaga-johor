@@ -1,0 +1,16 @@
+.git
+node_modules
+vendor
+mobile-app
+public/build
+public/hot
+public/storage
+.env
+.env.*
+!.env.example
+storage/*.key
+storage/logs/*
+*.mp4
+*.docx
+*.pptx
+*.log

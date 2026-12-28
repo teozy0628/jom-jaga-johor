@@ -158,6 +158,7 @@ export function JohorPinPickerModal({ visible, initialLat, initialLng, onConfirm
             <TextInput
               style={styles.searchInput}
               placeholder={t('pin_search_ph')}
+              placeholderTextColor={COLORS.textMuted}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />

@@ -32,7 +32,7 @@ const STATUSES = ['Pending', 'Under Review', 'In Progress', 'Resolved'] as const
 
 export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBack }: Props) {
   const { meta } = useAuth();
-  const { t } = useLocale();
+  const { t, tCategory, tAiReasoning, tSystemRemarks } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
   const [loading, setLoading] = useState(true);
 
@@ -218,7 +218,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
               </View>
             ) : null}
           </View>
-          <Text style={styles.catTitle}>{complaint.category?.name}</Text>
+          <Text style={styles.catTitle}>{tCategory(complaint.category?.name)}</Text>
           <Text style={styles.subText}>
             {t('submitted_by')}: {complaint.user?.name || 'Citizen'} ({complaint.user?.email || ''})
           </Text>
@@ -330,13 +330,13 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
           {complaint.ai_triage?.triaged_at && (
             <>
               <Text style={styles.aiMeta}>
-                {t('suggested_cat')}: <Text style={styles.bold}>{complaint.ai_triage.suggested_category || 'N/A'}</Text>
+                {t('suggested_cat')}: <Text style={styles.bold}>{tCategory(complaint.ai_triage.suggested_category) || 'N/A'}</Text>
               </Text>
               <Text style={styles.aiMeta}>
                 {t('suggested_council')}: <Text style={styles.bold}>{complaint.ai_triage.suggested_authority || 'N/A'}</Text>
               </Text>
               {complaint.ai_triage.reasoning && (
-                <Text style={styles.aiReason}>{complaint.ai_triage.reasoning}</Text>
+                <Text style={styles.aiReason}>{tAiReasoning(complaint.ai_triage.reasoning)}</Text>
               )}
             </>
           )}
@@ -391,6 +391,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
           <TextInput
             style={styles.input}
             placeholder={t('assign_notes_ph')}
+            placeholderTextColor={COLORS.textMuted}
             value={assignRemarks}
             onChangeText={setAssignRemarks}
           />
@@ -423,6 +424,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             multiline
             numberOfLines={3}
             placeholder={t('status_remarks_ph')}
+            placeholderTextColor={COLORS.textMuted}
             value={statusRemarks}
             onChangeText={setStatusRemarks}
             textAlignVertical="top"
@@ -461,6 +463,7 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
             <TextInput
               style={styles.afterCaptionInput}
               placeholder={t('after_caption_ph')}
+              placeholderTextColor={COLORS.textMuted}
               value={resolutionCaption}
               onChangeText={setResolutionCaption}
             />
@@ -479,12 +482,12 @@ export function AdminComplaintDetailScreen({ complaintId, initialComplaint, onBa
               {complaint.status_histories.map((h) => (
                 <View key={h.id} style={styles.historyBox}>
                   <View style={styles.rowBetween}>
-                    <Text style={styles.bold}>{h.status}</Text>
+                    <Text style={styles.bold}>{t(`status_${h.status}`)}</Text>
                     <Text style={styles.smallDate}>
                       {h.created_at ? new Date(h.created_at).toLocaleString() : ''}
                     </Text>
                   </View>
-                  {h.remarks && <Text style={styles.historyRemarks}>{h.remarks}</Text>}
+                  {h.remarks && <Text style={styles.historyRemarks}>{tSystemRemarks(h.remarks)}</Text>}
                   {h.updated_by && (
                     <Text style={styles.smallDate}>{t('updated_by')}: {h.updated_by}</Text>
                   )}

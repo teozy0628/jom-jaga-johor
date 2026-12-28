@@ -29,7 +29,7 @@ const STATUSES = ['All', 'Pending', 'Under Review', 'In Progress', 'Resolved'] a
 const PRIORITIES = ['All', 'Critical', 'High', 'Medium', 'Low'] as const;
 
 export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue = false, onOpenComplaint }: Props) {
-  const { t } = useLocale();
+  const { t, tCategory } = useLocale();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<string>('All');
   const [priority, setPriority] = useState<string>(initialPriorityFilter || 'All');
@@ -149,6 +149,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
           <TextInput
             style={styles.searchInput}
             placeholder={t('search_queue_ph')}
+            placeholderTextColor={COLORS.textMuted}
             value={search}
             onChangeText={setSearch}
           />
@@ -239,12 +240,12 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
                   </View>
                 ) : (item.duplicates_count ?? 0) > 0 ? (
                   <View style={styles.linkedChip}>
-                    <Text style={styles.linkedChipText}>+{item.duplicates_count} linked</Text>
+                    <Text style={styles.linkedChipText}>{t('linked_dup_count', { count: item.duplicates_count ?? 0 })}</Text>
                   </View>
                 ) : null}
                 {item.category && (
                   <View style={styles.catChip}>
-                    <Text style={styles.catText}>{item.category.name}</Text>
+                    <Text style={styles.catText}>{tCategory(item.category.name)}</Text>
                   </View>
                 )}
               </View>
@@ -258,7 +259,7 @@ export function AdminComplaintsScreen({ initialPriorityFilter, initialSlaOverdue
               </Text>
               <View style={styles.footer}>
                 <Text style={styles.council}>
-                  🏛️ {item.authority?.name || 'Unassigned'}
+                  🏛️ {item.authority?.name || t('unassigned')}
                 </Text>
                 <Text style={styles.triageAction}>{t('admin_triage_assign')}</Text>
               </View>

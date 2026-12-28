@@ -21,11 +21,11 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-6">Authority / Council Name</th>
-                        <th class="py-3 px-4">District</th>
-                        <th class="py-3 px-4">Contact Info & Hotline</th>
-                        <th class="py-3 px-4 text-center">Assigned Cases</th>
-                        <th class="py-3 px-6 text-right">Actions</th>
+                        <th class="py-3 px-6">{{ __('jjj.admin.col_authority') }}</th>
+                        <th class="py-3 px-4">{{ __('jjj.admin.col_district') }}</th>
+                        <th class="py-3 px-4">{{ __('jjj.admin.col_contact') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('jjj.admin.col_assigned_cases') }}</th>
+                        <th class="py-3 px-6 text-right">{{ __('jjj.admin.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -35,10 +35,10 @@
                                 {{ $authority->authority_name }}
                             </td>
                             <td class="py-3.5 px-4 font-semibold text-slate-600">
-                                {{ $authority->district->district_name }}
+                                {{ \App\Support\JjjLocalizer::district($authority->district->district_name) }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-600 whitespace-pre-line font-mono text-[11px]">
-                                {{ $authority->contact_info }}
+                                {{ \App\Support\JjjLocalizer::contactInfo($authority->contact_info) }}
                             </td>
                             <td class="py-3.5 px-4 text-center font-bold">
                                 <span class="bg-blue-50 text-johor-blue px-2.5 py-0.5 rounded-full text-xs">
@@ -47,12 +47,12 @@
                             </td>
                             <td class="py-3.5 px-6 text-right space-x-2">
                                 <button type="button" @click="editData = @js($authority); editModal = true" class="text-johor-blue hover:underline font-bold">
-                                    Edit
+                                    {{ __('jjj.admin.edit') }}
                                 </button>
                                 <form action="{{ route('admin.authorities.destroy', $authority) }}" method="POST" class="inline" onsubmit="return confirm('Delete this authority?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:underline font-bold">Delete</button>
+                                    <button type="submit" class="text-red-500 hover:underline font-bold">{{ __('jjj.admin.delete') }}</button>
                                 </form>
                             </td>
                         </tr>

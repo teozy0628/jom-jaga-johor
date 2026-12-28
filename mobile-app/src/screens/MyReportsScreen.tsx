@@ -27,7 +27,7 @@ const STATUS_FILTERS = ['All', 'Pending', 'Under Review', 'In Progress', 'Resolv
 
 export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: Props) {
   const { user } = useAuth();
-  const { t } = useLocale();
+  const { t, tCategory } = useLocale();
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [stats, setStats] = useState<ComplaintStats | null>(null);
@@ -117,7 +117,7 @@ export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: 
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyText}>No complaints found for this filter.</Text>
+              <Text style={styles.emptyText}>{t('no_complaints_filter')}</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -131,7 +131,7 @@ export function MyReportsScreen({ onGoToLogin, onGoToReport, onOpenComplaint }: 
                 <PriorityBadge priority={item.ai_triage?.priority} />
                 {item.category && (
                   <View style={styles.catChip}>
-                    <Text style={styles.catChipText}>{item.category.name}</Text>
+                    <Text style={styles.catChipText}>{tCategory(item.category.name)}</Text>
                   </View>
                 )}
               </View>

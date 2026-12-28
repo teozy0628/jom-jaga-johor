@@ -17,6 +17,7 @@ import type {
 
 const TOKEN_KEY = 'jjj_sanctum_token';
 const CUSTOM_URL_KEY = 'jjj_api_base_url';
+const PRODUCTION_API_URL = 'https://jom-jaga-johor-production.up.railway.app/api/v1';
 
 function normalizeApiUrl(raw: string): string {
   let clean = raw.trim().replace(/\/+$/, '');
@@ -53,10 +54,10 @@ function detectDefaultBaseUrl(): string {
   }
 
   if (Platform.OS === 'android') {
-    return 'http://10.0.2.2:8000/api/v1';
+    return __DEV__ ? 'http://10.0.2.2:8000/api/v1' : PRODUCTION_API_URL;
   }
 
-  return 'http://127.0.0.1:8000/api/v1';
+  return __DEV__ ? 'http://127.0.0.1:8000/api/v1' : PRODUCTION_API_URL;
 }
 
 let cachedBaseUrl: string | null = null;
@@ -65,6 +66,18 @@ let cachedToken: string | null = null;
 export async function getApiBaseUrl(): Promise<string> {
   if (cachedBaseUrl) return cachedBaseUrl;
   const saved = await AsyncStorage.getItem(CUSTOM_URL_KEY);
+  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  // Automatically clear stale quick-tunnel or emulator overrides in standalone APK builds
+  if (
+    saved &&
+    envUrl &&
+    /^https:\/\//i.test(envUrl) &&
+    (/trycloudflare\.com/i.test(saved) || /^http:\/\/(10\.0\.2\.2|127\.0\.0\.1|localhost)(:\d+)?/i.test(saved))
+  ) {
+    await AsyncStorage.removeItem(CUSTOM_URL_KEY);
+    cachedBaseUrl = normalizeApiUrl(envUrl);
+    return cachedBaseUrl;
+  }
   cachedBaseUrl = saved ? normalizeApiUrl(saved) : detectDefaultBaseUrl();
   return cachedBaseUrl;
 }
@@ -121,7 +134,7 @@ async function request<T>(
   }
 
   const controller = new AbortController();
-  const timeoutMs = options.body instanceof FormData ? 35000 : 12000;
+  const timeoutMs = options.body instanceof FormData ? 45000 : 12000;
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   let response: Response;
@@ -153,6 +166,124 @@ async function request<T>(
   }
 
   return data as T;
+}
+
+type UploadFileItem = { uri: string; name: string; type: string; file?: Blob };
+
+async function appendImagesToFormData(
+  formData: FormData,
+  fieldName: string,
+  images: UploadFileItem[]
+): Promise<void> {
+  for (let i = 0; i < images.length; i++) {
+    const img = images[i];
+    const safeName =
+      (img.name || `photo_${i}.jpg`)
+        .replace(/[^a-zA-Z0-9._-]+/g, '_')
+        .replace(/^_+|_+$/g, '') || `photo_${i}.jpg`;
+
+    if (Platform.OS === 'web' && img.file) {
+      formData.append(fieldName, img.file, safeName);
+    } else if (Platform.OS === 'web') {
+      const blobRes = await fetch(img.uri);
+      const blob = await blobRes.blob();
+      formData.append(fieldName, blob, safeName);
+    } else {
+      const normalizedUri =
+        Platform.OS === 'android' &&
+        !img.uri.startsWith('file://') &&
+        !img.uri.startsWith('content://') &&
+        !img.uri.startsWith('http')
+          ? `file://${img.uri}`
+          : img.uri;
+
+      formData.append(fieldName, {
+        uri: normalizedUri,
+        name: safeName,
+        type: img.type || 'image/jpeg',
+      } as unknown as Blob);
+    }
+  }
+}
+
+/**
+ * Use XMLHttpRequest for native multipart FormData uploads so Android OkHttp
+ * reliably streams photo files without fetch/AbortController HTTP/2 drops.
+ */
+async function uploadMultipart<T>(
+  path: string,
+  formData: FormData,
+  requiresAuth = true
+): Promise<T> {
+  if (Platform.OS === 'web') {
+    return request<T>(path, { method: 'POST', body: formData }, requiresAuth);
+  }
+
+  const baseUrl = await getApiBaseUrl();
+  const token = await getAuthToken();
+
+  if (!token && requiresAuth) {
+    throw new Error('Please sign in first.');
+  }
+
+  const runOnce = () =>
+    new Promise<T>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${baseUrl}${path}`);
+      xhr.timeout = 45000;
+      xhr.setRequestHeader('Accept', 'application/json');
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
+
+      xhr.onload = () => {
+        let data: Record<string, unknown> = {};
+        try {
+          data = xhr.responseText ? (JSON.parse(xhr.responseText) as Record<string, unknown>) : {};
+        } catch {
+          data = {};
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data as T);
+          return;
+        }
+
+        const errors = data.errors as Record<string, unknown> | undefined;
+        const firstError =
+          errors && typeof errors === 'object'
+            ? (Object.values(errors).flat()[0] as string | undefined)
+            : undefined;
+        const msg = typeof data.message === 'string' ? data.message : undefined;
+        const err = new Error(firstError || msg || `Upload failed (${xhr.status})`);
+        (err as Error & { isHttpError?: boolean }).isHttpError = true;
+        reject(err);
+      };
+
+      xhr.ontimeout = () => {
+        reject(new Error(`Upload timed out reaching ${baseUrl}. Please retry on stable internet.`));
+      };
+
+      xhr.onerror = () => {
+        reject(
+          new Error(
+            `Photo upload failed reaching ${baseUrl}. Please check connection or try another photo.`
+          )
+        );
+      };
+
+      xhr.send(formData);
+    });
+
+  try {
+    return await runOnce();
+  } catch (err: unknown) {
+    // Retry once on transient OkHttp keep-alive / edge socket reset, never on HTTP 4xx/5xx validation replies
+    if (err instanceof Error && (err as Error & { isHttpError?: boolean }).isHttpError) {
+      throw err;
+    }
+    return await runOnce();
+  }
 }
 
 export const api = {
@@ -364,32 +495,14 @@ export const api = {
     formData.append('latitude', String(payload.latitude));
     formData.append('longitude', String(payload.longitude));
 
-    for (const img of payload.images) {
-      if (Platform.OS === 'web' && img.file) {
-        formData.append('images[]', img.file, img.name);
-      } else if (Platform.OS === 'web') {
-        const blobRes = await fetch(img.uri);
-        const blob = await blobRes.blob();
-        formData.append('images[]', blob, img.name);
-      } else {
-        formData.append('images[]', {
-          uri: img.uri,
-          name: img.name,
-          type: img.type,
-        } as unknown as Blob);
-      }
-    }
+    await appendImagesToFormData(formData, 'images[]', payload.images);
 
-    return request<{
+    return uploadMultipart<{
       status: string;
       message: string;
       duplicate_master?: { id: number; complaint_no: string; distance_meters: number } | null;
       data: Complaint;
-    }>(
-      '/chatbot/report',
-      { method: 'POST', body: formData },
-      true
-    );
+    }>('/chatbot/report', formData, true);
   },
 
   submitComplaint: async (payload: {
@@ -415,35 +528,14 @@ export const api = {
     formData.append('longitude', String(payload.longitude));
     formData.append('description', payload.description);
 
-    for (const img of payload.images) {
-      if (Platform.OS === 'web' && img.file) {
-        formData.append('images[]', img.file, img.name);
-      } else if (Platform.OS === 'web') {
-        const blobRes = await fetch(img.uri);
-        const blob = await blobRes.blob();
-        formData.append('images[]', blob, img.name);
-      } else {
-        formData.append('images[]', {
-          uri: img.uri,
-          name: img.name,
-          type: img.type,
-        } as unknown as Blob);
-      }
-    }
+    await appendImagesToFormData(formData, 'images[]', payload.images);
 
-    return request<{
+    return uploadMultipart<{
       status: string;
       message: string;
       duplicate_master?: { id: number; complaint_no: string; distance_meters: number } | null;
       data: Complaint;
-    }>(
-      '/complaints',
-      {
-        method: 'POST',
-        body: formData,
-      },
-      true
-    );
+    }>('/complaints', formData, true);
   },
 
   getNotifications: () =>
@@ -552,24 +644,10 @@ export const api = {
         if (payload.resolution_caption) {
           formData.append('resolution_caption', payload.resolution_caption);
         }
-        for (const img of payload.after_images) {
-          if (Platform.OS === 'web' && img.file) {
-            formData.append('after_images[]', img.file, img.name);
-          } else if (Platform.OS === 'web') {
-            const blobRes = await fetch(img.uri);
-            const blob = await blobRes.blob();
-            formData.append('after_images[]', blob, img.name);
-          } else {
-            formData.append('after_images[]', {
-              uri: img.uri,
-              name: img.name,
-              type: img.type,
-            } as unknown as Blob);
-          }
-        }
-        return request<{ status: string; message: string; data: Complaint }>(
+        await appendImagesToFormData(formData, 'after_images[]', payload.after_images);
+        return uploadMultipart<{ status: string; message: string; data: Complaint }>(
           `/admin/complaints/${id}/status`,
-          { method: 'POST', body: formData },
+          formData,
           true
         );
       }

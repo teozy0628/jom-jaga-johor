@@ -107,14 +107,14 @@ class ComplaintTriageService
             'vandal' => 5, 'graffiti' => 5, 'spray paint' => 5, 'spray' => 3, 'deface' => 5,
             'scratch' => 4, 'carv' => 4, 'monument' => 3, 'heritage' => 3, 'plaque' => 4,
             'statue' => 3, 'wall' => 2, 'conteng' => 5, 'cat sembur' => 5, 'merosakkan' => 4,
-            'rosakkan' => 4, 'warisan' => 3, '涂鸦' => 5, '喷漆' => 5, '刻字' => 5,
+            'rosakkan' => 4, 'warisan' => 3, '涂鸦' => 5, '涂鸭' => 5, '喷漆' => 5, '刻字' => 5,
             '破坏' => 4, '毁坏' => 5, '古迹' => 3, '文物' => 4,
         ],
         'Littering' => [
             'litter' => 5, 'trash' => 5, 'garbage' => 5, 'rubbish' => 5, 'bin' => 4,
             'overflow' => 4, 'plastic' => 3, 'waste' => 4, 'dirty' => 3, 'smell' => 3,
             'stink' => 3, 'sampah' => 5, 'tong sampah' => 5, 'kotor' => 4, 'busuk' => 3,
-            'sisa' => 3, '垃圾' => 5, '脏' => 4, '臭' => 3, '垃圾桶' => 5, '乱扔' => 5,
+            'sisa' => 3, '垃圾' => 5, '垃极' => 5, '脏' => 4, '臭' => 3, '垃圾桶' => 5, '乱扔' => 5,
         ],
         'Facility' => [
             'broken' => 4, 'crack' => 4, 'plank' => 4, 'boardwalk' => 5, 'railing' => 5,
@@ -467,6 +467,8 @@ PROMPT;
         $bestScore = 0;
         $bestKeywords = [];
 
+        $tokens = $this->extractAsciiWords($text);
+
         foreach ($categories as $category) {
             $score = 0;
             $hits = [];
@@ -477,7 +479,7 @@ PROMPT;
                 }
 
                 foreach ($keywords as $word => $weight) {
-                    if (Str::contains($text, $word)) {
+                    if ($this->textMatchesTerm($text, $tokens, $word)) {
                         $score += $weight;
                         $hits[] = $word;
                     }
@@ -614,12 +616,14 @@ PROMPT;
      */
     private function assessPriority(string $text, string $categoryName): string
     {
+        $tokens = $this->extractAsciiWords($text);
+
         $criticalTerms = [
             'collapse', 'fire', 'injury', 'injured', 'toxic', 'sewage', 'sinkhole', 'electrocute',
             'structural', 'imminent', 'runtuh', 'kebakaran', 'cedera', 'toksik', '坍塌', '火灾', '受伤', '漏电', '剧毒',
         ];
         foreach ($criticalTerms as $term) {
-            if (Str::contains($text, $term)) {
+            if ($this->textMatchesTerm($text, $tokens, $term)) {
                 return Complaint::PRIORITY_CRITICAL;
             }
         }
@@ -630,7 +634,7 @@ PROMPT;
             'conteng', 'bahaya', 'patah', 'rosak', '涂鸦', '破坏', '危险', '断裂', '破损', '古迹',
         ];
         foreach ($highTerms as $term) {
-            if (Str::contains($text, $term)) {
+            if ($this->textMatchesTerm($text, $tokens, $term)) {
                 return Complaint::PRIORITY_HIGH;
             }
         }
@@ -641,12 +645,83 @@ PROMPT;
 
         $mediumTerms = ['overflow', 'litter', 'garbage', 'smell', 'signage', 'lamp', 'sampah', '垃圾', '路灯'];
         foreach ($mediumTerms as $term) {
-            if (Str::contains($text, $term)) {
+            if ($this->textMatchesTerm($text, $tokens, $term)) {
                 return Complaint::PRIORITY_MEDIUM;
             }
         }
 
         return Complaint::PRIORITY_LOW;
+    }
+
+    /**
+     * Extract lowercase ASCII words of length >= 4 for fuzzy typo matching.
+     *
+     * @return list<string>
+     */
+    private function extractAsciiWords(string $text): array
+    {
+        preg_match_all('/[a-z]{4,}/', $text, $matches);
+
+        return array_values(array_unique($matches[0] ?? []));
+    }
+
+    /**
+     * Match a keyword exactly by substring, or fuzzily against ASCII tokens
+     * using bounded Levenshtein distance / single adjacent transposition.
+     *
+     * @param  list<string>  $tokens
+     */
+    private function textMatchesTerm(string $text, array $tokens, string $term): bool
+    {
+        if (Str::contains($text, $term)) {
+            return true;
+        }
+
+        $termLen = strlen($term);
+        if ($termLen < 4 || ! preg_match('/^[a-z]+$/', $term)) {
+            return false;
+        }
+
+        $maxDistance = $termLen >= 8 ? 2 : 1;
+
+        foreach ($tokens as $token) {
+            $tokLen = strlen($token);
+            if (abs($tokLen - $termLen) > $maxDistance) {
+                continue;
+            }
+
+            if (levenshtein($token, $term) <= $maxDistance) {
+                return true;
+            }
+
+            if ($tokLen === $termLen && $this->isSingleAdjacentSwap($token, $term)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Detect adjacent two-letter transpositions (e.g. "toliet" vs "toilet").
+     */
+    private function isSingleAdjacentSwap(string $a, string $b): bool
+    {
+        $diffs = [];
+        $len = strlen($a);
+        for ($i = 0; $i < $len; $i++) {
+            if ($a[$i] !== $b[$i]) {
+                $diffs[] = $i;
+                if (count($diffs) > 2) {
+                    return false;
+                }
+            }
+        }
+
+        return count($diffs) === 2
+            && $diffs[1] === $diffs[0] + 1
+            && $a[$diffs[0]] === $b[$diffs[1]]
+            && $a[$diffs[1]] === $b[$diffs[0]];
     }
 
     /**

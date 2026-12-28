@@ -328,6 +328,7 @@ export function ProfileScreen({
             <TextInput
               style={styles.input}
               placeholder={t('ph_full_name')}
+              placeholderTextColor={COLORS.textMuted}
               value={name}
               onChangeText={setName}
             />
@@ -336,6 +337,7 @@ export function ProfileScreen({
           <TextInput
             style={styles.input}
             placeholder={t('ph_email')}
+            placeholderTextColor={COLORS.textMuted}
             autoCapitalize="none"
             keyboardType="email-address"
             value={email}
@@ -346,6 +348,7 @@ export function ProfileScreen({
             <TextInput
               style={styles.input}
               placeholder={t('ph_phone')}
+              placeholderTextColor={COLORS.textMuted}
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -355,6 +358,7 @@ export function ProfileScreen({
           <TextInput
             style={styles.input}
             placeholder={t('ph_password')}
+            placeholderTextColor={COLORS.textMuted}
             secureTextEntry
             value={password}
             onChangeText={setPassword}
@@ -364,6 +368,7 @@ export function ProfileScreen({
             <TextInput
               style={styles.input}
               placeholder={t('ph_confirm_password')}
+              placeholderTextColor={COLORS.textMuted}
               secureTextEntry
               value={passwordConfirm}
               onChangeText={setPasswordConfirm}
@@ -515,13 +520,14 @@ export function ProfileScreen({
             <Text style={[styles.serverHint, { fontSize: 10.5, color: COLORS.textMuted }]}>
               {t('server_url_hint')}
             </Text>
-            <TextInput
-              style={styles.input}
-              value={serverUrl}
-              onChangeText={setServerUrl}
-              autoCapitalize="none"
-              placeholder="https://your-domain.com/api/v1"
-            />
+              <TextInput
+                style={styles.input}
+                value={serverUrl}
+                onChangeText={setServerUrl}
+                autoCapitalize="none"
+                placeholder="https://your-domain.com/api/v1"
+                placeholderTextColor={COLORS.textMuted}
+              />
             {connFeedback && (
               <Text
                 style={{

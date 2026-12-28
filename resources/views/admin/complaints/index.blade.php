@@ -163,15 +163,15 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="py-3.5 px-6">Reference No</th>
-                        <th class="py-3.5 px-4">Citizen / Tourist</th>
-                        <th class="py-3.5 px-4">Category</th>
-                        <th class="py-3.5 px-4">AI Priority</th>
-                        <th class="py-3.5 px-4">Landmark / Location</th>
-                        <th class="py-3.5 px-4">Assigned Authority</th>
-                        <th class="py-3.5 px-4">Status</th>
-                        <th class="py-3.5 px-4">Evidence</th>
-                        <th class="py-3.5 px-6 text-right">Action</th>
+                        <th class="py-3.5 px-6">{{ __('jjj.admin.col_ref') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_citizen') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_cat_short') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_ai_prio') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_landmark_loc') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_assigned_auth') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_status') }}</th>
+                        <th class="py-3.5 px-4">{{ __('jjj.admin.col_evidence') }}</th>
+                        <th class="py-3.5 px-6 text-right">{{ __('jjj.admin.col_action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -204,7 +204,7 @@
                             </td>
 
                             <td class="py-4 px-4 font-semibold text-slate-700">
-                                {{ $complaint->category->category_name }}
+                                {{ \App\Support\JjjLocalizer::category($complaint->category->category_name) }}
                             </td>
 
                             <td class="py-4 px-4 whitespace-nowrap">
@@ -213,12 +213,12 @@
                                     {{ $complaint->priority_badge['label'] }}
                                 </span>
                                 @if($complaint->ai_confidence)
-                                    <span class="block text-[10px] text-slate-400 font-mono mt-0.5">{{ $complaint->ai_confidence }}% conf.</span>
+                                    <span class="block text-[10px] text-slate-400 font-mono mt-0.5">{{ $complaint->ai_confidence }}% {{ __('jjj.admin.conf_suffix') }}</span>
                                 @endif
                             </td>
 
                             <td class="py-4 px-4 max-w-xs">
-                                <span class="font-bold text-slate-800 block truncate">{{ $complaint->attraction ? $complaint->attraction->attraction_name : 'General Location' }}</span>
+                                <span class="font-bold text-slate-800 block truncate">{{ $complaint->attraction ? \App\Support\JjjLocalizer::attractionName($complaint->attraction->attraction_name) : __('jjj.admin.general_location') }}</span>
                                 <span class="text-[11px] text-slate-400 block truncate">{{ $complaint->location }}</span>
                             </td>
 
@@ -226,7 +226,7 @@
                                 @if($complaint->authority)
                                     <span class="font-bold text-slate-700 block truncate">{{ $complaint->authority->authority_name }}</span>
                                 @else
-                                    <span class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold">Unassigned</span>
+                                    <span class="bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-[10px] font-bold">{{ __('jjj.admin.unassigned') }}</span>
                                 @endif
                             </td>
 

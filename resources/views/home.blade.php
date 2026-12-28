@@ -166,19 +166,19 @@
                     <div>
                         <div class="h-48 overflow-hidden relative bg-slate-200">
                             <img src="{{ $attraction->image_url ?? 'https://images.unsplash.com/photo-1596422846543-75c6fc197f07?auto=format&fit=crop&w=800&q=80' }}"
-                                alt="{{ $attraction->attraction_name }}"
+                                alt="{{ \App\Support\JjjLocalizer::attractionName($attraction->attraction_name) }}"
                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
                             <span class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-bold px-3 py-1 rounded-full shadow">
-                                <i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> {{ $attraction->district->district_name }}
+                                <i class="fa-solid fa-location-dot text-amber-400 mr-1"></i> {{ \App\Support\JjjLocalizer::district($attraction->district->district_name) }}
                             </span>
                         </div>
 
                         <div class="p-6">
                             <h3 class="font-extrabold text-base text-slate-900 group-hover:text-johor-blue transition">
-                                {{ $attraction->attraction_name }}
+                                {{ \App\Support\JjjLocalizer::attractionName($attraction->attraction_name) }}
                             </h3>
                             <p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
-                                {{ $attraction->description }}
+                                {{ \App\Support\JjjLocalizer::attractionDesc($attraction->attraction_name, $attraction->description) }}
                             </p>
                             <p class="text-[11px] text-slate-400 mt-3 truncate">
                                 <i class="fa-solid fa-map-pin mr-1 text-slate-400"></i> {{ $attraction->location }}

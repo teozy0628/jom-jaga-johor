@@ -21,17 +21,17 @@
     <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 bg-slate-50 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
             <form action="{{ route('admin.attractions.index') }}" method="GET" class="flex flex-col sm:flex-row gap-3 flex-1">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Search landmark name or location..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('jjj.admin.search_landmark_ph') }}"
                     class="px-3 py-2 text-xs rounded-xl border border-slate-300 flex-1">
                 
                 <select name="district_id" onchange="this.form.submit()" class="text-xs rounded-xl border border-slate-300 px-3 py-2">
-                    <option value="">All Districts (10)</option>
+                    <option value="">{{ __('jjj.admin.all_districts_count') }}</option>
                     @foreach($districts as $d)
-                        <option value="{{ $d->id }}" {{ request('district_id') == $d->id ? 'selected' : '' }}>{{ $d->district_name }}</option>
+                        <option value="{{ $d->id }}" {{ request('district_id') == $d->id ? 'selected' : '' }}>{{ \App\Support\JjjLocalizer::district($d->district_name) }}</option>
                     @endforeach
                 </select>
 
-                <button type="submit" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">Filter</button>
+                <button type="submit" class="bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl">{{ __('jjj.admin.filter_btn') }}</button>
             </form>
         </div>
 
@@ -39,21 +39,21 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-6">Landmark Name</th>
-                        <th class="py-3 px-4">District</th>
-                        <th class="py-3 px-4">Location</th>
-                        <th class="py-3 px-4 text-center">Complaints</th>
-                        <th class="py-3 px-6 text-right">Actions</th>
+                        <th class="py-3 px-6">{{ __('jjj.admin.col_landmark') }}</th>
+                        <th class="py-3 px-4">{{ __('jjj.admin.col_district') }}</th>
+                        <th class="py-3 px-4">{{ __('jjj.admin.col_location') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('jjj.admin.col_complaints') }}</th>
+                        <th class="py-3 px-6 text-right">{{ __('jjj.admin.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($attractions as $attraction)
                         <tr class="hover:bg-slate-50 transition">
                             <td class="py-3.5 px-6 font-bold text-slate-900">
-                                {{ $attraction->attraction_name }}
+                                {{ \App\Support\JjjLocalizer::attractionName($attraction->attraction_name) }}
                             </td>
                             <td class="py-3.5 px-4 font-semibold text-slate-600">
-                                {{ $attraction->district->district_name }}
+                                {{ \App\Support\JjjLocalizer::district($attraction->district->district_name) }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-500 max-w-xs truncate">
                                 {{ $attraction->location }}
@@ -65,12 +65,12 @@
                             </td>
                             <td class="py-3.5 px-6 text-right space-x-2">
                                 <button type="button" @click="editData = @js($attraction); editModal = true" class="text-johor-blue hover:underline font-bold">
-                                    Edit
+                                    {{ __('jjj.admin.edit') }}
                                 </button>
                                 <form action="{{ route('admin.attractions.destroy', $attraction) }}" method="POST" class="inline" onsubmit="return confirm('Delete attraction?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:underline font-bold">Delete</button>
+                                    <button type="submit" class="text-red-500 hover:underline font-bold">{{ __('jjj.admin.delete') }}</button>
                                 </form>
                             </td>
                         </tr>

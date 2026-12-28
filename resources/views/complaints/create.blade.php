@@ -48,11 +48,11 @@
                             <option value="">{{ __('jjj.create.auto_detect_option') }}</option>
                             @foreach($categories as $category)
                                 <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                    {{ $category->category_name }}
+                                    {{ \App\Support\JjjLocalizer::category($category->category_name) }}
                                 </option>
                             @endforeach
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">Leave on Auto-Detect or pick manually. AI will also smart-route to the nearest Johor council.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">{{ __('jjj.create.category_select_hint') }}</p>
                         @error('category_id')
                             <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                         @enderror
@@ -67,20 +67,20 @@
                             class="w-full text-sm rounded-xl border border-slate-300 px-3 py-2.5 focus:ring-2 focus:ring-johor-blue focus:border-johor-blue">
                             <option value="">{{ __('jjj.create.attraction_none') }}</option>
                             @foreach($districts as $district)
-                                <optgroup label="District: {{ $district->district_name }}">
+                                <optgroup label="{{ __('jjj.create.district_prefix') }}: {{ \App\Support\JjjLocalizer::district($district->district_name) }}">
                                     @foreach($district->touristAttractions as $attraction)
                                         <option value="{{ $attraction->id }}" 
                                             data-location="{{ $attraction->location }}"
                                             data-lat="{{ $attraction->latitude }}"
                                             data-lng="{{ $attraction->longitude }}"
                                             {{ (old('attraction_id', $selectedAttraction?->id) == $attraction->id) ? 'selected' : '' }}>
-                                            {{ $attraction->attraction_name }}
+                                            {{ \App\Support\JjjLocalizer::attractionName($attraction->attraction_name) }}
                                         </option>
                                     @endforeach
                                 </optgroup>
                             @endforeach
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">If the issue is within a registered landmark, selecting it routes the report faster.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">{{ __('jjj.create.attraction_select_hint') }}</p>
                     </div>
 
                 </div>
@@ -100,7 +100,7 @@
                 </div>
                 
                 <p class="text-xs text-slate-500 mb-3">
-                    Click anywhere on the map or drag the marker to pin the exact position of the vandalized artifact or damaged facility.
+                    {{ __('jjj.create.map_pin_hint') }}
                 </p>
 
                 <!-- Map Container -->
@@ -192,7 +192,7 @@
                 </div>
                 <p class="text-xs text-slate-500 mb-3">{{ __('jjj.create.desc_hint') }}</p>
 
-                <textarea id="description" name="description" rows="4" required minlength="10"
+                <textarea id="description" name="description" rows="4" required
                     placeholder="Describe the historical defacement or maintenance defect in detail..."
                     class="w-full px-3.5 py-2.5 text-sm rounded-xl border @error('description') border-red-500 @else border-slate-300 @enderror focus:ring-2 focus:ring-johor-blue focus:border-johor-blue transition leading-relaxed">{{ old('description') }}</textarea>
                 @error('description') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
@@ -205,8 +205,8 @@
                                 <i class="fa-solid fa-robot"></i>
                             </span>
                             <div>
-                                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">AI Smart Triage Prediction</h3>
-                                <p class="text-[11px] text-slate-500">Confidence: <strong id="aiConfidenceText" class="text-indigo-700">--%</strong> • Engine: <span id="aiProviderText" class="font-mono">--</span></p>
+                                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">{{ __('jjj.create.ai_box_title') }}</h3>
+                                <p class="text-[11px] text-slate-500">{{ __('jjj.create.ai_confidence') }}: <strong id="aiConfidenceText" class="text-indigo-700">--%</strong> • {{ __('jjj.create.ai_engine') }}: <span id="aiProviderText" class="font-mono">--</span></p>
                             </div>
                         </div>
                         <span id="aiPriorityBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border">--</span>
@@ -214,11 +214,11 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white/80 rounded-xl p-3 border border-indigo-100">
                         <div>
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Detected Category</span>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.create.ai_detected_category') }}</span>
                             <span id="aiCategoryText" class="font-extrabold text-slate-900">--</span>
                         </div>
                         <div>
-                            <span class="text-[10px] font-bold uppercase text-slate-400 block">Smart-Routed Municipal Council</span>
+                            <span class="text-[10px] font-bold uppercase text-slate-400 block">{{ __('jjj.create.ai_routed_council') }}</span>
                             <span id="aiAuthorityText" class="font-extrabold text-johor-blue">--</span>
                         </div>
                     </div>
@@ -265,22 +265,118 @@
 
         marker.on('dragend', function (e) {
             const pos = marker.getLatLng();
-            updateCoordinates(pos.lat, pos.lng);
+            updateCoordinates(pos.lat, pos.lng, true);
         });
 
         map.on('click', function (e) {
             marker.setLatLng(e.latlng);
-            updateCoordinates(e.latlng.lat, e.latlng.lng);
+            updateCoordinates(e.latlng.lat, e.latlng.lng, true);
         });
     }
 
-    function updateCoordinates(lat, lng) {
+    let geocodeTimer = null;
+    let geocodeSeq = 0;
+
+    function haversineMetersJS(lat1, lng1, lat2, lng2) {
+        const R = 6371000;
+        const toRad = (d) => d * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function reverseGeocodePin(lat, lng) {
+        const locationInput = document.getElementById('location');
+        if (!locationInput) return;
+
+        // 1. Snap to registered Johor attraction if pin is within 250m
+        const attractionSelect = document.getElementById('attraction_id');
+        if (attractionSelect) {
+            let bestLoc = null;
+            let bestDist = 250;
+            for (const opt of attractionSelect.options) {
+                const aLat = parseFloat(opt.getAttribute('data-lat') || '');
+                const aLng = parseFloat(opt.getAttribute('data-lng') || '');
+                const aLoc = opt.getAttribute('data-location');
+                if (!isNaN(aLat) && !isNaN(aLng) && aLoc) {
+                    const dist = haversineMetersJS(lat, lng, aLat, aLng);
+                    if (dist <= bestDist) {
+                        bestDist = dist;
+                        bestLoc = aLoc;
+                    }
+                }
+            }
+            if (bestLoc) {
+                locationInput.value = bestLoc;
+                return;
+            }
+        }
+
+        const seq = ++geocodeSeq;
+        const prevPlaceholder = locationInput.getAttribute('data-default-ph') || locationInput.placeholder;
+        locationInput.setAttribute('data-default-ph', prevPlaceholder);
+        if (!locationInput.value.trim()) {
+            locationInput.placeholder = 'Resolving street address / landmark...';
+        }
+
+        try {
+            // 2. Try OpenStreetMap Nominatim reverse geocoding
+            const nomRes = await fetch(
+                `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
+                { headers: { 'Accept': 'application/json' } }
+            );
+            if (seq !== geocodeSeq) return;
+            if (nomRes.ok) {
+                const nomData = await nomRes.json();
+                const addr = nomData.address || {};
+                const landmark = nomData.name && !/^\d+$/.test(nomData.name) ? nomData.name : null;
+                const road = addr.road || addr.pedestrian || addr.footway || addr.path || null;
+                const area = addr.neighbourhood || addr.suburb || addr.quarter || addr.village || addr.town || addr.city || addr.county || null;
+                const postcodeCity = [addr.postcode, addr.city || addr.town || addr.state_district].filter(Boolean).join(' ');
+                const parts = [landmark, road, area, postcodeCity || addr.state]
+                    .filter((v, idx, arr) => v && arr.indexOf(v) === idx);
+                if (parts.length > 0) {
+                    locationInput.value = parts.slice(0, 3).join(', ');
+                    return;
+                }
+                if (nomData.display_name) {
+                    locationInput.value = nomData.display_name.split(',').slice(0, 3).join(',').trim();
+                    return;
+                }
+            }
+
+            // 3. Fallback to ArcGIS World Reverse Geocoding
+            const arcRes = await fetch(
+                `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/reverseGeocode?f=json&location=${lng},${lat}`
+            );
+            if (seq !== geocodeSeq) return;
+            if (arcRes.ok) {
+                const arcData = await arcRes.json();
+                const a = arcData.address || {};
+                const formatted = a.LongLabel || a.Match_addr || [a.Address, a.Neighborhood || a.District, a.City].filter(Boolean).join(', ');
+                if (formatted) {
+                    locationInput.value = formatted;
+                }
+            }
+        } catch (e) {
+            // Non-blocking fallback
+        } finally {
+            locationInput.placeholder = prevPlaceholder;
+        }
+    }
+
+    function updateCoordinates(lat, lng, shouldResolveAddress = false) {
         const roundedLat = parseFloat(lat).toFixed(7);
         const roundedLng = parseFloat(lng).toFixed(7);
         document.getElementById('latitude').value = roundedLat;
         document.getElementById('longitude').value = roundedLng;
         document.getElementById('displayLat').innerText = roundedLat;
         document.getElementById('displayLng').innerText = roundedLng;
+        if (shouldResolveAddress) {
+            clearTimeout(geocodeTimer);
+            geocodeTimer = setTimeout(() => reverseGeocodePin(parseFloat(roundedLat), parseFloat(roundedLng)), 220);
+        }
         if (typeof scheduleDuplicateCheck === 'function') {
             scheduleDuplicateCheck();
         }
@@ -301,7 +397,7 @@
         const categoryId = document.getElementById('category_id')?.value || null;
         const description = document.getElementById('description')?.value?.trim() || '';
 
-        if (!lat || !lng || (!categoryId && description.length < 5)) {
+        if (!lat || !lng || (!categoryId && description.length === 0)) {
             alertBox.classList.add('hidden');
             return;
         }
@@ -365,13 +461,13 @@
             const loc = selectedOption.getAttribute('data-location');
             const attrLat = parseFloat(selectedOption.getAttribute('data-lat') || '');
             const attrLng = parseFloat(selectedOption.getAttribute('data-lng') || '');
-            if (loc && (!locationInput.value || locationInput.value.trim() === '')) {
+            if (loc) {
                 locationInput.value = loc;
             }
             if (!isNaN(attrLat) && !isNaN(attrLng) && marker && map) {
                 marker.setLatLng([attrLat, attrLng]);
                 map.setView([attrLat, attrLng], 15);
-                updateCoordinates(attrLat, attrLng);
+                updateCoordinates(attrLat, attrLng, !loc);
             }
         });
 
@@ -386,7 +482,7 @@
             if (!isNaN(initLat) && !isNaN(initLng) && marker && map) {
                 marker.setLatLng([initLat, initLng]);
                 map.setView([initLat, initLng], 15);
-                updateCoordinates(initLat, initLng);
+                updateCoordinates(initLat, initLng, false);
             }
         }
 
@@ -400,7 +496,7 @@
                         const lng = pos.coords.longitude;
                         marker.setLatLng([lat, lng]);
                         map.setView([lat, lng], 16);
-                        updateCoordinates(lat, lng);
+                        updateCoordinates(lat, lng, true);
                         this.innerHTML = '<i class="fa-solid fa-check text-emerald-600"></i> Location Pinned!';
                     },
                     (err) => {
@@ -452,15 +548,15 @@
 
         btnAiAnalyze.addEventListener('click', async function () {
             const description = document.getElementById('description').value.trim();
-            if (description.length < 5) {
-                alert('Please enter at least a brief description (5+ characters) for AI analysis.');
+            if (description.length === 0) {
+                alert(@json(__('jjj.create.ai_enter_desc')));
                 document.getElementById('description').focus();
                 return;
             }
 
             const originalHtml = btnAiAnalyze.innerHTML;
             btnAiAnalyze.disabled = true;
-            btnAiAnalyze.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Analyzing with AI...</span>';
+            btnAiAnalyze.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>${@json(__('jjj.create.ai_analyzing'))}</span>`;
 
             try {
                 const response = await fetch("{{ route('complaints.ai_analyze') }}", {
@@ -485,11 +581,59 @@
                 }
 
                 const data = payload.data;
-                document.getElementById('aiCategoryText').innerText = data.category_name;
+                const webLocale = @json(app()->getLocale());
+                const catZh = {
+                    'Vandalism & Heritage Defacement': '古迹涂鸦与文物破坏',
+                    'Littering & Waste Management': '乱扔垃圾与卫生管理',
+                    'Facility & Infrastructure Damage': '公共设施与基础设施损坏',
+                    'Environmental Pollution': '环境与水源污染',
+                    'Overcrowding & Safety Hazards': '人潮拥挤与安全隐患',
+                    'Tourism Service & Pricing Malpractice': '旅游欺诈与乱收费行为'
+                };
+                const catMs = {
+                    'Vandalism & Heritage Defacement': 'Vandalisme & Pencemaran Warisan',
+                    'Littering & Waste Management': 'Pembuangan Sampah & Sisa',
+                    'Facility & Infrastructure Damage': 'Kerosakan Kemudahan & Infrastruktur',
+                    'Environmental Pollution': 'Pencemaran Alam Sekitar',
+                    'Overcrowding & Safety Hazards': 'Kesesakan & Bahaya Keselamatan',
+                    'Tourism Service & Pricing Malpractice': 'Salah Laku Perkhidmatan & Harga Pelancongan'
+                };
+                const prioZh = { Critical: '紧急 Critical', High: '高优先级', Medium: '中优先级', Low: '低优先级' };
+                const prioMs = { Critical: 'Keutamaan Kritikal', High: 'Keutamaan Tinggi', Medium: 'Keutamaan Sederhana', Low: 'Keutamaan Rendah' };
+
+                const locCat = webLocale === 'zh' ? (catZh[data.category_name] || data.category_name)
+                    : webLocale === 'ms' ? (catMs[data.category_name] || data.category_name)
+                    : data.category_name;
+
+                let locReason = data.reasoning || '';
+                if (webLocale === 'zh') {
+                    locReason = locReason
+                        .replace(/Detected signals:\s*/gi, '识别关键词：')
+                        .replace(/Classified by contextual baseline analysis\.?\s*/gi, '基于语义上下文基线分析完成分类')
+                        .replace(/\.?\s*Assigned (Critical|High|Medium|Low) priority\.?/gi, (_, p) => `；AI 判定优先级为【${prioZh[p] || p}】`)
+                        .replace(/\s*Routed via landmark '([^']+)' \(([^)]+)\) to ([^.]+)\.?/gi, '；已关联景区「$1」（$2），自动派单至【$3】。')
+                        .replace(/\s*Matched location context \('([^']+)'\) to ([^.]+)\.?/gi, '；按位置关键词（"$1"）匹配派单至【$2】。')
+                        .replace(/\s*Routed via district jurisdiction \(([^)]+)\) to ([^.]+)\.?/gi, '；按县区管辖权（$1）派单至【$2】。')
+                        .replace(/\s*Geospatial GPS routing placed pin ([0-9.]+ km) from (.+?) zone\.?/gi, '；GPS 空间距离匹配距【$2】辖区约 $1。')
+                        .replace(/\s*Routed to primary state gateway council \(([^)]+)\)\.?/gi, '；按默认州属主窗口派单至【$1】。')
+                        .replace(/^；+/, '');
+                } else if (webLocale === 'ms') {
+                    locReason = locReason
+                        .replace(/Detected signals:\s*/gi, 'Isyarat dikesan: ')
+                        .replace(/Classified by contextual baseline analysis\.?\s*/gi, 'Diklasifikasikan melalui analisis konteks asas. ')
+                        .replace(/\.?\s*Assigned (Critical|High|Medium|Low) priority\.?/gi, (_, p) => `. ${prioMs[p] || p} ditetapkan.`)
+                        .replace(/\s*Routed via landmark '([^']+)' \(([^)]+)\) to ([^.]+)\.?/gi, " Dihalakan melalui mercu tanda '$1' ($2) ke $3.")
+                        .replace(/\s*Matched location context \('([^']+)'\) to ([^.]+)\.?/gi, " Dipadankan mengikut konteks lokasi ('$1') ke $2.")
+                        .replace(/\s*Routed via district jurisdiction \(([^)]+)\) to ([^.]+)\.?/gi, ' Dihalakan melalui bidang kuasa daerah ($1) ke $2.')
+                        .replace(/\s*Geospatial GPS routing placed pin ([0-9.]+ km) from (.+?) zone\.?/gi, ' Penghalaan GPS memadankan pin $1 dari zon $2.')
+                        .replace(/\s*Routed to primary state gateway council \(([^)]+)\)\.?/gi, ' Dihalakan ke majlis pintu masuk utama negeri ($1).');
+                }
+
+                document.getElementById('aiCategoryText').innerText = locCat;
                 document.getElementById('aiAuthorityText').innerText = `${data.authority_name} (${data.district_name})`;
                 document.getElementById('aiConfidenceText').innerText = `${data.confidence}%`;
                 document.getElementById('aiProviderText').innerText = data.provider;
-                document.getElementById('aiReasoningText').innerText = data.reasoning;
+                document.getElementById('aiReasoningText').innerText = locReason;
 
                 const badge = document.getElementById('aiPriorityBadge');
                 const badgeStyles = {
@@ -499,7 +643,9 @@
                     'Low': 'bg-slate-100 text-slate-700 border-slate-200'
                 };
                 badge.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold border ${badgeStyles[data.priority] || badgeStyles['Medium']}`;
-                badge.innerText = `${data.priority} Priority`;
+                badge.innerText = webLocale === 'zh' ? (prioZh[data.priority] || `${data.priority} Priority`)
+                    : webLocale === 'ms' ? (prioMs[data.priority] || `${data.priority} Priority`)
+                    : `${data.priority} Priority`;
 
                 // Auto-select detected category in dropdown if user hadn't chosen manually
                 const catSelect = document.getElementById('category_id');

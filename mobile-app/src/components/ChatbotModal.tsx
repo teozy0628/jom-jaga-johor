@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -15,8 +16,10 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useLocale } from '../context/LocaleContext';
 import { api } from '../services/api';
@@ -63,15 +66,43 @@ export function ChatbotModal({
   onOpenComplaint,
 }: Props) {
   const { user, refreshUser } = useAuth();
-  const { locale, t } = useLocale();
+  const { locale, t, tCategory } = useLocale();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [backdropHeight, setBackdropHeight] = useState(0);
   const [messages, setMessages] = useState<ChatMessage[]>([
     { role: 'bot', text: t('chat_welcome') },
   ]);
+
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+      scrollToEnd();
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [visible]);
 
   useEffect(() => {
     setMessages((prev) => {
@@ -223,13 +254,30 @@ export function ChatbotModal({
     }
   };
 
+  const osAlreadyResized =
+    Platform.OS === 'android' &&
+    keyboardHeight > 0 &&
+    backdropHeight > 0 &&
+    backdropHeight < windowHeight - keyboardHeight * 0.45;
+  const androidKeyboardPad =
+    Platform.OS === 'android' && keyboardHeight > 0 && !osAlreadyResized ? keyboardHeight : 0;
+  const sheetMaxHeight =
+    keyboardHeight > 0
+      ? Math.max(260, (backdropHeight || windowHeight) - androidKeyboardPad - Math.max(insets.top, 24))
+      : Math.round(windowHeight * 0.88);
+  const sheetMinHeight = keyboardHeight > 0 ? 0 : Math.round(windowHeight * 0.62);
+
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.backdrop}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <Modal visible={visible} animationType="slide" transparent statusBarTranslucent onRequestClose={onClose}>
+      <View
+        style={[styles.backdrop, androidKeyboardPad > 0 && { paddingBottom: androidKeyboardPad }]}
+        onLayout={(e) => setBackdropHeight(e.nativeEvent.layout.height)}
       >
-        <View style={styles.sheet}>
+        <KeyboardAvoidingView
+          style={styles.kav}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={[styles.sheet, { maxHeight: sheetMaxHeight, minHeight: sheetMinHeight }]}>
           {/* Header */}
           <LinearGradient colors={['#4338CA', '#002B7F', '#0F172A']} style={styles.header}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
@@ -266,7 +314,12 @@ export function ChatbotModal({
           </View>
 
           {/* Messages */}
-          <ScrollView ref={scrollRef} style={styles.messages} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
+          <ScrollView
+            ref={scrollRef}
+            style={styles.messages}
+            contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+            keyboardShouldPersistTaps="handled"
+          >
             {messages.map((msg, idx) => (
               <View
                 key={idx}
@@ -299,8 +352,12 @@ export function ChatbotModal({
                   {msg.draft && (
                     <View style={styles.draftBox}>
                       <View style={styles.draftHeader}>
-                        <Text style={styles.draftCat}>{msg.draft.category_name}</Text>
-                        <Text style={styles.draftPrio}>{msg.draft.priority}</Text>
+                        <Text style={styles.draftCat}>{tCategory(msg.draft.category_name)}</Text>
+                        <Text style={styles.draftPrio}>
+                          {t(`priority_${msg.draft.priority}`) !== `priority_${msg.draft.priority}`
+                            ? t(`priority_${msg.draft.priority}`)
+                            : msg.draft.priority}
+                        </Text>
                       </View>
                       <Text style={styles.draftCouncil}>
                         {t('council_prefix')}: {msg.draft.authority_name}
@@ -320,6 +377,7 @@ export function ChatbotModal({
                           <TextInput
                             style={styles.draftInput}
                             placeholder={t('chat_loc_ph')}
+                            placeholderTextColor={COLORS.textMuted}
                             value={msg.draft.location}
                             onChangeText={(txt) => updateDraft(idx, (d) => ({ ...d, location: txt }))}
                           />
@@ -396,12 +454,21 @@ export function ChatbotModal({
           </ScrollView>
 
           {/* Input Bar */}
-          <View style={styles.inputRow}>
+          <View
+            style={[
+              styles.inputRow,
+              { paddingBottom: keyboardHeight > 0 ? 10 : Math.max(insets.bottom, 12) },
+            ]}
+          >
             <TextInput
+              ref={inputRef}
               style={styles.textInput}
               placeholder={t('chat_placeholder')}
+              placeholderTextColor={COLORS.textMuted}
               value={input}
               onChangeText={setInput}
+              editable={!sending}
+              returnKeyType="send"
               onSubmitEditing={() => sendMessage()}
             />
             <TouchableOpacity
@@ -413,7 +480,8 @@ export function ChatbotModal({
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }
@@ -424,12 +492,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15,23,42,0.55)',
     justifyContent: 'flex-end',
   },
+  kav: {
+    width: '100%',
+    justifyContent: 'flex-end',
+  },
   sheet: {
     backgroundColor: '#fff',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    maxHeight: '88%',
-    minHeight: '62%',
     overflow: 'hidden',
   },
   header: {
@@ -556,6 +626,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     fontSize: 12,
+    color: COLORS.text,
     backgroundColor: '#fff',
   },
   photoBtn: {
@@ -605,12 +676,15 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
+    minHeight: 44,
     borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 9,
-    fontSize: 12.5,
+    fontSize: 13,
+    color: COLORS.text,
+    backgroundColor: '#F8FAFC',
   },
   sendBtn: {
     backgroundColor: COLORS.johorBlue,

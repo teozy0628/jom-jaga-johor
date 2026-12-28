@@ -28,7 +28,7 @@ interface Props {
 const CHART_PALETTE = ['#DA291C', '#002B7F', '#F59E0B', '#10B981', '#8B5CF6', '#6B7280'];
 
 export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManage }: Props) {
-  const { t } = useLocale();
+  const { t, tCategory, tDistrict } = useLocale();
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -294,7 +294,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
                   <View style={styles.catLabelWrap}>
                     <View style={[styles.colorDot, { backgroundColor: color }]} />
                     <Text style={styles.barLabel} numberOfLines={1}>
-                      {cat.name}
+                      {tCategory(cat.name)}
                     </Text>
                   </View>
                   <Text style={styles.barVal}>
@@ -322,7 +322,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
           {data.district_breakdown.map((dist) => (
             <View key={dist.id}>
               <View style={styles.rowBetween}>
-                <Text style={styles.barLabel}>{dist.name}</Text>
+                <Text style={styles.barLabel}>{tDistrict(dist.name)}</Text>
                 <Text style={styles.barVal}>{dist.count}</Text>
               </View>
               <View style={styles.barTrack}>
@@ -365,7 +365,7 @@ export function AdminDashboardScreen({ onOpenComplaint, onGoToQueue, onGoToManag
                 <PriorityBadge priority={c.ai_triage?.priority} />
               </View>
               <Text style={styles.queueMeta} numberOfLines={1}>
-                {c.category?.name} • {c.location}
+                {tCategory(c.category?.name)} • {c.location}
               </Text>
               <Text style={styles.queueSub}>
                 {t('council_prefix')}: {c.authority?.name || t('unassigned')}

@@ -49,7 +49,7 @@ class ChatbotController extends Controller
     public function submitComplaint(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'description' => ['required', 'string', 'min:5', 'max:3000'],
+            'description' => ['required', 'string', 'max:3000'],
             'location' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:complaint_categories,id'],
             'attraction_id' => ['nullable', 'exists:tourist_attractions,id'],

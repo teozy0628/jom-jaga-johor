@@ -7,6 +7,16 @@ export interface UploadableImage {
   type: string;
 }
 
+function sanitizeUploadName(rawName: string | null | undefined, fallbackPrefix: string): string {
+  const base = (rawName || `${fallbackPrefix}_${Date.now()}`)
+    .replace(/\.[^.]+$/, '')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+
+  const safeBase = base.length > 0 ? base.slice(0, 48) : `${fallbackPrefix}_${Date.now()}`;
+  return `${safeBase}.jpg`;
+}
+
 /**
  * Resize long-edge photos to at most 1400px JPEG (quality 0.72) before upload
  * so slow mobile networks stay fast and safely under the 5MB server cap.
@@ -15,12 +25,12 @@ export async function compressEvidenceImage(
   asset: { uri: string; fileName?: string | null; mimeType?: string | null; width?: number | null },
   fallbackPrefix = 'evidence'
 ): Promise<UploadableImage> {
-  const defaultName = asset.fileName || `${fallbackPrefix}_${Date.now()}.jpg`;
+  const safeName = sanitizeUploadName(asset.fileName, fallbackPrefix);
 
   if (Platform.OS === 'web') {
     return {
       uri: asset.uri,
-      name: defaultName,
+      name: safeName,
       type: asset.mimeType || 'image/jpeg',
     };
   }
@@ -34,16 +44,15 @@ export async function compressEvidenceImage(
       format: ImageManipulator.SaveFormat.JPEG,
     });
 
-    const baseName = defaultName.replace(/\.[^.]+$/, '');
     return {
       uri: manipulated.uri,
-      name: `${baseName}.jpg`,
+      name: safeName,
       type: 'image/jpeg',
     };
   } catch {
     return {
       uri: asset.uri,
-      name: defaultName,
+      name: safeName,
       type: asset.mimeType || 'image/jpeg',
     };
   }

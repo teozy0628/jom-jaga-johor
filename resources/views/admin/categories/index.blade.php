@@ -21,20 +21,20 @@
             <table class="w-full text-left text-xs">
                 <thead class="bg-slate-100 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-6">Category Name</th>
-                        <th class="py-3 px-4">Description</th>
-                        <th class="py-3 px-4 text-center">Complaints</th>
-                        <th class="py-3 px-6 text-right">Actions</th>
+                        <th class="py-3 px-6">{{ __('jjj.admin.col_category') }}</th>
+                        <th class="py-3 px-4">{{ __('jjj.admin.col_description') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('jjj.admin.col_complaints') }}</th>
+                        <th class="py-3 px-6 text-right">{{ __('jjj.admin.col_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse($categories as $category)
                         <tr class="hover:bg-slate-50 transition">
                             <td class="py-3.5 px-6 font-bold text-slate-900">
-                                {{ $category->category_name }}
+                                {{ \App\Support\JjjLocalizer::category($category->category_name) }}
                             </td>
                             <td class="py-3.5 px-4 text-slate-600 leading-relaxed max-w-md">
-                                {{ $category->description }}
+                                {{ \App\Support\JjjLocalizer::categoryDesc($category->category_name, $category->description) }}
                             </td>
                             <td class="py-3.5 px-4 text-center font-bold">
                                 <span class="bg-slate-100 px-2.5 py-0.5 rounded-full text-xs text-slate-700">
@@ -43,12 +43,12 @@
                             </td>
                             <td class="py-3.5 px-6 text-right space-x-2">
                                 <button type="button" @click="editData = @js($category); editModal = true" class="text-johor-blue hover:underline font-bold">
-                                    Edit
+                                    {{ __('jjj.admin.edit') }}
                                 </button>
                                 <form action="{{ route('admin.categories.destroy', $category) }}" method="POST" class="inline" onsubmit="return confirm('Delete this category?')">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:underline font-bold">Delete</button>
+                                    <button type="submit" class="text-red-500 hover:underline font-bold">{{ __('jjj.admin.delete') }}</button>
                                 </form>
                             </td>
                         </tr>

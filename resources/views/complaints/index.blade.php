@@ -98,11 +98,11 @@
                     <div class="md:col-span-8 space-y-2">
                         <div class="flex flex-wrap items-center gap-2 text-xs">
                             <span class="bg-slate-100 text-slate-700 font-semibold px-2.5 py-0.5 rounded-md">
-                                <i class="fa-solid fa-tag text-slate-400 mr-1"></i> {{ $complaint->category->category_name }}
+                                <i class="fa-solid fa-tag text-slate-400 mr-1"></i> {{ \App\Support\JjjLocalizer::category($complaint->category->category_name) }}
                             </span>
                             @if($complaint->attraction)
                                 <span class="bg-rose-50 text-rose-700 font-semibold px-2.5 py-0.5 rounded-md">
-                                    <i class="fa-solid fa-landmark text-rose-400 mr-1"></i> {{ $complaint->attraction->attraction_name }}
+                                    <i class="fa-solid fa-landmark text-rose-400 mr-1"></i> {{ \App\Support\JjjLocalizer::attractionName($complaint->attraction->attraction_name) }}
                                 </span>
                             @endif
                         </div>

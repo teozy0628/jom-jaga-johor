@@ -25,7 +25,7 @@ interface Props {
 
 export function AttractionsScreen({ onReportAttraction }: Props) {
   const { meta } = useAuth();
-  const { t } = useLocale();
+  const { t, tDistrict, tAttractionName, tAttractionDesc, tContactInfo } = useLocale();
   const [districtId, setDistrictId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [attractions, setAttractions] = useState<Attraction[]>([]);
@@ -71,6 +71,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
           <TextInput
             style={styles.searchInput}
             placeholder={t('sites_search_ph')}
+            placeholderTextColor={COLORS.textMuted}
             value={search}
             onChangeText={setSearch}
             returnKeyType="search"
@@ -96,7 +97,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
               onPress={() => setDistrictId(d.id)}
             >
               <Text style={[styles.pillText, districtId === d.id && styles.pillTextActive]}>
-                {d.district_name}
+                {tDistrict(d.district_name)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -128,13 +129,13 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
                 style={styles.image}
               />
               <View style={styles.districtTag}>
-                <Text style={styles.districtTagText}>{item.district?.district_name || 'Johor'}</Text>
+                <Text style={styles.districtTagText}>{tDistrict(item.district?.district_name) || 'Johor'}</Text>
               </View>
 
               <View style={styles.cardBody}>
-                <Text style={styles.title}>{item.attraction_name}</Text>
+                <Text style={styles.title}>{tAttractionName(item.attraction_name)}</Text>
                 <Text style={styles.desc} numberOfLines={2}>
-                  {item.description}
+                  {tAttractionDesc(item.attraction_name, item.description)}
                 </Text>
                 <Text style={styles.loc} numberOfLines={1}>
                   📍 {item.location}
@@ -187,11 +188,11 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
 
               <View style={styles.modalBody}>
                 <Text style={styles.modalDistrict}>
-                  {selected.district?.district_name || 'Johor'} {t('district_suffix')}
+                  {tDistrict(selected.district?.district_name) || 'Johor'} {t('district_suffix')}
                 </Text>
-                <Text style={styles.modalTitle}>{selected.attraction_name}</Text>
+                <Text style={styles.modalTitle}>{tAttractionName(selected.attraction_name)}</Text>
                 <Text style={styles.modalLoc}>📍 {selected.location}</Text>
-                <Text style={styles.modalDesc}>{selected.description}</Text>
+                <Text style={styles.modalDesc}>{tAttractionDesc(selected.attraction_name, selected.description)}</Text>
 
                 {selected.district?.authorities && selected.district.authorities.length > 0 && (
                   <View style={styles.authorityBox}>
@@ -199,7 +200,7 @@ export function AttractionsScreen({ onReportAttraction }: Props) {
                     {selected.district.authorities.map((a) => (
                       <View key={a.id} style={styles.authItem}>
                         <Text style={styles.authName}>{a.authority_name}</Text>
-                        {a.contact_info && <Text style={styles.authContact}>{a.contact_info}</Text>}
+                        {a.contact_info && <Text style={styles.authContact}>{tContactInfo(a.contact_info)}</Text>}
                       </View>
                     ))}
                   </View>

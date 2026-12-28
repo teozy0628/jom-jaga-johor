@@ -32,7 +32,7 @@ export function ComplaintDetailScreen({
   isPublicTrack = false,
   onBack,
 }: Props) {
-  const { t } = useLocale();
+  const { t, tCategory, tDistrict, tAttractionName, tAiReasoning, tSystemRemarks, tContactInfo } = useLocale();
   const [complaint, setComplaint] = useState<Complaint | null>(initialComplaint ?? null);
   const [loading, setLoading] = useState(!initialComplaint?.status_histories);
   const [previewGallery, setPreviewGallery] = useState<{
@@ -106,9 +106,9 @@ export function ComplaintDetailScreen({
               </View>
             )}
           </View>
-          <Text style={styles.categoryTitle}>{complaint.category?.name || 'Tourism Issue'}</Text>
+          <Text style={styles.categoryTitle}>{tCategory(complaint.category?.name) || t('tourism_issue')}</Text>
           <Text style={styles.dateText}>
-            Lodged on {new Date(complaint.created_at).toLocaleString()}
+            {t('lodged_on')} {new Date(complaint.created_at).toLocaleString()}
           </Text>
 
           {/* 4-Step Progress Stepper */}
@@ -134,7 +134,7 @@ export function ComplaintDetailScreen({
                     )}
                   </View>
                   <Text style={[styles.stepLabel, active && { color: COLORS.johorBlue, fontWeight: '800' }]}>
-                    {stage}
+                    {t(`status_${stage}`)}
                   </Text>
                 </View>
               );
@@ -158,10 +158,10 @@ export function ComplaintDetailScreen({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <Ionicons name="sparkles" size={16} color={COLORS.indigo} />
               <Text style={styles.aiHeading}>
-                AI Classification & Routing ({complaint.ai_triage.confidence ?? '--'}%)
+                {t('ai_class_routing')} ({complaint.ai_triage.confidence ?? '--'}%)
               </Text>
             </View>
-            <Text style={styles.aiReason}>{complaint.ai_triage.reasoning}</Text>
+            <Text style={styles.aiReason}>{tAiReasoning(complaint.ai_triage.reasoning)}</Text>
           </View>
         )}
 
@@ -178,7 +178,7 @@ export function ComplaintDetailScreen({
           {complaint.attraction && (
             <View style={styles.metaLine}>
               <Ionicons name="business" size={16} color={COLORS.johorBlue} />
-              <Text style={styles.metaText}>{complaint.attraction.name}</Text>
+              <Text style={styles.metaText}>{tAttractionName(complaint.attraction.name)}</Text>
             </View>
           )}
 
@@ -205,11 +205,11 @@ export function ComplaintDetailScreen({
               <Text style={styles.councilName}>{complaint.authority.name}</Text>
               {complaint.authority.district && (
                 <Text style={styles.councilDistrict}>
-                  {t('district_suffix')}: {complaint.authority.district}
+                  {t('district_suffix')}: {tDistrict(complaint.authority.district)}
                 </Text>
               )}
               {complaint.authority.contact_info && (
-                <Text style={styles.councilContact}>{complaint.authority.contact_info}</Text>
+                <Text style={styles.councilContact}>{tContactInfo(complaint.authority.contact_info)}</Text>
               )}
             </View>
           ) : (
@@ -290,12 +290,12 @@ export function ComplaintDetailScreen({
               {complaint.status_histories.map((h) => (
                 <View key={h.id} style={styles.historyItem}>
                   <View style={styles.historyTop}>
-                    <Text style={styles.historyStatus}>{h.status}</Text>
+                    <Text style={styles.historyStatus}>{t(`status_${h.status}`)}</Text>
                     <Text style={styles.historyDate}>
                       {h.created_at ? new Date(h.created_at).toLocaleString() : ''}
                     </Text>
                   </View>
-                  {h.remarks && <Text style={styles.historyRemarks}>{h.remarks}</Text>}
+                  {h.remarks && <Text style={styles.historyRemarks}>{tSystemRemarks(h.remarks)}</Text>}
                   {h.translated_remarks && h.translated_remarks !== h.remarks && (
                     <View style={styles.translatedBox}>
                       <Text style={styles.translatedTag}>🌐 {t('ai_native_reply')}</Text>

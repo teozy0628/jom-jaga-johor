@@ -28,7 +28,7 @@ interface Props {
 
 export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction, onOpenChatbot }: Props) {
   const { user, meta, refreshMeta } = useAuth();
-  const { t } = useLocale();
+  const { t, tCategory, tDistrict, tAttractionName, tAttractionDesc } = useLocale();
   const [refCode, setRefCode] = useState('');
   const [tracking, setTracking] = useState(false);
   const [trackedComplaint, setTrackedComplaint] = useState<Complaint | null>(null);
@@ -215,6 +215,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
           <TextInput
             style={styles.searchInput}
             placeholder={t('track_placeholder')}
+            placeholderTextColor={COLORS.textMuted}
             autoCapitalize="characters"
             value={refCode}
             onChangeText={setRefCode}
@@ -256,7 +257,7 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
               <PriorityBadge priority={trackedComplaint.ai_triage?.priority} />
             </View>
             <Text style={styles.resultMeta} numberOfLines={2}>
-              {trackedComplaint.category?.name} • {trackedComplaint.location}
+              {tCategory(trackedComplaint.category?.name)} • {trackedComplaint.location}
             </Text>
             <Text style={styles.resultCouncil}>
               {t('council_prefix')}: {trackedComplaint.authority?.name || t('pending_assignment')}
@@ -337,17 +338,17 @@ export function HomeScreen({ onNavigateTab, onOpenComplaint, onReportAttraction,
                   <View style={styles.featuredDistBadge}>
                     <Ionicons name="location" size={10} color="#FBBF24" />
                     <Text style={styles.featuredDistText}>
-                      {item.district?.district_name || 'Johor'}
+                      {tDistrict(item.district?.district_name) || 'Johor'}
                     </Text>
                   </View>
                 </View>
 
                 <View style={styles.featuredBody}>
                   <Text style={styles.featuredTitle} numberOfLines={1}>
-                    {item.attraction_name}
+                    {tAttractionName(item.attraction_name)}
                   </Text>
                   <Text style={styles.featuredDesc} numberOfLines={2}>
-                    {item.description}
+                    {tAttractionDesc(item.attraction_name, item.description)}
                   </Text>
                   <Text style={styles.featuredLoc} numberOfLines={1}>
                     📍 {item.location}

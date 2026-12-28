@@ -207,4 +207,34 @@ class AiTriageTest extends TestCase
         $filterRes->assertStatus(200);
         $filterRes->assertSee($complaint->complaint_no);
     }
+
+    public function test_smart_rules_tolerates_common_spelling_typos(): void
+    {
+        config(['services.ai.provider' => 'rules']);
+
+        // Transposition & dropped letters: "brokn", "streetligt" -> Facility & Infrastructure Damage + High
+        $facilityRes = $this->actingAs($this->user)->postJson(route('complaints.ai_analyze'), [
+            'description' => 'brokn streetligt outside dark toliet',
+            'location' => 'Johor Bahru Heritage Walk',
+            'latitude' => 1.4571,
+            'longitude' => 103.7634,
+        ]);
+
+        $facilityRes->assertStatus(200);
+        $this->assertStringContainsString('Facility', $facilityRes->json('data.category_name'));
+        $this->assertEquals(Complaint::PRIORITY_HIGH, $facilityRes->json('data.priority'));
+        $this->assertGreaterThan(85, $facilityRes->json('data.confidence'));
+
+        // Two-edit typo on long word: "grafitti" -> Vandalism & Heritage Defacement
+        $vandalRes = $this->actingAs($this->user)->postJson(route('complaints.ai_analyze'), [
+            'description' => 'red grafitti on old monumnt wall',
+            'location' => 'Jalan Tan Hiok Nee, Johor Bahru',
+            'latitude' => 1.4571,
+            'longitude' => 103.7634,
+        ]);
+
+        $vandalRes->assertStatus(200);
+        $this->assertStringContainsString('Vandalism', $vandalRes->json('data.category_name'));
+        $this->assertEquals(Complaint::PRIORITY_HIGH, $vandalRes->json('data.priority'));
+    }
 }

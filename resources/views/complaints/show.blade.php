@@ -94,7 +94,7 @@
 
                     @if($isCurrent)
                         <span class="mt-2 text-[10px] font-bold text-johor-blue uppercase px-2 py-0.5 rounded-full bg-blue-100">
-                            Current Stage
+                            {{ __('jjj.complaints.current_stage') }}
                         </span>
                     @endif
                 </div>
@@ -130,12 +130,12 @@
                 <div class="grid grid-cols-2 gap-4 text-xs">
                     <div>
                         <span class="block text-slate-400 font-semibold uppercase text-[10px]">{{ __('jjj.common.category') }}</span>
-                        <span class="font-bold text-slate-800 text-sm mt-0.5 block">{{ $complaint->category->category_name }}</span>
+                        <span class="font-bold text-slate-800 text-sm mt-0.5 block">{{ \App\Support\JjjLocalizer::category($complaint->category->category_name) }}</span>
                     </div>
                     <div>
                         <span class="block text-slate-400 font-semibold uppercase text-[10px]">{{ __('jjj.complaints.registered_landmark') }}</span>
                         <span class="font-bold text-slate-800 text-sm mt-0.5 block">
-                            {{ $complaint->attraction ? $complaint->attraction->attraction_name : 'General Public Location' }}
+                            {{ $complaint->attraction ? \App\Support\JjjLocalizer::attractionName($complaint->attraction->attraction_name) : __('jjj.complaints.general_location') }}
                         </span>
                     </div>
                     <div class="col-span-2">
@@ -249,13 +249,13 @@
                             <div class="bg-slate-50 p-4 rounded-2xl border border-slate-100 shadow-sm">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1.5">
                                     <div class="flex items-center space-x-2">
-                                        <span class="text-xs font-extrabold text-slate-900">{{ $history->status }}</span>
-                                        <span class="text-[10px] text-slate-500">• by {{ $history->updater->name }} ({{ $history->updater->isAdmin() ? 'Officer' : 'Citizen' }})</span>
+                                        <span class="text-xs font-extrabold text-slate-900">{{ \App\Support\JjjLocalizer::status($history->status) }}</span>
+                                        <span class="text-[10px] text-slate-500">• {{ __('jjj.complaints.by_prefix') }} {{ $history->updater->name }} ({{ $history->updater->isAdmin() ? __('jjj.complaints.role_officer') : __('jjj.complaints.role_citizen') }})</span>
                                     </div>
                                     <span class="text-[11px] font-mono text-slate-400">{{ $history->created_at->format('d M Y, h:i A') }}</span>
                                 </div>
                                 <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
-                                    {{ $history->remarks ?? 'No additional comments provided.' }}
+                                    {{ $history->remarks ? \App\Support\JjjLocalizer::systemRemarks($history->remarks) : '—' }}
                                 </p>
                                 @if($history->translated_remarks && $history->translated_remarks !== $history->remarks)
                                     <div class="mt-2 p-2.5 bg-indigo-50/80 border border-indigo-100 rounded-xl text-xs text-indigo-900">
@@ -280,7 +280,7 @@
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue mb-3 flex items-center">
                     <i class="fa-solid fa-map-pin text-rose-500 mr-2"></i>
-                    Pinned GPS Coordinates
+                    {{ __('jjj.complaints.gps_coordinates') }}
                 </h3>
 
                 <!-- Map Container -->
@@ -290,11 +290,11 @@
 
                 <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs font-mono space-y-1">
                     <div class="flex justify-between">
-                        <span class="text-slate-500 font-semibold">Latitude:</span>
+                        <span class="text-slate-500 font-semibold">{{ __('jjj.complaints.latitude_label') }}:</span>
                         <span class="text-slate-800 font-bold">{{ $complaint->latitude }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-500 font-semibold">Longitude:</span>
+                        <span class="text-slate-500 font-semibold">{{ __('jjj.complaints.longitude_label') }}:</span>
                         <span class="text-slate-800 font-bold">{{ $complaint->longitude }}</span>
                     </div>
                 </div>
@@ -303,7 +303,7 @@
                     <a href="https://maps.google.com/?q={{ $complaint->latitude }},{{ $complaint->longitude }}" target="_blank"
                         class="w-full inline-flex items-center justify-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl transition">
                         <i class="fa-solid fa-diamond-turn-right text-johor-blue"></i>
-                        <span>Open in Google Maps External App</span>
+                        <span>{{ __('jjj.complaints.open_google_maps') }}</span>
                     </a>
                 </div>
             </div>
@@ -312,21 +312,21 @@
             <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm">
                 <h3 class="text-sm font-bold uppercase tracking-wider text-johor-blue mb-3 flex items-center">
                     <i class="fa-solid fa-building-shield text-johor-blue mr-2"></i>
-                    Assigned Municipal Council
+                    {{ __('jjj.complaints.assigned_municipal_council') }}
                 </h3>
 
                 @if($complaint->authority)
                     <div class="bg-gradient-to-br from-blue-50/60 to-slate-50 p-4 rounded-2xl border border-blue-100">
                         <h4 class="text-xs font-extrabold text-slate-900">{{ $complaint->authority->authority_name }}</h4>
-                        <p class="text-[11px] text-slate-500 mt-0.5">District: {{ $complaint->authority->district->district_name }}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">{{ __('jjj.complaints.district_label') }}: {{ \App\Support\JjjLocalizer::district($complaint->authority->district->district_name) }}</p>
                         <div class="mt-3 text-xs text-slate-600 whitespace-pre-line leading-relaxed border-t border-blue-100/60 pt-2 font-mono">
-                            {{ $complaint->authority->contact_info }}
+                            {{ \App\Support\JjjLocalizer::contactInfo($complaint->authority->contact_info) }}
                         </div>
                     </div>
                 @else
                     <div class="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800">
                         <i class="fa-solid fa-triangle-exclamation mr-1 text-amber-600"></i>
-                        <span>Pending assignment by Tourism Johor Operations desk.</span>
+                        <span>{{ __('jjj.complaints.pending_ops') }}</span>
                     </div>
                 @endif
             </div>

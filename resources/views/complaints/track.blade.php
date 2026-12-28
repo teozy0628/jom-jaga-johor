@@ -104,15 +104,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-100">
                 <div>
                     <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.common.category') }}</span>
-                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->category->category_name }}</p>
+                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ \App\Support\JjjLocalizer::category($complaint->category->category_name) }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.registered_landmark') }}</span>
-                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->attraction ? $complaint->attraction->attraction_name : $complaint->location }}</p>
+                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->attraction ? \App\Support\JjjLocalizer::attractionName($complaint->attraction->attraction_name) : $complaint->location }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.assigned_council') }}</span>
-                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->authority ? $complaint->authority->authority_name : 'Tourism Johor Triage' }}</p>
+                    <p class="font-bold text-slate-800 text-sm mt-0.5">{{ $complaint->authority ? $complaint->authority->authority_name : __('jjj.complaints.triage_unit') }}</p>
                 </div>
                 <div>
                     <span class="text-slate-400 uppercase font-bold text-[10px]">{{ __('jjj.complaints.gps_coordinates') }}</span>
@@ -206,10 +206,10 @@
                     @foreach($complaint->statusHistories as $item)
                         <div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-xs space-y-1">
                             <div class="flex justify-between items-center text-[11px]">
-                                <span class="font-extrabold text-slate-900">{{ $item->status }}</span>
+                                <span class="font-extrabold text-slate-900">{{ \App\Support\JjjLocalizer::status($item->status) }}</span>
                                 <span class="font-mono text-slate-400">{{ $item->created_at->format('d M Y, h:i A') }}</span>
                             </div>
-                            <p class="text-slate-600">{{ $item->remarks ?? 'Status updated by system/officer.' }}</p>
+                            <p class="text-slate-600">{{ $item->remarks ? \App\Support\JjjLocalizer::systemRemarks($item->remarks) : '—' }}</p>
                             @if($item->translated_remarks && $item->translated_remarks !== $item->remarks)
                                 <p class="text-[11px] text-indigo-800 bg-indigo-50 border border-indigo-100 rounded-xl px-2.5 py-1.5 mt-1">
                                     <i class="fa-solid fa-language mr-1"></i> {{ $item->translated_remarks }}

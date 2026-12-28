@@ -28,7 +28,7 @@ class StoreComplaintRequest extends FormRequest
             'location' => ['required', 'string', 'max:255'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'description' => ['required', 'string', 'min:10', 'max:3000'],
+            'description' => ['required', 'string', 'max:3000'],
             'images' => ['required', 'array', 'min:1', 'max:5'],
             'images.*' => ['required', 'file', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'], // Max 5MB per image
         ];
@@ -47,8 +47,7 @@ class StoreComplaintRequest extends FormRequest
             'location.required' => 'Please enter the location address or landmark.',
             'latitude.required' => 'Please pinpoint the GPS location on the interactive map.',
             'longitude.required' => 'Please pinpoint the GPS location on the interactive map.',
-            'description.required' => 'Please provide detailed remarks about the vandalism or issue.',
-            'description.min' => 'The issue description must be at least 10 characters.',
+            'description.required' => 'Please provide remarks about the vandalism or issue.',
             'images.required' => 'Please upload at least one photo as evidence.',
             'images.min' => 'Please upload at least one photo as evidence.',
             'images.max' => 'You can upload a maximum of 5 evidence photos.',
