@@ -20,6 +20,16 @@ return [
 
     'resend' => [
         'key' => env('RESEND_API_KEY'),
+        'from' => env('RESEND_FROM', 'Jom Jaga Johor <onboarding@resend.dev>'),
+    ],
+
+    'brevo' => [
+        'api_key' => env('BREVO_API_KEY'),
+    ],
+
+    'mail_webhook' => [
+        'url' => env('MAIL_WEBHOOK_URL'),
+        'secret' => env('MAIL_WEBHOOK_SECRET', ''),
     ],
 
     'ses' => [

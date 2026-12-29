@@ -340,6 +340,18 @@ class MobileApiTest extends TestCase
         $smtpForgotRes->assertStatus(200)->assertJsonMissingPath('demo_reset_code');
         config(['mail.default' => 'array']);
 
+        // When HTTPS Brevo API is configured, email dispatches over HTTPS without leaking demo_reset_code
+        Http::fake([
+            'api.brevo.com/*' => Http::response(['messageId' => '<test@brevo>'], 201),
+        ]);
+        config(['services.brevo.api_key' => 'xkeysib-test-token']);
+        $brevoRes = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $user->email,
+        ]);
+        $brevoRes->assertStatus(200)->assertJsonMissingPath('demo_reset_code');
+        Http::assertSent(fn ($req) => str_contains($req->url(), 'api.brevo.com/v3/smtp/email'));
+        config(['services.brevo.api_key' => null]);
+
         $user->password = \Illuminate\Support\Facades\Hash::make('password');
         $user->save();
     }

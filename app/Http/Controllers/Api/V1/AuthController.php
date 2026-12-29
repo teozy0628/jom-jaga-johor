@@ -3,15 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Mail\PasswordResetCodeMail;
 use App\Models\User;
+use App\Services\Mail\OtpMailDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -144,7 +143,7 @@ class AuthController extends Controller
             );
 
             try {
-                Mail::to($user->email)->send(new PasswordResetCodeMail($user, $code, 60));
+                $deliveryMode = app(OtpMailDispatcher::class)->sendPasswordResetCode($user, $code, 60);
             } catch (\Throwable $e) {
                 Log::error('Failed sending password reset email.', [
                     'email' => $email,
@@ -153,11 +152,12 @@ class AuthController extends Controller
 
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Failed to dispatch reset email. Please check SMTP configuration.',
+                    'message' => 'Failed to dispatch reset email. Please check email/SMTP configuration.',
                 ], 500);
             }
 
             if (
+                $deliveryMode === 'laravel_mail' &&
                 in_array(config('mail.default'), ['log', 'array'], true) &&
                 (app()->environment(['local', 'testing']) || config('services.auth.demo_reset_code_fallback'))
             ) {
