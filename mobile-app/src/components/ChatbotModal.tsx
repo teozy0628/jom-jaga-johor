@@ -397,7 +397,7 @@ export function ChatbotModal({
                       <View style={[styles.capCard, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}>
                         <Text style={[styles.capTitle, { color: COLORS.indigo }]}>{t('chat_cap_3_t')}</Text>
                         <View style={styles.langRow}>
-                          {['EN', 'BM', '中文', '日本語', '한국어'].map((badge) => (
+                          {['EN', 'BM', '中文'].map((badge) => (
                             <View key={badge} style={styles.langPill}>
                               <Text style={styles.langPillText}>{badge}</Text>
                             </View>

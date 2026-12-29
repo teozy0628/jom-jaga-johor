@@ -3,7 +3,7 @@
     $chatLabels = match ($locale) {
         'zh' => [
             'title' => '柔佛旅游 AI 小助理',
-            'pill_cap' => '景点问答 • 拍照报修 • 5语支持',
+            'pill_cap' => '景点问答 • 拍照报修 • 三语支持',
             'subtitle' => '景点问答 • 多语言支持 • 对话式一键报修',
             'welcome' => '你好！欢迎来到 2026 柔佛旅游年。点选下方功能卡片或快捷按钮，立刻体验我的能力：',
             'q1_label' => '🏮 景点开放时间',
@@ -20,11 +20,11 @@
             'cap_1_d' => '查询柔佛23个热门景点历史背景与游玩建议时间（点击试问）',
             'cap_2_t' => '📸 对话式 GPS + 拍照一键报修',
             'cap_2_d' => '直接描述涂鸦、路灯损坏或垃圾，AI 自动分类并弹出定位拍照卡',
-            'cap_3_t' => '🌐 5语智能识别与自动回复',
+            'cap_3_t' => '🌐 三语智能识别与自动回复',
             'step_1' => '① GPS定位',
             'step_2' => '② 传现场照',
             'step_3' => '③ 一键提交',
-            'placeholder' => '输入问题或现场情况（支持中/英/巫/日/韩）...',
+            'placeholder' => '输入问题或现场情况（支持中/英/巫）...',
             'gps' => '获取当前 GPS 定位',
             'loc_placeholder' => '补充位置名称或地标（可选）',
             'photo' => '上传现场照片（至少1张）',
@@ -34,7 +34,7 @@
         ],
         'ms' => [
             'title' => 'Pembantu AI Pelancongan Johor',
-            'pill_cap' => 'Info Tarikan • Aduan Foto • 5 Bahasa',
+            'pill_cap' => 'Info Tarikan • Aduan Foto • 3 Bahasa',
             'subtitle' => 'Info Tarikan • Pelbagai Bahasa • Aduan Pantas',
             'welcome' => 'Selamat datang ke Tahun Melawat Johor 2026! Ketik kad fungsi di bawah atau butang pantas untuk mencuba:',
             'q1_label' => '🏮 Waktu Buka',
@@ -51,11 +51,11 @@
             'cap_1_d' => 'Semak sejarah & waktu lawatan mercu tanda Johor (Ketik untuk cuba)',
             'cap_2_t' => '📸 Aduan Pantas GPS + Foto Terus',
             'cap_2_d' => 'Ceritakan kerosakan atau vandalisme untuk buka kad GPS & muat naik foto',
-            'cap_3_t' => '🌐 Sokongan Pintar 5 Bahasa',
+            'cap_3_t' => '🌐 Sokongan Pintar 3 Bahasa',
             'step_1' => '① GPS',
             'step_2' => '② Foto',
             'step_3' => '③ Hantar',
-            'placeholder' => 'Tanya soalan atau laporkan isu (EN/BM/中文/JA/KO)...',
+            'placeholder' => 'Tanya soalan atau laporkan isu (EN/BM/中文)...',
             'gps' => 'Guna Lokasi GPS Semasa',
             'loc_placeholder' => 'Nama lokasi / mercu tanda (pilihan)',
             'photo' => 'Muat naik foto bukti (min 1)',
@@ -65,7 +65,7 @@
         ],
         default => [
             'title' => 'Johor Tourism AI Assistant',
-            'pill_cap' => 'Attraction Info • Snap Report • 5 Langs',
+            'pill_cap' => 'Attraction Info • Snap Report • Trilingual',
             'subtitle' => 'Heritage Concierge • Multilingual • Instant Intake',
             'welcome' => 'Welcome to Johor Tourism Year 2026! Tap a capability card below or try a quick scenario:',
             'q1_label' => '🏮 Opening Hours',
@@ -82,11 +82,11 @@
             'cap_1_d' => 'Ask heritage stories & opening times across Johor (Tap to test)',
             'cap_2_t' => '📸 Chat-to-Report with GPS + Photo',
             'cap_2_d' => 'Describe defects or vandalism to launch a smart-routed GPS + photo ticket',
-            'cap_3_t' => '🌐 5-Language Auto Detection',
+            'cap_3_t' => '🌐 Trilingual Auto Detection',
             'step_1' => '① GPS',
             'step_2' => '② Photo',
             'step_3' => '③ Submit',
-            'placeholder' => 'Ask a question or report an issue (EN/BM/中文/JA/KO)...',
+            'placeholder' => 'Ask a question or report an issue (EN/BM/中文)...',
             'gps' => 'Pin My Current GPS',
             'loc_placeholder' => 'Landmark or street name (optional)',
             'photo' => 'Attach site photo(s) (min 1)',
@@ -194,8 +194,6 @@
                                         <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">EN</span>
                                         <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">BM</span>
                                         <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">中文</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">日本語</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-white border border-indigo-200 text-[9px] font-bold text-indigo-700">한국어</span>
                                     </div>
                                 </div>
                             </div>

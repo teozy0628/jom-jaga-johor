@@ -294,11 +294,11 @@ class TourismChatbotService
     private function buildWelcomeHelpReply(string $lang): string
     {
         return match ($lang) {
-            'zh' => "你好！我是 **2026 柔佛旅游年 AI 小助理** 🤖。\n你可以直接点选下方快捷按钮，或输入文字体验：\n1️⃣ **景点问答**：询问柔佛古迹历史或开放时间\n2️⃣ **对话报修**：描述路灯损坏、涂鸦或垃圾，我自动识别分类并打开 GPS + 拍照工单卡\n3️⃣ **多语言自动回复**：支持中文、English、Bahasa Melayu、日本語、한국어",
-            'ms' => "Hai! Saya **Pembantu Digital Pelancongan Johor 2026** 🤖.\nKetik butang pantas di bawah atau taip terus:\n1️⃣ **Info Tarikan**: Tanya sejarah & waktu buka tarikan Johor\n2️⃣ **Aduan Pantas**: Nyatakan lampu rosak, vandalisme atau sampah untuk buka kad GPS + foto\n3️⃣ **Pelbagai Bahasa**: Menyokong BM, English, 中文, 日本語 & 한국어",
+            'zh' => "你好！我是 **2026 柔佛旅游年 AI 小助理** 🤖。\n你可以直接点选下方快捷按钮，或输入文字体验：\n1️⃣ **景点问答**：询问柔佛古迹历史或开放时间\n2️⃣ **对话报修**：描述路灯损坏、涂鸦或垃圾，我自动识别分类并打开 GPS + 拍照工单卡\n3️⃣ **三语自动回复**：支持中文、English、Bahasa Melayu",
+            'ms' => "Hai! Saya **Pembantu Digital Pelancongan Johor 2026** 🤖.\nKetik butang pantas di bawah atau taip terus:\n1️⃣ **Info Tarikan**: Tanya sejarah & waktu buka tarikan Johor\n2️⃣ **Aduan Pantas**: Nyatakan lampu rosak, vandalisme atau sampah untuk buka kad GPS + foto\n3️⃣ **Sokongan 3 Bahasa**: Menyokong BM, English & 中文",
             'ja' => "こんにちは！**ジョホール観光2026 AIアシスタント** 🤖 です。\n下のボタンをタップするか直接入力してください：\n1️⃣ **観光案内**：歴史スポットや営業時間のご案内\n2️⃣ **チャット通報**：街灯破損・落書きなどをGPS＋写真付きで即時受付\n3️⃣ **多言語対応**：日本語・English・BM・中文・한국어 に対応",
             'ko' => "안녕하세요! **조호르 관광 2026 AI 어시스턴트** 🤖 입니다.\n아래 빠른 버튼을 누르거나 직접 입력해 보세요:\n1️⃣ **명소 안내**: 조호르 유적지 역사 및 운영 시간 질문\n2️⃣ **대화형 신고**: 가로등 파손·낙서·쓰레기 문제 GPS+사진 즉시 접수\n3️⃣ **다국어 지원**: 한국어 · English · BM · 中文 · 日本語 지원",
-            default => "Hello! I'm the **Johor Tourism 2026 AI Assistant** 🤖.\nTap a quick action below or type directly:\n1️⃣ **Attraction Info**: Ask about Johor heritage sites & opening hours\n2️⃣ **Chat-to-Report**: Describe broken lights, graffiti, or litter to launch a GPS + photo ticket card\n3️⃣ **5 Languages**: Auto-replies in English, BM, 中文, 日本語 & 한국어",
+            default => "Hello! I'm the **Johor Tourism 2026 AI Assistant** 🤖.\nTap a quick action below or type directly:\n1️⃣ **Attraction Info**: Ask about Johor heritage sites & opening hours\n2️⃣ **Chat-to-Report**: Describe broken lights, graffiti, or litter to launch a GPS + photo ticket card\n3️⃣ **Trilingual**: Auto-replies in English, BM & 中文",
         };
     }
 
