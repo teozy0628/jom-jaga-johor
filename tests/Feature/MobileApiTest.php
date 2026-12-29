@@ -332,6 +332,14 @@ class MobileApiTest extends TestCase
             'password' => 'newpass123',
         ])->assertStatus(200);
 
+        // When SMTP mailer is configured, demo_reset_code must remain omitted
+        config(['mail.default' => 'smtp']);
+        $smtpForgotRes = $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $user->email,
+        ]);
+        $smtpForgotRes->assertStatus(200)->assertJsonMissingPath('demo_reset_code');
+        config(['mail.default' => 'array']);
+
         $user->password = \Illuminate\Support\Facades\Hash::make('password');
         $user->save();
     }

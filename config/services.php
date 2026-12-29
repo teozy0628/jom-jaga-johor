@@ -53,4 +53,8 @@ return [
         'push_url' => env('EXPO_PUSH_URL', 'https://exp.host/--/api/v2/push/send'),
     ],
 
+    'auth' => [
+        'demo_reset_code_fallback' => filter_var(env('AUTH_DEMO_RESET_CODE', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

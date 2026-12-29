@@ -158,8 +158,8 @@ class AuthController extends Controller
             }
 
             if (
-                app()->environment(['local', 'testing']) &&
-                in_array(config('mail.default'), ['log', 'array'], true)
+                in_array(config('mail.default'), ['log', 'array'], true) &&
+                (app()->environment(['local', 'testing']) || config('services.auth.demo_reset_code_fallback'))
             ) {
                 $demoCode = $code;
             }
