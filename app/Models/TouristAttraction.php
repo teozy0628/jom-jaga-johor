@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +38,22 @@ class TouristAttraction extends Model
             'latitude' => 'float',
             'longitude' => 'float',
         ];
+    }
+
+    /**
+     * Resolve local /images/... attraction paths to an absolute URL for Web & Mobile clients.
+     */
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(function (?string $value): ?string {
+            if (! $value) {
+                return null;
+            }
+            if (str_starts_with($value, '/')) {
+                return url($value);
+            }
+            return $value;
+        });
     }
 
     /**
