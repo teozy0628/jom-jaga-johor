@@ -303,6 +303,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     tourism_issue: 'Tourism Issue',
     no_complaints_filter: 'No complaints found for this filter.',
     linked_dup_count: '+{count} linked',
+    err_reset_code_invalid: 'Please enter the 6-digit verification code.',
+    err_pw_min_6: 'New password must be at least 6 characters.',
+    err_pw_mismatch: 'Confirmation password does not match the new password.',
   },
   ms: {
     ribbon: 'Tahun Melawat Johor 2026 — Pelihara Warisan Bersama!',
@@ -601,6 +604,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     tourism_issue: 'Isu Pelancongan',
     no_complaints_filter: 'Tiada aduan ditemui untuk penapis ini.',
     linked_dup_count: '+{count} dipautkan',
+    err_reset_code_invalid: 'Sila masukkan kod pengesahan 6 digit.',
+    err_pw_min_6: 'Kata laluan baharu sekurang-kurangnya 6 aksara.',
+    err_pw_mismatch: 'Kata laluan pengesahan tidak sepadan dengan kata laluan baharu.',
   },
   zh: {
     ribbon: '2026 柔佛旅游年 — 携手保护历史古迹，共同举报破坏！',
@@ -899,6 +905,9 @@ const DICTIONARY: Record<AppLocale, Record<string, string>> = {
     tourism_issue: '旅游投诉案件',
     no_complaints_filter: '当前筛选条件下暂无投诉工单。',
     linked_dup_count: '已关联 +{count}',
+    err_reset_code_invalid: '请输入 6 位数字验证码。',
+    err_pw_min_6: '新密码至少需要 6 位字符。',
+    err_pw_mismatch: '重复密码与新密码不相同。',
   },
 };
 

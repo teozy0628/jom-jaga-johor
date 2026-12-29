@@ -130,7 +130,7 @@ export function ProfileScreen({
       return;
     }
     if (password !== passwordConfirm) {
-      Alert.alert('Mismatch', 'Password confirmation does not match.');
+      Alert.alert(t('alert_error'), t('err_pw_mismatch'));
       return;
     }
 
@@ -153,6 +153,14 @@ export function ProfileScreen({
   const handleSaveProfile = async () => {
     if (!editName.trim()) {
       Alert.alert('Validation', 'Name cannot be empty.');
+      return;
+    }
+    if (newPassword && newPassword.length < 6) {
+      Alert.alert(t('alert_error'), t('err_pw_min_6'));
+      return;
+    }
+    if ((newPassword || newPasswordConfirm) && newPassword !== newPasswordConfirm) {
+      Alert.alert(t('alert_error'), t('err_pw_mismatch'));
       return;
     }
     setSavingProfile(true);
@@ -197,8 +205,16 @@ export function ProfileScreen({
   };
 
   const handleConfirmResetPassword = async () => {
-    if (!resetCode.trim() || resetPw.length < 6 || resetPw !== resetPwConfirm) {
-      Alert.alert(t('alert_error'), t('new_pw_ph'));
+    if (resetCode.trim().length !== 6) {
+      Alert.alert(t('alert_error'), t('err_reset_code_invalid'));
+      return;
+    }
+    if (resetPw.length < 6) {
+      Alert.alert(t('alert_error'), t('err_pw_min_6'));
+      return;
+    }
+    if (resetPw !== resetPwConfirm) {
+      Alert.alert(t('alert_error'), t('err_pw_mismatch'));
       return;
     }
     setForgotBusy(true);
@@ -624,6 +640,9 @@ export function ProfileScreen({
                     value={resetPwConfirm}
                     onChangeText={setResetPwConfirm}
                   />
+                  {resetPwConfirm.length > 0 && resetPw !== resetPwConfirm && (
+                    <Text style={styles.mismatchHint}>{t('err_pw_mismatch')}</Text>
+                  )}
                 </>
               )}
             </ScrollView>
@@ -848,5 +867,6 @@ const styles = StyleSheet.create({
   modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '85%' },
   modalTitle: { fontSize: 18, fontWeight: '900', color: COLORS.text, marginBottom: 12 },
   pwHeader: { fontSize: 12, fontWeight: '800', color: COLORS.johorBlue, marginTop: 6 },
+  mismatchHint: { fontSize: 11.5, fontWeight: '700', color: COLORS.danger, marginTop: -2 },
   modalBtns: { flexDirection: 'row', gap: 10, marginTop: 16 },
 });
